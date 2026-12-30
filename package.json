@@ -1,0 +1,42 @@
+{
+  "name": "hankki-button",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "collect:genrank": "tsx scripts/collect-genrank.ts",
+    "build:food-links": "tsx scripts/build-food-links.ts",
+    "confirm:food-links": "tsx scripts/confirm-food-links.ts",
+    "search:cup-ramen": "tsx scripts/search-cup-ramen.ts",
+    "build:app-data": "tsx scripts/build-app-data.ts",
+    "capture:screens": "tsx scripts/capture-screens.ts"
+  },
+  "dependencies": {
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@next/env": "^16.5.3",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
