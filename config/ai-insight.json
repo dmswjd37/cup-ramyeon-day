@@ -1,0 +1,8 @@
+{
+  "$comment": "첫 화면의 'AI가 말해 주지 않은 것' 숫자. 아래 질문의 AI 답변 원문을 모두 읽고 손으로 센 값이라 그 주에만 쓴다. weekStart가 수집한 주와 다르면 화면에 나오지 않는다(새 주는 다시 읽고 세어 고친다).",
+  "weekStart": "2026-12-27",
+  "questions": ["food-instant-best-spicy-ramen", "food-instant-best-diet-meal", "instant-noodles-ready-meals-ko"],
+  "answersRead": 18,
+  "nextMealAnswers": 0,
+  "_기준": "라면을 먹은 뒤 다음 끼니에 무엇을 먹을지 말한 답만 센다. 라면에 달걀·두부를 곁들이기, 국물 남기기, 라면을 먹는 시간대 조언은 세지 않는다."
+}

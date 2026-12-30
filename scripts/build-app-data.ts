@@ -1,0 +1,168 @@
+/**
+ * 공개 스냅샷 + 영양 연결표 → 화면용 데이터 src/data/app-data.json.
+ * 화면에 쓰는 제품(컵라면·한 끼 후보)과 그 질문만 넣는다. 답변 원문은 넣지 않는다. API를 호출하지 않는다(영양 조회 캐시만 읽음).
+ * 사용: npm run build:app-data
+ */
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { loadFoodCache } from "../src/lib/food/cache";
+import { normalizeName } from "../src/lib/food/match";
+import { confirmNutrition, type ConfirmedNutrition } from "../src/lib/food/confirm";
+import type { WeeklySnapshot } from "../src/lib/genrank/snapshot";
+import { displayName } from "../src/lib/plan/recommend";
+import { recipeItem, type RecipeRow, type RecipeRules } from "../src/lib/plan/recipes";
+import type { AppData, AppProduct, MealItem, MealSlot, MealStyle, NutritionValues } from "../src/lib/plan/types";
+
+const root = path.resolve(__dirname, "..");
+const read = async <T>(p: string) => JSON.parse(await readFile(path.join(root, p), "utf8")) as T;
+
+
+function scale(v: NutritionValues, amount: number): NutritionValues {
+  const s = (x: number | null) => (x === null ? null : Math.round((x * amount) / 100 * 10) / 10);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, s(x)])) as unknown as NutritionValues;
+}
+
+async function main() {
+  const latest = await read<{ file: string }>("data/genrank/public/latest.json");
+  const snap = await read<WeeklySnapshot>(path.join("data/genrank/public", latest.file));
+  const links = await read<{ products: Record<string, { name: string; status: string; nutrition: ConfirmedNutrition | null }> }>("data/food/links.json");
+  const insight = await read<{ weekStart: string; questions: string[]; answersRead: number; nextMealAnswers: number }>("config/ai-insight.json");
+  const cacheDir = path.join(root, "data/food/private/cache");
+  const byCode = await loadFoodCache(cacheDir);
+
+  const toNutrition = (c: ConfirmedNutrition): AppProduct["nutrition"] => {
+    const item = byCode.get(c.foodCode);
+    const unit = (c.basis ?? "").includes("mL") ? "mL" : "g";
+    const m = (c.packageWeightRaw ?? item?.weightRaw)?.match(/^([\d.]+)\s*(g|mL)$/);
+    let amount = m && m[2] === unit ? Number(m[1]) : null;
+    // 라면 1개가 300g을 넘으면 묶음 무게로 본다(1개 무게 모름)
+    if (amount && item?.category === "면류" && amount > 300) amount = null;
+    return {
+      foodCode: c.foodCode,
+      dbName: c.dbName,
+      maker: c.maker,
+      category: item?.category ?? null,
+      per100: c.nutrients,
+      unit,
+      packageAmount: amount,
+      perPackage: amount ? scale(c.nutrients, amount) : null,
+      updatedAt: c.updatedAt,
+      rule: c.rule,
+    };
+  };
+
+  const products: Record<string, AppProduct> = {};
+  for (const q of snap.questions)
+    for (const p of q.products) {
+      if (p.answersLatest === 0) continue;
+      const link = links.products[p.id];
+      if (!link || link.status === "not-product") continue;
+      const prod = (products[p.id] ??= { id: p.id, name: p.name, genrank: [{ name: p.name, slug: p.slug }], mentions: [], nutrition: null, linkStatus: link.status });
+      prod.mentions.push({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest });
+      if (link.status === "confirmed" && link.nutrition && !prod.nutrition) prod.nutrition = toNutrition(link.nutrition);
+    }
+
+  // 1단계 "먹은 컵라면": config/cup-ramen.json(GenRank 추천 라면 ↔ DB 컵 제품). 이번 주 추천이 없거나 DB에 없으면 뺀다
+  const cupConfig = await read<{ cups: { label: string; db: string; genrank: string[] }[] }>("config/cup-ramen.json");
+  const byName = new Map<string, AppProduct[]>();
+  for (const p of Object.values(products)) byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
+  const allItems = [...byCode.values()];
+  const cups: AppProduct[] = [];
+  const skipped: string[] = [];
+  for (const c of cupConfig.cups) {
+    const sources = c.genrank.flatMap((n) => byName.get(n) ?? []);
+    const best = new Map<string, AppProduct["mentions"][number]>();
+    for (const m of sources.flatMap((s) => s.mentions)) {
+      const prev = best.get(m.slug);
+      if (!prev || m.answers > prev.answers || (m.answers === prev.answers && (m.bestRank ?? 999) < (prev.bestRank ?? 999))) best.set(m.slug, m);
+    }
+    const confirmed = confirmNutrition(c.db, allItems.filter((i) => i.name === c.db && i.category === "면류"));
+    const nutrition = confirmed ? toNutrition(confirmed) : null;
+    if (!best.size || !nutrition?.perPackage?.sodiumMg) {
+      skipped.push(`${c.label}(${!best.size ? "이번 주 추천 없음" : "DB 값 없음"})`);
+      continue;
+    }
+    const id = `cup:${nutrition.foodCode}`;
+    const genrank = [...new Map(sources.flatMap((s) => s.genrank).map((g) => [g.slug, g])).values()];
+    const cup: AppProduct = { id, name: c.label, genrank, mentions: [...best.values()], nutrition, linkStatus: "confirmed", cupSize: (nutrition.packageAmount ?? 0) >= 90 ? "큰컵" : "작은컵" };
+    products[id] = cup;
+    cups.push(cup);
+  }
+  if (skipped.length) console.log(`컵라면 제외: ${skipped.join(", ")}`);
+  const top = (x: AppProduct) => Math.max(...x.mentions.map((m) => m.answers));
+  const ramen = cups.sort((a, b) => top(b) - top(a) || a.name.localeCompare(b.name, "ko")).map((p) => p.id);
+
+  // 한 끼 고르기 후보: 이번 주 GenRank 추천 제품 + 식약처 레시피(config/meal-candidates.json)
+  const mealConfig = await read<{
+    products: { name: string; slot: MealSlot; bowl?: boolean; styles: MealStyle[] }[];
+    linked: { groups: { genrank: string; slot: MealSlot; bowl?: boolean; styles: MealStyle[]; exact?: boolean; items: { name: string; db: string }[] }[] };
+    recipeRules: RecipeRules;
+  }>("config/meal-candidates.json");
+  const mealItems: MealItem[] = [];
+  for (const c of mealConfig.products) {
+    const p = byName.get(c.name)?.find((x) => x.nutrition?.perPackage);
+    const v = p?.nutrition?.perPackage;
+    if (!p || !v || v.energyKcal === null || v.proteinG === null || v.sodiumMg === null) {
+      console.log(`한 끼 후보 제외: ${c.name}(${p ? "영양값 부족" : "이번 주 추천 또는 1개 영양값 없음"})`);
+      continue;
+    }
+    mealItems.push({ id: p.id, name: p.name, slot: c.slot, bowl: c.bowl ?? false, styles: c.styles, values: v, amount: `${p.nutrition!.packageAmount}${p.nutrition!.unit}`, productId: p.id, series: null, recipe: null });
+  }
+  const byDbName = new Map<string, typeof allItems>();
+  for (const i of allItems) byDbName.set(normalizeName(i.name), [...(byDbName.get(normalizeName(i.name)) ?? []), i]);
+  for (const g of mealConfig.linked.groups) {
+    const p = byName.get(g.genrank)?.[0];
+    if (!p) {
+      console.log(`한 끼 후보 제외: ${g.genrank} ${g.items.length}개(이번 주 추천 없음)`);
+      continue;
+    }
+    for (const i of g.items) {
+      const confirmed = confirmNutrition(g.genrank, byDbName.get(normalizeName(i.db)) ?? []);
+      const n = confirmed && toNutrition(confirmed);
+      const v = n?.perPackage;
+      if (!n || !v || v.energyKcal === null || v.proteinG === null || v.sodiumMg === null || n.packageAmount! > 600) {
+        console.log(`한 끼 후보 제외: ${i.name}(DB 값 없음 또는 큰 포장)`);
+        continue;
+      }
+      if (mealItems.some((m) => m.id === `food:${n.foodCode}`)) throw new Error(`한 끼 후보 중복: ${i.name}`);
+      mealItems.push({ id: `food:${n.foodCode}`, name: i.name, slot: g.slot, bowl: g.bowl ?? false, styles: g.styles, values: v, amount: `${n.packageAmount}${n.unit}`, productId: p.id, series: g.exact ? null : displayName(p.name), recipe: null });
+    }
+  }
+  const recipeDir = "data/food/private/recipe";
+  const recipes = new Map<string, MealItem>();
+  for (const f of ["probe-1-1000.json", "probe-1001-1156.json"])
+    for (const row of (await read<{ COOKRCP01: { row: RecipeRow[] } }>(path.join(recipeDir, f))).COOKRCP01.row) {
+      const item = recipeItem(row, mealConfig.recipeRules);
+      if (item) recipes.set(item.id, item);
+    }
+  mealItems.push(...recipes.values());
+
+  // AI 답변을 읽고 센 값은 센 주에만 쓴다
+  const counted = insight.weekStart === snap.weekStart;
+  const answersOf = new Map(snap.questions.map((q) => [q.slug, q.answersLatest]));
+  if (!counted) console.log(`AI 답변 숫자 제외: ${insight.weekStart} 주에 센 값(이번 주는 다시 세야 함)`);
+  else if (insight.questions.reduce((n, s) => n + (answersOf.get(s) ?? 0), 0) !== insight.answersRead) throw new Error("config/ai-insight.json: 읽은 답변 수가 수집한 답변 수와 다름");
+
+  // 화면에 쓰는 것만 남긴다
+  const usedIds = new Set([...ramen, ...mealItems.flatMap((i) => i.productId ?? [])]);
+  const usedProducts = Object.fromEntries(Object.entries(products).filter(([id]) => usedIds.has(id)));
+  const usedSlugs = new Set([...Object.values(usedProducts).flatMap((p) => p.mentions.map((m) => m.slug)), ...(counted ? insight.questions : [])]);
+
+  const data: AppData = {
+    weekStart: snap.weekStart,
+    collectedAt: snap.collectedAt,
+    questions: Object.fromEntries(snap.questions.filter((q) => usedSlugs.has(q.slug)).map((q) => [q.slug, { text: q.text, answers: q.answersLatest, categories: q.categories ?? [] }])),
+    insight: counted ? { questions: insight.questions, answers: insight.answersRead, nextMealAnswers: insight.nextMealAnswers } : null,
+    ramen,
+    products: usedProducts,
+    meal: { items: mealItems },
+  };
+  await writeFile(path.join(root, "src/data/app-data.json"), JSON.stringify(data) + "\n");
+  console.log(`한 끼 후보: 제품 ${mealItems.length - recipes.size}개, 레시피 ${recipes.size}개`);
+  console.log(`라면 ${ramen.length}개, 제품 ${usedIds.size}개(이번 주 추천 ${Object.keys(products).length}개 중), 질문 ${usedSlugs.size}개, 주 ${data.weekStart}`);
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});
