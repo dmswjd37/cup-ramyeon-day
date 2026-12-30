@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* 라면 국물 빨강 + 노른자 노랑 + 종이색. 글자 대비는 WCAG AA 이상으로 맞춘다 */
+:root {
+  --paper: #fbf7ef;
+  --paper-deep: #efe7d8;
+  --surface: #ffffff;
+  --ink: #1a1410;
+  --ink-soft: #4a3f36;
+  --line: #6b5e52;
+  --ramen: #b3261e;
+  --ramen-deep: #8c1d17;
+  --on-ramen: #ffffff;
+  --sun: #f5b700;
+  --sun-soft: #fff3cc;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-paper-deep: var(--paper-deep);
+  --color-surface: var(--surface);
+  --color-ramen: var(--ramen);
+  --color-ramen-deep: var(--ramen-deep);
+  --color-on-ramen: var(--on-ramen);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+
+html {
+  /* 고정 머리글(높이 4rem)에 제목이 가리지 않게 */
+  scroll-padding-top: 5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+body {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 컵 영역 배경: 노란 바탕에 꼬불꼬불한 면 물결 무늬(가운데 원·햇살 무늬 없음) */
+.noodle-bg {
+  background-color: #f8cf6a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cpath d='M0 10 q10 -8 20 0 t20 0 t20 0 t20 0 M0 30 q10 -8 20 0 t20 0 t20 0 t20 0' fill='none' stroke='%23e9ad3f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 80px 40px;
+}

@@ -1,0 +1,151 @@
+/** 컵라면 그림: 뚜껑 버튼과 "나의 컵". 모두 장식이라 글자 정보는 그림 밖에도 따로 둔다 */
+import type { CSSProperties } from "react";
+
+const MAKERS = /^(농심|오뚜기|팔도|삼양식품|삼양|풀무원|CJ|비비고)\s+/;
+
+/** 뚜껑에 쓸 짧은 이름: 제조사 뺀 첫 낱말 + 나머지 */
+export function lidName(name: string): { main: string; sub: string } {
+  const bare = name.replace(MAKERS, "").trim();
+  // "큰컵 불닭볶음면"처럼 앞에 붙은 크기 말은 뒤로 보낸다
+  const size = bare.match(/^(큰컵|컵)\s+/);
+  const [main, ...rest] = bare.slice(size ? size[0].length : 0).split(/\s+/);
+  return { main, sub: [...rest, ...(size ? [size[1]] : [])].join(" ") };
+}
+
+/** 흰 글자 대비 4.5:1 이상인 어두운 색만 쓴다 */
+const LID_COLORS = ["#b3261e", "#8c4a00", "#7a1f3d", "#2f2a26", "#a0361a", "#5c3b1e", "#8c1d17", "#3d4a1f"];
+export const lidColor = (i: number) => LID_COLORS[i % LID_COLORS.length];
+
+export function Lid({ color, main, sub, size = 92 }: { color: string; main: string; sub?: string; size?: number }) {
+  const rays = Array.from({ length: 16 }, (_, i) => i * 22.5);
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" className="drop-shadow-md">
+      <circle cx="50" cy="50" r="47" fill={color} />
+      <g opacity="0.18">
+        {rays.map((a) => (
+          <path key={a} d="M50 50 L50 6 A44 44 0 0 1 66.8 9.3 Z" fill="#fff" transform={`rotate(${a} 50 50)`} />
+        ))}
+      </g>
+      <circle cx="50" cy="50" r="47" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="3" strokeDasharray="2 3" />
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.5" />
+      {/* 뜯는 꼭지 */}
+      <path d="M82 70 l14 8 a4 4 0 0 1 -2 7 l-15 -4 z" fill="#f5e6c8" stroke="#00000033" />
+      <text x="50" y={sub ? 49 : 56} textAnchor="middle" fontSize={main.length > 4 ? 13 : 17} fontWeight="800" fill="#fff">
+        {main.length > 6 ? main.slice(0, 6) : main}
+      </text>
+      {sub && (
+        <text x="50" y="64" textAnchor="middle" fontSize="8.5" fill="#fff" opacity="0.95">
+          {sub.length > 9 ? sub.slice(0, 9) + "…" : sub}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * 나의 컵. stickers: 고른 값(나이·성별), lid: 고른 라면 뚜껑, soup: 0~1 국물 높이(결과 화면에서 나트륨 비율)
+ */
+export function Cup({
+  title,
+  stickers,
+  lid,
+  soup,
+  className,
+}: {
+  title: string;
+  stickers: { label: string; on: boolean }[];
+  lid?: { color: string; main: string } | null;
+  soup?: number | null;
+  className?: string;
+}) {
+  const level = soup === null || soup === undefined ? null : Math.max(0, Math.min(1, soup));
+  // 컵 몸통: 위 폭 220, 아래 폭 170, 높이 170 (x 40~260, y 70~240)
+  const topY = 78;
+  const botY = 240;
+  const soupY = level === null ? null : botY - (botY - topY - 8) * level;
+  const xAt = (y: number) => 40 + ((y - topY) / (botY - topY)) * 25;
+  const style: CSSProperties = { transition: "all 600ms ease" };
+  return (
+    <svg viewBox="0 10 300 260" className={className} aria-hidden="true">
+      <defs>
+        <clipPath id="cup-body">
+          <path d={`M40 ${topY} L260 ${topY} L235 ${botY} Q150 ${botY + 12} 65 ${botY} Z`} />
+        </clipPath>
+        <pattern id="noodle" width="26" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 6 q6.5 -6 13 0 t13 0" fill="none" stroke="#f5d27a" strokeWidth="2.4" />
+        </pattern>
+      </defs>
+      {/* 몸통 */}
+      <path d={`M40 ${topY} L260 ${topY} L235 ${botY} Q150 ${botY + 12} 65 ${botY} Z`} fill="#c2321f" />
+      <g clipPath="url(#cup-body)">
+        <rect x="0" y="200" width="300" height="60" fill="url(#noodle)" opacity="0.9" />
+        {soupY !== null && (
+          <g style={style}>
+            <rect x="0" y={soupY} width="300" height={botY - soupY + 20} fill="#ffb300" opacity="0.92" />
+            <path d={`M${xAt(soupY)} ${soupY} q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0`} fill="none" stroke="#fff3cc" strokeWidth="3" />
+          </g>
+        )}
+        <path d={`M40 ${topY} L260 ${topY} L255 104 L45 104 Z`} fill="#8c1d17" opacity="0.35" />
+      </g>
+      {/* 라벨: 결과 화면(soup 있음)에서는 국물 높이와 비율을 보여 주고 라벨은 숨긴다 */}
+      {level !== null ? (
+        <g>
+          <text x="150" y="168" textAnchor="middle" fontSize="44" fontWeight="900" fill="#fff" stroke="#5c1410" strokeWidth="5" paintOrder="stroke">
+            {Math.round(level * 100)}%
+          </text>
+          <text x="150" y="192" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff" stroke="#5c1410" strokeWidth="3" paintOrder="stroke">
+            나트륨 · {title}
+          </text>
+        </g>
+      ) : (
+      <g>
+      <rect x="78" y="112" width="144" height="92" rx="10" fill="#fff8e6" stroke="#8c1d17" strokeWidth="2" transform="rotate(-3 150 158)" />
+      <text x="150" y="140" textAnchor="middle" fontSize="11" fill="#6b3a12" transform="rotate(-3 150 158)">
+        나의 하루 · 한 컵
+      </text>
+      <text x="150" y="166" textAnchor="middle" fontSize="22" fontWeight="800" fill="#8c1d17" transform="rotate(-3 150 158)">
+        {title.length > 7 ? title.slice(0, 7) + "…" : title}
+      </text>
+      <g transform="rotate(-3 150 158)">
+        {stickers.map((s, i) => {
+          const w = 40;
+          const x = 150 - (stickers.length * (w + 6) - 6) / 2 + i * (w + 6);
+          return (
+            <g key={i}>
+              <rect x={x} y="176" width={w} height="20" rx="4" fill={s.on ? "#ffb300" : "#fff"} stroke="#8c1d17" strokeDasharray={s.on ? undefined : "3 2"} />
+              <text x={x + w / 2} y="190" textAnchor="middle" fontSize="9" fontWeight={s.on ? 800 : 400} fill="#3d2410">
+                {s.label}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+      </g>
+      )}
+      {/* 테두리와 뚜껑 */}
+      <ellipse cx="150" cy={topY} rx="112" ry="20" fill="#e9dcc2" stroke="#8c1d17" strokeWidth="3" />
+      {lid ? (
+        <g style={style}>
+          <ellipse cx="150" cy={topY - 4} rx="108" ry="18" fill={lid.color} />
+          <text x="150" y={topY + 1} textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff">
+            {lid.main}
+          </text>
+          <path d="M252 70 l26 -8 a5 5 0 0 1 3 9 l-25 9 z" fill="#f5e6c8" stroke="#00000033" />
+        </g>
+      ) : level !== null ? (
+        <g>
+          {/* 뚜껑 연 컵: 위에서 본 국물과 김 */}
+          <ellipse cx="150" cy={topY} rx="100" ry="14" fill="#ffb300" />
+          <path d={`M95 ${topY - 2} q25 -6 50 0 t50 0 t50 0`} fill="none" stroke="#f5d27a" strokeWidth="3" />
+          {[110, 150, 190].map((x) => (
+            <path key={x} d={`M${x} ${topY - 18} q-8 -12 0 -24 t0 -24`} fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="4" strokeLinecap="round" />
+          ))}
+        </g>
+      ) : (
+        <text x="150" y={topY + 5} textAnchor="middle" fontSize="13" fill="#8c1d17">
+          뚜껑을 골라 주세요
+        </text>
+      )}
+    </svg>
+  );
+}
