@@ -1,0 +1,134 @@
+{
+  "$comment": "상황 버튼과 GenRank 질문 연결. slug·원문·active 상태는 2026-12-29 GET /categories/{key}/questions?language=ko 실제 응답에서 확인했다. 버튼 이름은 가안(docs/01-genrank.md). 상황 버튼은 화면에서 뺐고(2026-12-31), 지금은 수집할 질문 목록으로만 쓴다. 아침 버튼은 영양 연결이 적어 보류.",
+  "language": "ko",
+  "buttons": [
+    {
+      "key": "spicy",
+      "label": "매운 게 당겨",
+      "questions": [
+        "food-instant-best-spicy-ramen"
+      ]
+    },
+    {
+      "key": "diet",
+      "label": "다이어트 중이야",
+      "questions": [
+        "food-instant-best-diet-meal",
+        "food-snacks-best-diet-snack",
+        "low-sugar-frozen-desserts-ko",
+        "food-softdrinks-best-zero-soda"
+      ]
+    },
+    {
+      "key": "ramen",
+      "label": "라면·간편식",
+      "questions": [
+        "instant-noodles-ready-meals-ko"
+      ]
+    },
+    {
+      "key": "cheap",
+      "label": "싸게 먹을래",
+      "questions": [
+        "instant-meals-offer-value-money-ko"
+      ]
+    },
+    {
+      "key": "stock",
+      "label": "쟁여 둘래",
+      "questions": [
+        "food-instant-transactional-solo-meal"
+      ]
+    },
+    {
+      "key": "cvs",
+      "label": "편의점에서",
+      "questions": [
+        "food-instant-best-convenience-store-food"
+      ]
+    },
+    {
+      "key": "breakfast",
+      "label": "아침이야",
+      "questions": [
+        "food-breakfast-best-oatmeal",
+        "food-breakfast-best-protein-cereal",
+        "food-breakfast-best-granola",
+        "food-breakfast-best-meal-replacement",
+        "food-dairy-best-greek-yogurt"
+      ]
+    },
+    {
+      "key": "snack",
+      "label": "간식",
+      "questions": [
+        "food-snacks-best-office-snack"
+      ]
+    },
+    {
+      "key": "tired",
+      "label": "피곤해",
+      "questions": [
+        "food-energy-drinks-transactional-stamina-fatigue"
+      ]
+    },
+    {
+      "key": "workout",
+      "label": "운동했어",
+      "questions": [
+        "health-sports-nutrition-best-protein-drink"
+      ]
+    }
+  ],
+  "mealQuestions": {
+    "_설명": "다음 한 끼 조립(docs/12)에 쓰는 GenRank 질문. 2026-12-30 카테고리 질문 목록에서 확인(모두 active, 측정 9~10주). role: 주식/간단조리/레시피 재료",
+    "groups": [
+      {
+        "key": "instant-rice",
+        "role": "주식",
+        "questions": [
+          "food-instant-best-instant-rice"
+        ]
+      },
+      {
+        "key": "frozen-meal",
+        "role": "간단조리",
+        "questions": [
+          "food-instant-best-frozen-meal-3"
+        ]
+      },
+      {
+        "key": "kimchi",
+        "role": "레시피 재료",
+        "ingredientWords": [
+          "김치"
+        ],
+        "questions": [
+          "food-kimchi-best-general",
+          "food-kimchi-transactional-general"
+        ]
+      },
+      {
+        "key": "pasta-sauce",
+        "role": "레시피 재료",
+        "ingredientWords": [
+          "파스타",
+          "스파게티"
+        ],
+        "questions": [
+          "food-condiments-best-pasta-sauce"
+        ]
+      },
+      {
+        "key": "salad-dressing",
+        "role": "레시피 재료",
+        "ingredientWords": [
+          "드레싱"
+        ],
+        "questions": [
+          "food-condiments-best-salad-dressing"
+        ]
+      }
+    ]
+  }
+}
