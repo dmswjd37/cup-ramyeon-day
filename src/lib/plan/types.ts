@@ -1,0 +1,85 @@
+/** 화면용 데이터(scripts/build-app-data.ts가 만드는 src/data/app-data.json) 형식 */
+export interface NutritionValues {
+  energyKcal: number | null;
+  proteinG: number | null;
+  fatG: number | null;
+  carbG: number | null;
+  sugarG: number | null;
+  sodiumMg: number | null;
+  cholesterolMg: number | null;
+  satFatG: number | null;
+  transFatG: number | null;
+}
+
+export interface ProductNutrition {
+  foodCode: string;
+  dbName: string;
+  maker: string | null;
+  category: string | null;
+  /** 100g 또는 100mL 당 값 */
+  per100: NutritionValues;
+  unit: "g" | "mL";
+  /** 한 개(포장) 무게·용량. 없으면 null */
+  packageAmount: number | null;
+  /** 한 개 기준 값. 무게가 없으면 null */
+  perPackage: NutritionValues | null;
+  updatedAt: string | null;
+  rule: "single" | "identical-values" | "latest-update";
+}
+
+export interface ProductMention {
+  slug: string;
+  answers: number;
+  bestRank: number | null;
+}
+
+/** GenRank 제품(엔티티). slug는 API 응답 값 그대로(이름에서 만들지 않는다) */
+export interface GenRankEntity {
+  name: string;
+  slug: string;
+}
+
+export interface AppProduct {
+  id: string;
+  name: string;
+  /** 이 제품에 해당하는 GenRank 제품. 컵라면은 연결된 GenRank 제품 여러 개일 수 있다 */
+  genrank: GenRankEntity[];
+  mentions: ProductMention[];
+  nutrition: ProductNutrition | null;
+  linkStatus: string;
+  /** 1단계 컵라면 목록 항목에만: 1개 90g 이상이면 큰컵 */
+  cupSize?: "큰컵" | "작은컵";
+}
+
+export type MealStyle = "cook" | "simple" | "buy";
+export type MealSlot = "base" | "main" | "side";
+
+/** 한 끼 자리에 들어가는 후보: GenRank 추천 제품(productId) 또는 식약처 레시피(recipe) */
+export interface MealItem {
+  id: string;
+  name: string;
+  slot: MealSlot;
+  /** 밥까지 들어 있어 밥 자리를 함께 채움(도시락·볶음밥) */
+  bowl: boolean;
+  styles: MealStyle[];
+  /** 제품은 1개, 레시피는 DB 제공 값 기준 */
+  values: NutritionValues;
+  /** 1개 양(예: "210g"). 레시피는 null */
+  amount: string | null;
+  /** GenRank가 추천한 제품. 레시피는 null */
+  productId: string | null;
+  /** AI가 이 메뉴가 아니라 시리즈·브랜드로 추천했을 때 그 이름 */
+  series: string | null;
+  recipe: { way: string; ingredients: string; steps: string[] } | null;
+}
+
+export interface AppData {
+  weekStart: string;
+  collectedAt: string;
+  questions: Record<string, { text: string; answers: number; categories: string[] }>;
+  /** AI 답변을 읽고 센 값(config/ai-insight.json). 이번 주에 센 것이 없으면 null */
+  insight: { questions: string[]; answers: number; nextMealAnswers: number } | null;
+  ramen: string[];
+  products: Record<string, AppProduct>;
+  meal: { items: MealItem[] };
+}
