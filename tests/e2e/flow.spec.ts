@@ -89,6 +89,7 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
   // GenRank 연결: 고른 라면의 질문·제품 페이지 링크와 측정 주
   const src = page.getByTestId("ramen-sources");
   await expect(src).toContainText("2026-12-27");
+  await expect(src).toContainText("컵 크기까지 고른 추천은 아니에요");
   await expect(
     src.getByRole("link", { name: /농심 신라면 순위/ }),
   ).toHaveAttribute(
@@ -276,6 +277,7 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   // 요리: 즉석밥(GenRank) + 레시피 메인 + 국
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
   await expect(tray.getByTestId("info-base")).toContainText("AI 답변");
+  await expect(tray.getByTestId("info-base")).toContainText("식약처 DB 「");
   await expect(tray.getByTestId("info-main")).toContainText("식약처 레시피");
   await expect(tray.getByTestId("slot-side")).toBeVisible();
   // 식판: 메인이 위, 밥은 아래 왼쪽, 국은 아래 오른쪽
@@ -468,36 +470,98 @@ test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방�
     .getByTestId("ramen-list")
     .getByRole("button", { name: /킹뚜껑/ })
     .click();
-  // 사서는 기준 안에 드는 것이 없어 130%까지 넓히고, 넘는다고 알린다
-  const over = page.getByTestId("over-limit");
-  await expect(over).toContainText("130%까지 넓혀");
-  await expect(over).toContainText("하루 기준을 넘는 한 끼");
-  await expect(page.getByTestId("meal-total")).toContainText(
-    /나트륨.*기준의 1([0-2]\d|30)%/,
-  );
+  // 상태 B: 사서는 기준 이내가 없어 넘는다고 알리고, 되는 방식을 함께 보여 준다
+  const state = page.getByTestId("meal-state");
+  await expect(state).toHaveAttribute("data-state", "other-style");
+  await expect(state).toContainText("나트륨이 비교적 적은 메뉴");
+  await expect(state).toContainText(/참고 기준 2,300mg보다 [\d,]+mg 많아요/);
+  // 숫자는 100%에서 자르지 않는다
+  await expect(page.getByTestId("meal-total")).toContainText(/나트륨.*기준의 1\d\d%/);
+  await expect(page.getByTestId("nutrient-chart").getByRole("listitem").filter({ hasText: "나트륨" })).toContainText(/[\d,]+mg 더 많음/);
   expect(await violations(page)).toEqual([]);
-  await over.getByRole("button", { name: /조금 요리할래/ }).click();
-  await expect(over).toHaveCount(0);
+  await state.getByRole("button", { name: /조금 요리할래/ }).click();
+  await expect(state).toHaveAttribute("data-state", "within");
+  await expect(state).toContainText("하루 참고 기준 이내예요");
   await expect(page.locator("#meal-style-cook")).toBeFocused();
   await expect(page.getByTestId("meal-total")).not.toContainText(
     /나트륨.*기준의 1(0[1-9]|[1-9]\d)%/,
   );
 
-  // 130%로도 없는 경우: 75세 이상 + 삼양1963 큰컵 + 사서
-  await page
-    .getByTestId("profile-step")
-    .getByRole("button", { name: "75세 이상" })
-    .click();
-  await page
-    .getByTestId("ramen-list")
-    .getByRole("button", { name: /1963/ })
-    .click();
-  await page.getByRole("button", { name: /사서 먹을래/ }).click();
-  const none = page.getByTestId("no-meal");
-  await expect(none).toContainText("고를 메뉴가 없어요");
-  await expect(page.getByTestId("meal-tray")).toHaveCount(0);
+  // 상태 C: 75세 이상 + 큰컵 삼양라면은 어느 방식도 기준 이내가 없다
+  await page.getByTestId("profile-step").getByRole("button", { name: "75세 이상" }).click();
+  const ramen = (name: RegExp) => page.getByTestId("ramen-list").getByRole("button", { name }).click();
+  await ramen(/^큰컵 삼양라면 110g/);
+  await expect(state).toHaveAttribute("data-state", "none-within");
+  await expect(state.getByRole("button")).toHaveCount(0);
+
+  // 상태 D: 컵라면만으로 넘는다. 예전 130% 한도로는 결과가 없던 「사서 먹을래」도 나온다
+  await ramen(/1963/);
+  await expect(page.getByTestId("eaten-summary")).toContainText("105%");
+  await expect(page.getByTestId("eaten-summary")).toContainText("91mg 많아요");
+  for (const style of [/사서 먹을래/, /간단히 차려/, /조금 요리할래/]) {
+    await page.getByTestId("meal-choices").getByRole("button", { name: style }).click();
+    await expect(state).toHaveAttribute("data-state", "ramen-over");
+    await expect(state).toContainText("컵라면만으로 하루 나트륨 참고 기준을 넘었어요");
+    const main = page.getByTestId("slot-main");
+    const before = await main.textContent();
+    await page.getByRole("button", { name: "다시 뽑기" }).click();
+    await expect(main).not.toHaveText(before!);
+  }
+  await expect(page.getByTestId("no-meal")).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
-  await none.getByRole("button", { name: /조금 요리할래/ }).click();
-  await expect(over).toBeVisible();
-  await expect(page.locator("#meal-style-cook")).toBeFocused();
+});
+
+test("청소년에게는 비교로 안내하고, 줄이거나 거르라고 하지 않는다", async ({ page }) => {
+  await page.goto("/");
+  const step = page.getByTestId("profile-step");
+  await step.getByRole("button", { name: "15~18세" }).click();
+  await step.getByRole("button", { name: "남성" }).click();
+  await page.getByTestId("ramen-list").getByRole("button", { name: /1963/ }).click();
+  const note = page.getByTestId("teen-note");
+  await expect(note).toContainText("15~18세 남성 집단의 참고값");
+  await expect(note).toContainText("끼니를 거르라는 뜻이 아니에요");
+  await page.getByRole("button", { name: /사서 먹을래/ }).click();
+  await expect(page.getByRole("heading", { name: "이런 한 끼와 비교해 볼까요?" })).toBeVisible();
+  await expect(page.getByTestId("meal-state")).toHaveAttribute("data-fit", "compare");
+  await expect(page.getByTestId("meal-state")).toContainText("비교용 한 끼");
+  // 열량은 상한이 아니라 평균 필요량이다
+  await expect(page.getByTestId("nutrient-chart").getByRole("listitem").filter({ hasText: "열량" })).toContainText("평균 필요량 이내");
+  const text = (await page.getByTestId("result").innerText()).replace("먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요", "");
+  expect(text).not.toMatch(/거르|굶|줄이세요|줄여야|먹지 마|참으세요/);
+  expect(await violations(page)).toEqual([]);
+  // 성인과 어르신에게는 원래 제목
+  await step.getByRole("button", { name: "75세 이상" }).click();
+  await expect(note).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "이렇게 한 끼 어때요?" })).toBeVisible();
+});
+
+test("다른 것: 만족하는 대체가 없으면 비교용이라고 알리고, 다시 뽑으면 기준 이내로 돌아온다", async ({ page }) => {
+  await page.goto("/");
+  await setup(page); // 신라면 큰사발 + 사서: 기준 이내 메인은 하나뿐
+  await page.getByRole("button", { name: /사서 먹을래/ }).click();
+  const state = page.getByTestId("meal-state");
+  await expect(state).toHaveAttribute("data-fit", "ok");
+  const side = await page.getByTestId("slot-side").textContent();
+  await page.getByTestId("slot-main").getByRole("button", { name: /다른 것/ }).click();
+  await expect(page.getByTestId("slot-side")).toHaveText(side!);
+  await expect(state).toHaveAttribute("data-fit", "compare");
+  await expect(state).toContainText("이 메뉴로 바꾸면 하루 나트륨 참고 기준을 넘어요");
+  // 합계 = 라면 + 메인 + 곁들임
+  const na = async (id: string) => Number((await page.getByTestId(id).textContent())!.match(/나트륨 ([\d,]+)mg/)![1].replace(",", ""));
+  const total = Number((await page.getByTestId("meal-total").textContent())!.match(/나트륨([\d,]+)mg/)![1].replace(",", ""));
+  expect(Math.abs(total - (1550.4 + (await na("slot-main")) + (await na("slot-side"))))).toBeLessThanOrEqual(2);
+  await page.getByRole("button", { name: "다시 뽑기" }).click();
+  await expect(state).toHaveAttribute("data-fit", "ok");
+  expect(await violations(page)).toEqual([]);
+});
+
+test("식이섬유: DB에 값이 있는 컵라면은 차트에 나오고, 한 끼에 값이 없으면 라면만 보여 준다", async ({ page }) => {
+  await page.goto("/");
+  await setup(page);
+  await page.getByTestId("ramen-list").getByRole("button", { name: /팔도비빔면컵/ }).click();
+  const fiber = page.getByTestId("nutrient-chart").getByRole("listitem").filter({ hasText: "식이섬유" });
+  await expect(fiber).toContainText("6g / 20g"); // 100g당 5.2g × 115g
+  await expect(fiber).toContainText("30%");
+  await page.getByRole("button", { name: /사서 먹을래/ }).click();
+  await expect(fiber).toContainText("한 끼 정보 없음 · 라면만");
 });

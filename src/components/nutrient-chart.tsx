@@ -20,26 +20,29 @@ const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
 const num = (x: number, key: NutrientKey) => `${(NUTRIENT_UNIT[key] === "g" ? nf1 : nf).format(x)}${NUTRIENT_UNIT[key]}`;
 
+/** 기준의 성격. 모두 상한이나 목표가 아니라서 값 옆에 함께 적는다 */
 const TYPE_LABEL: Record<Reference["type"], string> = {
-  EER: "필요추정량",
-  RNI: "권장섭취량",
-  AI: "충분섭취량",
-  AMDR: "적정비율",
-  CDRR: "만성질환위험감소섭취량",
-  LIMIT: "상한",
+  EER: "평균 필요량",
+  RNI: "권장량",
+  AI: "충분량",
+  AMDR: "적정 비율",
+  CDRR: "위험 감소 기준",
+  LIMIT: "권고 상한",
 };
 
 /** 상태: 색만으로 구분하지 않도록 늘 글자 라벨과 함께 쓴다 */
 // 상한 항목은 결과 제목과 같은 단계(넉넉/빠듯/거의 없음/넘었어요, src/lib/plan/status.ts)를 쓴다
 // 적정 범위 항목(탄수화물·지방)은 범위 아래/안/위
-type Tone = Level | "채우는 중" | "다 채움" | "아직 범위 아래" | "적정 범위" | "none";
+type Tone = Level | "채우는 중" | "권장량 이상" | "평균 필요량 이내" | "평균 필요량보다 많음" | "아직 범위 아래" | "적정 범위" | "none";
 const TONE: Record<Tone, { bar: string; text: string }> = {
   넉넉: { bar: "#4f9a76", text: "text-[#24532d]" },
   빠듯: { bar: "#e0a21a", text: "text-[#6b4400]" },
   "거의 없음": { bar: "#dc3c3d", text: "text-ramen-deep" },
   넘었어요: { bar: "#b3261e", text: "text-ramen-deep" },
   "채우는 중": { bar: "#4a7fb0", text: "text-[#1f4a73]" },
-  "다 채움": { bar: "#4f9a76", text: "text-[#24532d]" },
+  "권장량 이상": { bar: "#4f9a76", text: "text-[#24532d]" },
+  "평균 필요량 이내": { bar: "#4f9a76", text: "text-[#24532d]" },
+  "평균 필요량보다 많음": { bar: "#e0a21a", text: "text-[#6b4400]" },
   "아직 범위 아래": { bar: "#7c8f86", text: "text-ink-soft" },
   "적정 범위": { bar: "#4f9a76", text: "text-[#24532d]" },
   none: { bar: "transparent", text: "text-ink-soft" },
@@ -47,15 +50,18 @@ const TONE: Record<Tone, { bar: string; text: string }> = {
 
 function toneOf(r: ProjectionRow): Tone {
   if (r.percent === null) return "none";
-  if (FILL_KEYS.includes(r.key)) return r.percent >= 100 ? "다 채움" : "채우는 중";
+  if (FILL_KEYS.includes(r.key)) return r.percent >= 100 ? "권장량 이상" : "채우는 중";
   if (r.band) return r.band === "below" ? "아직 범위 아래" : r.band === "within" ? "적정 범위" : "넘었어요";
-  return levelOf(r.percent / 100);
+  const used = r.projected! / r.reference!.value!;
+  // 열량은 집단의 평균 필요량이라 상한이 아니다. "빠듯"처럼 덜 먹으라는 말로 읽힐 표현을 쓰지 않는다
+  if (r.key === "energyKcal") return used > 1 ? "평균 필요량보다 많음" : "평균 필요량 이내";
+  return levelOf(used);
 }
 
 function refText(ref: Reference | null, key: NutrientKey) {
   if (!ref) return "기준 없음";
   if (ref.range) return `${nf.format(ref.range.min)}~${num(ref.range.max, key)}`;
-  return ref.value === null ? "기준 없음" : `${num(ref.value, key)}${ref.type === "LIMIT" ? " 미만" : ""}`;
+  return ref.value === null ? "기준 없음" : `${num(ref.value, key)}${ref.type !== "LIMIT" ? "" : key === "sugarG" ? " 이내" : " 미만"}`;
 }
 
 /**
@@ -104,21 +110,20 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
           const mealWidth = added && !mealUnknown ? widthOf(shown) - ramenWidth : 0;
           const valueText = (x: number) => (range || !r.reference?.value ? num(x, key) : `${nf.format((x / r.reference.value) * 100)}%`);
           const band = range && scale ? { left: (range.min / scale) * 100, width: ((range.max - range.min) / scale) * 100 } : null;
+          const max = range?.max ?? r.reference?.value ?? null;
+          const excess = ready && shown !== null && max !== null && !FILL_KEYS.includes(key) ? shown - max : 0;
           const detail =
             r.recorded === null || shown === null
               ? ready
-                ? "제품 DB에 값이 없어요(0g이라는 뜻은 아니에요)"
+                ? "아직 확인한 값이 없어요(0g이라는 뜻은 아니에요)"
                 : "—"
               : range
                 ? `${num(shown, key)} · 적정 범위 ${refText(r.reference, key)}`
                 : `${num(shown, key)} / ${refText(r.reference, key)}`;
           return (
             <li key={key} title={r.reference ? `${NUTRIENT_LABEL[key]} 기준: ${refText(r.reference, key)} (${TYPE_LABEL[r.reference.type]} · ${r.reference.basis})` : undefined}>
-              <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                <p className="min-w-0">
-                  <span className="mr-2 font-bold">{NUTRIENT_LABEL[key]}</span>
-                  <span className="inline-block text-sm text-ink-soft">{detail}</span>
-                </p>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-bold">{NUTRIENT_LABEL[key]}</p>
                 <p className="shrink-0 text-right">
                   {tone !== "none" && <span className={`mr-2 text-sm font-bold ${TONE[tone].text}`}>{tone}</span>}
                   {ready && r.recorded === null && <span className="mr-2 text-sm font-bold text-ink-soft">정보 없음</span>}
@@ -133,6 +138,11 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
                   <span className="text-lg font-black tabular-nums">{!ready || shown === null ? "—" : valueText(shown)}</span>
                 </p>
               </div>
+              <p className="mb-1.5 text-sm text-ink-soft">
+                {detail}
+                {ready && r.recorded !== null && r.reference && !range && <span className="text-xs"> ({TYPE_LABEL[r.reference.type]})</span>}
+                {excess > 0 && <strong className="text-ramen-deep"> · {num(excess, key)} 더 많음</strong>}
+              </p>
               <div className="relative h-3 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
                 {band && <div className="absolute inset-y-0 border-x-2 border-[#4f9a76] bg-[#cfe7d8]" style={{ left: `${band.left}%`, width: `${band.width}%` }} />}
                 <div className="relative flex h-full">
@@ -152,7 +162,7 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
         })}
       </ul>
       <p className="mt-5 text-xs text-ink-soft">
-        막대는 100%에서 멈춰요. 탄수화물·지방의 초록 띠는 하루 열량 중 적당한 비율(탄수화물 50~65%, 지방 15~30%)이에요. {added ? "라면과 한 끼만 더한 값이라 나머지 끼니는 들어 있지 않아요. 음식 하나라도 DB에 값이 없으면 그 항목은 라면만 보여 줘요." : "하루 전체 기준이라 라면 한 개만 먹은 지금은 범위 아래인 게 자연스러워요. 단백질·식이섬유는 채울수록 좋은 항목이라 파란색이에요."} 기준은 2025 한국인 영양소 섭취기준(저활동), 나이대·성별 평균이며 의료적 처방이 아니에요.
+        막대는 100%에서 멈추지만 숫자는 실제 값 그대로예요. 탄수화물·지방의 초록 띠는 하루 열량 중 적당한 비율(탄수화물 50~65%, 지방 15~30%)이에요. {added ? "라면과 한 끼만 더한 값이라 나머지 끼니는 들어 있지 않아요. 음식 하나라도 확인한 값이 없으면 그 항목은 라면만 보여 줘요." : "하루 전체 기준이라 라면 한 개만 먹은 지금은 범위 아래인 게 자연스러워요. 단백질·식이섬유는 채우는 기준(권장량·충분량)이라 파란색이에요."} 기준은 2025 한국인 영양소 섭취기준(저활동)의 나이대·성별 참고값이에요. 사람마다 필요한 양은 다르고, 의료적 처방이 아니에요.
       </p>
     </section>
   );

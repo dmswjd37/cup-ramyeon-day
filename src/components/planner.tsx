@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayName, eatRamen } from "@/lib/plan/recommend";
-import { MEAL_STYLES, chooseMeal, fittingMains, mealOptions, mealTotal, reroll, sodiumCap, swapSlot, type MealPicks } from "@/lib/plan/meal";
+import { MEAL_STYLES, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, mealTotal, pickMeal, planMeals, reroll, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
 import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types";
 import { AGE_GROUPS, AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
 import { nutrientStatus } from "@/lib/plan/status";
@@ -30,20 +30,21 @@ function RemainingTable({ p, t, fiberAiG }: { p: AppProduct | null; t: DailyTarg
   const v = p?.nutrition?.perPackage ?? null;
   const dash = "—";
   type Left = { text: string; over?: boolean };
-  const under = (max: number, unit: string) => (x: number): Left => (x >= max ? { text: "이미 넘었어요", over: true } : { text: `${fmt(max - x, unit)} 미만` });
+  const excess = (x: number, max: number, unit: string): Left => ({ text: `${fmt(x - max, unit)} 넘었어요`, over: true });
+  const under = (max: number, unit: string, word = "이내") => (x: number): Left => (x > max ? excess(x, max, unit) : { text: `${fmt(max - x, unit)} ${word}` });
   const range = (r: Range, unit: string) => (x: number): Left =>
-    x >= r.max ? { text: "이미 넘었어요", over: true } : { text: `${nf.format(Math.max(0, r.min - x))}~${nf.format(r.max - x)}${unit}` };
+    x > r.max ? excess(x, r.max, unit) : { text: `${nf.format(Math.max(0, r.min - x))}~${nf.format(r.max - x)}${unit}` };
   const specs: { label: string; key: string; unit: string; target: (t: DailyTargets) => string | null; left: (x: number, t: DailyTargets) => Left }[] = [
-    { label: "열량", key: "energyKcal", unit: "kcal", target: (t) => `${nf.format(t.energyKcal)}kcal`, left: (x, t) => (x >= t.energyKcal ? { text: "이미 넘었어요", over: true } : { text: `약 ${nf.format(t.energyKcal - x)}kcal` }) },
+    { label: "열량", key: "energyKcal", unit: "kcal", target: (t) => `${nf.format(t.energyKcal)}kcal`, left: (x, t) => (x > t.energyKcal ? { text: `평균 필요량보다 ${nf.format(x - t.energyKcal)}kcal 많아요` } : { text: `약 ${nf.format(t.energyKcal - x)}kcal` }) },
     { label: "탄수화물", key: "carbG", unit: "g", target: (t) => fmtRange(t.carbG, "g"), left: (x, t) => range(t.carbG, "g")(x) },
-    { label: "단백질", key: "proteinG", unit: "g", target: (t) => `${nf.format(t.proteinG)}g 권장`, left: (x, t) => (x >= t.proteinG ? { text: "다 채웠어요" } : { text: `${fmt(t.proteinG - x, "g")} 더` }) },
+    { label: "단백질", key: "proteinG", unit: "g", target: (t) => `${nf.format(t.proteinG)}g 권장`, left: (x, t) => (x >= t.proteinG ? { text: "권장량 이상" } : { text: `권장량까지 ${fmt(t.proteinG - x, "g")}` }) },
     { label: "지방", key: "fatG", unit: "g", target: (t) => fmtRange(t.fatG, "g"), left: (x, t) => range(t.fatG, "g")(x) },
-    { label: "포화지방", key: "satFatG", unit: "g", target: (t) => `${fmt(t.satFatGMax, "g")} 미만`, left: (x, t) => under(t.satFatGMax, "g")(x) },
+    { label: "포화지방", key: "satFatG", unit: "g", target: (t) => `${fmt(t.satFatGMax, "g")} 미만`, left: (x, t) => under(t.satFatGMax, "g", "미만")(x) },
     { label: "나트륨", key: "sodiumMg", unit: "mg", target: (t) => `${nf.format(t.sodiumMgMax)}mg`, left: (x, t) => under(t.sodiumMgMax, "mg")(x) },
     // 총당류: 에너지의 20% 이내(요약표 xi쪽) → g
     { label: "당류", key: "sugarG", unit: "g", target: (t) => `${nf.format(Math.round((t.energyKcal * 0.2) / 4))}g 이내`, left: (x, t) => under(Math.round((t.energyKcal * 0.2) / 4), "g")(x) },
-    // 식이섬유: 충분섭취량(요약표 xii쪽). 컵라면 DB에는 대개 값이 없어 "정보 없음"
-    { label: "식이섬유", key: "fiberG", unit: "g", target: () => (fiberAiG === null ? null : `${nf.format(fiberAiG)}g 충분`), left: (x) => (fiberAiG === null ? { text: "-" } : x >= fiberAiG ? { text: "다 채웠어요" } : { text: `${fmt(fiberAiG - x, "g")} 더` }) },
+    // 식이섬유: 충분섭취량(요약표 xii쪽). DB에 값이 없는 제품이 많다
+    { label: "식이섬유", key: "fiberG", unit: "g", target: () => (fiberAiG === null ? null : `${nf.format(fiberAiG)}g 충분`), left: (x) => (fiberAiG === null ? { text: "-" } : x >= fiberAiG ? { text: "충분섭취량 이상" } : { text: `충분섭취량까지 ${fmt(fiberAiG - x, "g")}` }) },
   ];
   const rows = specs.map((sp) => {
     const x = v ? (v as unknown as Record<string, number | null | undefined>)[sp.key] : undefined;
@@ -443,6 +444,12 @@ function RamenSources({ p, data }: { p: AppProduct; data: AppData }) {
           {m.answers}개
         </span>
       ))}
+      {" · "}AI가 말한 이름은 {p.genrank.map((g) => `「${g.name}」`).join(", ")}이고, 컵 크기까지 고른 추천은 아니에요
+      {p.nutrition && (
+        <>
+          {" · "}영양값: 식약처 DB 「{p.nutrition.dbName}」{p.nutrition.updatedAt && ` (${p.nutrition.updatedAt} 수정)`}
+        </>
+      )}
       {p.genrank.map((g) => (
         <span key={g.slug}>
           {" · "}
@@ -479,41 +486,63 @@ export function Planner({ data }: { data: AppData }) {
   const [style, setStyle] = useState<MealStyle | null>(null);
   // 랜덤 추천 순서를 정하는 값(0~1). 방식을 고르거나 「다시 뽑기」를 누를 때만 바뀐다
   const [seed, setSeed] = useState(0);
-  // 「다른 것」으로 바꾼 자리. 조건이 바뀌거나 다시 뽑으면 비운다
+  // 「다른 것」·「다시 뽑기」로 정해진 한 끼. 조건이 바뀌면 비워서 새 조건으로 다시 고른다
   const [picks, setPicks] = useState<MealPicks>({});
+  // 이번 조건에서 나온 음식(오래된 것부터). 다시 뽑기와 「다른 것」에서 뒤로 미룬다
+  const [recent, setRecent] = useState<string[]>([]);
+  const clearMeal = () => {
+    setPicks({});
+    setRecent([]);
+  };
   const result = useMemo(() => (ramenId && targets ? eatRamen(data, ramenId, targets.sodiumMgMax) : null), [data, ramenId, targets]);
   const ramen = ramenId ? data.products[ramenId] : null;
   const options = useMemo(() => (style ? mealOptions(data, style, seed) : null), [data, style, seed]);
-  const left = result?.remainingSodiumMg ?? 0;
-  const limit = targets?.sodiumMgMax ?? 0;
-  // 기준 안에 드는 한 끼가 없으면 130%까지 넓힌 한도
-  const { capMg: remaining, relaxed } = useMemo(() => (options && result ? sodiumCap(options, left, limit) : { capMg: 0, relaxed: false }), [options, result, left, limit]);
-  const meal = useMemo(() => (options && result ? chooseMeal(options, picks, remaining) : null), [options, picks, result, remaining]);
-  const fittingCount = useMemo(() => (options && result ? fittingMains(options, remaining).length : 0), [options, result, remaining]);
+  const ctx = useMemo<MealContext | null>(
+    () => (ramen?.nutrition?.perPackage && sex && age ? { eaten: ramen.nutrition.perPackage, reference: dailyReference(sex, age) } : null),
+    [ramen, sex, age],
+  );
+  // 추천 후보는 조건(라면·나이대·성별·방식)으로만 정해진다. 다시 뽑아도 다시 계산하지 않는다
+  const plan = useMemo(() => (style && ctx ? planMeals(mealOptions(data, style, 0), ctx) : null), [data, style, ctx]);
+  const meal = useMemo(() => {
+    if (!options || !plan) return null;
+    return (picks.main ? chooseMeal(options, picks, Infinity) : null) ?? pickMeal(options, plan);
+  }, [options, picks, plan]);
+  /** 방식별 메인 수: 기준 이내로 맞출 수 있는 것(left) 또는 조합을 만들 수 있는 것(Infinity) */
+  const styleCounts = (leftMg: number) =>
+    MEAL_STYLES.map((s) => ({ key: s.key, count: countWithin(mealOptions(data, s.key, 0), leftMg) })).filter((s) => s.count > 0);
+  const withinStyles = ctx ? styleCounts(leftSodium(ctx)) : [];
+  const state = plan && ctx ? mealState(plan, ctx, withinStyles.length > 0) : null;
+  const fit = meal && ctx ? evaluateMeal(meal, ctx) : null;
+  const seen = () => {
+    const now = [meal?.main, meal?.side, meal?.base].flatMap((i) => (i ? [i.id] : []));
+    return [...recent.filter((id) => !now.includes(id)), ...now];
+  };
   const swapTo = (slot: MealSlot) => {
-    const next = options && meal ? swapSlot(options, meal, slot, remaining) : null;
-    return next && (() => setPicks(next));
+    if (!options || !ctx || !meal) return null;
+    const next = swapSlot(options, meal, slot, ctx, seen());
+    return (
+      next &&
+      (() => {
+        setRecent(seen());
+        setPicks(next);
+      })
+    );
   };
   const rerollMeal = () => {
-    if (!style || !meal) return;
+    if (!style || !meal || !plan) return;
     const next = Math.random();
-    const picked = reroll(mealOptions(data, style, next), meal, remaining);
+    const picked = reroll(mealOptions(data, style, next), plan, meal, seen());
     if (!picked) return;
     setSeed(next);
     setPicks(picked);
+    setRecent(seen());
   };
   const changeStyle = (s: MealStyle) => {
     setStyle(s);
     setSeed(Math.random());
-    setPicks({});
+    clearMeal();
   };
 
-  /** 방식별로 나올 수 있는 메인 수. widen이면 기준 안에 없는 방식은 130%까지 넓혀 센다 */
-  const styleCounts = (widen: boolean) =>
-    MEAL_STYLES.map((s) => {
-      const o = mealOptions(data, s.key, 0);
-      return { key: s.key, count: fittingMains(o, widen ? sodiumCap(o, left, limit).capMg : left).length };
-    }).filter((s) => s.count > 0);
   const changeStyleFromNotice = (s: MealStyle) => {
     changeStyle(s);
     // 누른 버튼이 사라지므로 초점을 위의 방식 버튼으로 옮긴다
@@ -538,27 +567,29 @@ export function Planner({ data }: { data: AppData }) {
   let summary: React.ReactNode = null;
   if (result && targets) {
     const ref = targets.sodiumMgMax;
-    const eatenPct = Math.min(100, Math.round((result.eaten.sodiumMg / ref) * 100));
+    const eatenPct = Math.round((result.eaten.sodiumMg / ref) * 100);
+    const over = result.eaten.sodiumMg - ref;
     const mealNa = meal ? mealTotal(meal).sodiumMg : 0;
     const mealPct = Math.round((mealNa / ref) * 100);
     summary = (
       <>
         <p className="text-lg" data-testid="eaten-summary">
           {displayName(result.ramen.name)}{withJosa(displayName(result.ramen.name))} 하루 열량은{" "}
-          <strong>{pct(status?.limits.find((l) => l.key === "energyKcal")?.used)}</strong>, 나트륨은 <strong>{eatenPct}%</strong>({mg(result.eaten.sodiumMg)} / {mg(ref)})를 썼어요.
+          <strong>{pct(status?.limits.find((l) => l.key === "energyKcal")?.used)}</strong>, 나트륨은 <strong>{eatenPct}%</strong>({mg(result.eaten.sodiumMg)} / {mg(ref)})를 먹었어요.
+          {over > 0 && <strong> 나트륨은 참고 기준보다 {mg(over)} 많아요.</strong>}
           {status?.proteinMoreG ? (
             <>
-              {" "}단백질은 <strong>{nf.format(status.proteinMoreG)}g</strong> 더 채워야 해요.
+              {" "}단백질은 하루 권장량까지 <strong>{nf.format(status.proteinMoreG)}g</strong> 남았어요.
             </>
           ) : status?.proteinMoreG === 0 ? (
-            <> 단백질은 이미 다 채웠어요.</>
+            <> 단백질은 하루 권장량 이상이에요.</>
           ) : null}
         </p>
         <p className="text-sm font-bold">나트륨</p>
-        <div className="h-6 w-full overflow-hidden rounded-full border-2 border-ink bg-surface" role="img" aria-label={`나트륨: 라면 ${eatenPct}%, ${meal ? `고른 한 끼 ${mealPct}%, ` : ""}하루 목표 ${nf.format(ref)}mg 대비`}>
+        <div className="h-6 w-full overflow-hidden rounded-full border-2 border-ink bg-surface" role="img" aria-label={`나트륨: 라면 ${eatenPct}%, ${meal ? `고른 한 끼 ${mealPct}%, ` : ""}하루 참고 기준 ${nf.format(ref)}mg 대비`}>
           <div className="flex h-full">
-            <div className="h-full bg-ramen" style={{ width: `${eatenPct}%` }} />
-            <div className="h-full bg-sun" style={{ width: `${Math.min(100 - eatenPct, mealPct)}%` }} />
+            <div className="h-full bg-ramen" style={{ width: `${Math.min(100, eatenPct)}%` }} />
+            <div className="h-full bg-sun" style={{ width: `${Math.max(0, Math.min(100 - eatenPct, mealPct))}%` }} />
           </div>
         </div>
         <p className="flex flex-wrap gap-4 text-sm">
@@ -578,14 +609,16 @@ export function Planner({ data }: { data: AppData }) {
         age={age}
         onSex={(x) => {
           setSex(x);
+          clearMeal();
         }}
         onAge={(x) => {
           setAge(x);
+          clearMeal();
         }}
         ramenId={ramenId}
         onRamen={(id) => {
           setRamenId(id);
-          setPicks({});
+          clearMeal();
         }}
         onDone={() => setOpened((n) => n + 1)}
         hideBar={resultInView}
@@ -604,7 +637,7 @@ export function Planner({ data }: { data: AppData }) {
               lid={null}
               soup={result && targets ? result.eaten.sodiumMg / targets.sodiumMgMax : null}
             />
-            <p className="text-center text-sm font-bold text-[#3d2410]">{result ? "국물 높이 = 하루 나트륨 목표 중 먹은 양" : "다 고르면 국물이 차올라요"}</p>
+            <p className="text-center text-sm font-bold text-[#3d2410]">{result ? "국물 높이 = 하루 나트륨 참고 기준 중 먹은 양" : "다 고르면 국물이 차올라요"}</p>
           </div>
           <div className="space-y-3">
             <p className="text-ink-soft">
@@ -630,26 +663,32 @@ export function Planner({ data }: { data: AppData }) {
         <div ref={mealAreaRef} className="grid items-start gap-6 lg:grid-cols-2">
           <div className="min-w-0">
             <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
+            {result && (age === "12-14" || age === "15-18") && (
+              <p className="mt-3 rounded-2xl bg-surface p-4 text-sm" data-testid="teen-note">
+                성장기에는 키, 활동량, 자라는 속도에 따라 필요한 양이 많이 달라요. 이 숫자는 {AGE_LABEL[age]} {sex && SEX_LABEL[sex]} 집단의 참고값과 견준 것이에요. <strong>먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요.</strong>
+              </p>
+            )}
           </div>
           <div className="min-w-0">
-            {meal && options && result && targets ? (
+            {meal && fit && options && plan && state && state !== "no-data" && result && targets ? (
               <MealTray
                 data={data}
                 ramen={result.ramen}
                 targets={targets}
                 meal={meal}
-                fittingCount={fittingCount}
-                relaxed={relaxed}
-                within={relaxed ? styleCounts(false) : []}
+                fit={fit}
+                state={state}
+                growing={age === "12-14" || age === "15-18"}
+                mainCount={withinStyles.find((s) => s.key === style)?.count ?? 0}
+                within={withinStyles}
                 onStyle={changeStyleFromNotice}
                 onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
-                onReroll={reroll(options, meal, remaining) && rerollMeal}
+                onReroll={reroll(options, plan, meal) && rerollMeal}
                 shakeArea={mealAreaRef}
               />
             ) : style && result ? (
               <NoMeal
-                ramen={result.ramen}
-                others={styleCounts(true)}
+                others={styleCounts(Infinity)}
                 onStyle={changeStyleFromNotice}
               />
             ) : (
@@ -676,7 +715,7 @@ export function Planner({ data }: { data: AppData }) {
               setAge(null);
               setRamenId(null);
               setStyle(null);
-              setPicks({});
+              clearMeal();
               window.scrollTo({ top: 0 });
             }}
           />
