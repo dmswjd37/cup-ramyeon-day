@@ -49,6 +49,16 @@ body {
   outline-offset: 3px;
 }
 
+/* 식판에 음식이 새로 놓일 때 */
+.food-in {
+  animation: food-in 260ms ease-out;
+}
+@keyframes food-in {
+  from {
+    transform: translateY(-10px) scale(0.9);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

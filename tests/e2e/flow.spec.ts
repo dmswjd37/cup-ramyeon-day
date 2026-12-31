@@ -219,12 +219,19 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
 
   // 요리: 즉석밥(GenRank) + 레시피 메인 + 국
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
-  await expect(tray.getByTestId("slot-base")).toContainText("AI 답변");
-  await expect(tray.getByTestId("slot-main")).toContainText("식약처 레시피");
+  await expect(tray.getByTestId("info-base")).toContainText("AI 답변");
+  await expect(tray.getByTestId("info-main")).toContainText("식약처 레시피");
   await expect(tray.getByTestId("slot-side")).toBeVisible();
-  await tray.getByTestId("slot-main").getByText("재료와 만드는 법").click();
+  // 식판: 메인이 위, 밥은 아래 왼쪽, 국은 아래 오른쪽
+  const [main, base, side] = await Promise.all(
+    ["main", "base", "side"].map(async (s) => (await tray.getByTestId(`slot-${s}`).boundingBox())!),
+  );
+  expect(base.y).toBeGreaterThanOrEqual(main.y + main.height);
+  expect(Math.abs(base.y - side.y)).toBeLessThan(2);
+  expect(side.x).toBeGreaterThanOrEqual(base.x + base.width);
+  await tray.getByTestId("info-main").getByText("재료와 만드는 법").click();
   await expect(
-    tray.getByTestId("slot-main").getByRole("listitem").first(),
+    tray.getByTestId("info-main").getByRole("listitem").first(),
   ).toBeVisible();
   await expect(page.getByTestId("meal-total")).not.toContainText(
     "기준을 넘어요",
@@ -254,7 +261,13 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   await page.getByRole("button", { name: /사서 먹을래/ }).click();
   await expect(tray.getByTestId("slot-main")).toContainText("밥 + 메인");
   await expect(tray.getByTestId("slot-base")).toHaveCount(0);
-  await expect(tray.getByTestId("slot-main")).toContainText("AI 답변");
+  // 밥이 든 메인이면 2칸 식판: 왼쪽 메인, 오른쪽 곁들임
+  const [bowl, extra] = await Promise.all(
+    ["main", "side"].map(async (s) => (await tray.getByTestId(`slot-${s}`).boundingBox())!),
+  );
+  expect(Math.abs(bowl.y - extra.y)).toBeLessThan(2);
+  expect(extra.x).toBeGreaterThanOrEqual(bowl.x + bowl.width);
+  await expect(tray.getByTestId("info-main")).toContainText("AI 답변");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

@@ -3,6 +3,8 @@ import type { DailyTargets } from "@/lib/plan/kdri";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "@/lib/plan/types";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
+import { foodLook } from "@/lib/plan/food-look";
+import { FoodArt } from "./food-art";
 import { GenRankLink } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -61,26 +63,43 @@ function ProductSource({ p, series, data }: { p: AppProduct; series: string | nu
   );
 }
 
-/** onSwap이 null이면 기준 안에서 바꿀 것이 없다 */
-function SlotCard({ slot, item, data, onSwap }: { slot: MealSlot; item: MealItem; data: AppData; onSwap: (() => void) | null }) {
-  const p = item.productId ? data.products[item.productId] : null;
+const slotLabel = (slot: MealSlot, item: MealItem) => (item.bowl ? "밥 + 메인" : item.recipe && slot === "side" ? "국" : SLOT_LABEL[slot]);
+
+const WELL = "bg-[#f3f5f6] shadow-[inset_0_3px_7px_rgb(0_0_0/0.28),0_1px_0_#fff]";
+
+/** 식판 한 칸. onSwap이 null이면 기준 안에서 바꿀 것이 없다 */
+function TrayWell({ slot, item, onSwap, labelAbove = false, className = "" }: { slot: MealSlot; item: MealItem; onSwap: (() => void) | null; labelAbove?: boolean; className?: string }) {
   const name = displayName(item.name);
-  const label = item.bowl ? "밥 + 메인" : SLOT_LABEL[slot];
+  const label = slotLabel(slot, item);
+  const wide = slot === "main";
   return (
-    <li className={`flex flex-col gap-2 rounded-2xl bg-surface p-4 ${item.bowl ? "lg:col-span-2" : ""}`} data-testid={`slot-${slot}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-ramen-deep">{label}</p>
-        {onSwap && (
-          <button type="button" onClick={onSwap} className="rounded-full border-2 border-ink px-3 py-1 text-sm font-bold hover:bg-paper-deep">
-            <span className="sr-only">{label} </span>
-            다른 것
-            <span className="sr-only">, 지금 {name}</span>
-          </button>
-        )}
+    <li className={`${WELL} flex min-w-0 flex-col items-center gap-2 rounded-2xl p-3 text-center sm:p-4 ${className}`} data-testid={`slot-${slot}`}>
+      <p className={`text-sm font-bold text-ramen-deep ${labelAbove ? "" : "self-start"}`}>{label}</p>
+      <div key={item.id} className={`food-in ${labelAbove ? "" : "-mt-5"}`}>
+        <FoodArt look={foodLook(item)} className={wide ? "h-24 sm:h-28" : "h-16 sm:h-20"} />
       </div>
-      <p className="text-xl font-black leading-snug">{name}</p>
-      <p>
-        {nf.format(item.values.energyKcal!)}kcal · 단백질 {nf.format(item.values.proteinG!)}g · 나트륨 {nf.format(item.values.sodiumMg!)}mg
+      <p className={`font-black leading-snug ${wide ? "text-xl" : ""}`}>{name}</p>
+      <p className="flex flex-wrap justify-center gap-x-2.5 text-sm text-ink-soft">
+        <span>{nf.format(item.values.energyKcal!)}kcal</span> <span>단백질 {nf.format(item.values.proteinG!)}g</span> <span>나트륨 {nf.format(item.values.sodiumMg!)}mg</span>
+      </p>
+      {onSwap && (
+        <button type="button" onClick={onSwap} className="mt-auto rounded-full border-2 border-ink bg-surface px-3 py-1 text-sm font-bold hover:bg-paper-deep">
+          <span className="sr-only">{label} </span>
+          다른 것
+          <span className="sr-only">, 지금 {name}</span>
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** 식판 아래: 이 음식이 어디서 왔는지(출처·레시피) */
+function SlotInfo({ slot, item, data }: { slot: MealSlot; item: MealItem; data: AppData }) {
+  const p = item.productId ? data.products[item.productId] : null;
+  return (
+    <li className="py-3" data-testid={`info-${slot}`}>
+      <p className="font-bold">
+        <span className="text-sm text-ramen-deep">{slotLabel(slot, item)}</span> {displayName(item.name)}
       </p>
       {p && (
         <>
@@ -91,7 +110,7 @@ function SlotCard({ slot, item, data, onSwap }: { slot: MealSlot; item: MealItem
       {item.recipe && (
         <>
           <p className="text-sm text-ink-soft">식약처 레시피 · {item.recipe.way} · 레시피 DB 제공 값</p>
-          <details className="text-sm">
+          <details key={item.id} className="text-sm">
             <summary className="cursor-pointer font-bold">재료와 만드는 법</summary>
             <p className="mt-2">
               <strong>재료</strong> {item.recipe.ingredients}
@@ -108,6 +127,9 @@ function SlotCard({ slot, item, data, onSwap }: { slot: MealSlot; item: MealItem
     </li>
   );
 }
+
+/** 식판에 보이는 순서 */
+const SLOTS = ["main", "base", "side"] as const;
 
 const RELAXED_PCT = Math.round(RELAXED_RATIO * 100);
 
@@ -161,11 +183,11 @@ export function MealTray({
   ];
   return (
     <section className="space-y-5 rounded-3xl border-2 border-ink bg-sun-soft p-5 sm:p-7" aria-labelledby="meal-title" data-testid="meal-tray">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="meal-title" className="text-2xl font-black">
+      <div className="flex items-center justify-between gap-3">
+        <h3 id="meal-title" className="text-xl font-black sm:text-2xl">
           이렇게 한 끼 어때요?
         </h3>
-        {onReroll && <button type="button" onClick={onReroll} className="rounded-xl bg-ramen px-5 py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
+        {onReroll && <button type="button" onClick={onReroll} className="shrink-0 rounded-xl bg-ramen px-3.5 py-2 sm:px-5 sm:py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
           다시 뽑기
         </button>}
       </div>
@@ -188,12 +210,14 @@ export function MealTray({
           </p>
         )
       )}
-      <ul className="grid gap-3">
-        {(["base", "main", "side"] as const).map((slot) => {
-          const item = meal[slot];
-          return item && <SlotCard key={slot} slot={slot} item={item} data={data} onSwap={onSwap[slot]} />;
-        })}
-      </ul>
+      {/* 밥이 따로면 3칸(위 메인, 아래 밥·국), 밥이 든 메인이면 2칸(왼쪽 메인, 오른쪽 곁들임) */}
+      <div className={`border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-3 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
+        <ul className={`grid gap-2.5 sm:gap-3 ${meal.base ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`} aria-label="고른 한 끼 식판">
+          {meal.main && <TrayWell slot="main" item={meal.main} onSwap={onSwap.main} labelAbove={!meal.base} className={meal.base ? "col-span-2" : "rounded-l-[2rem]"} />}
+          {meal.base && <TrayWell slot="base" item={meal.base} onSwap={onSwap.base} />}
+          {meal.side && <TrayWell slot="side" item={meal.side} onSwap={onSwap.side} labelAbove={!meal.base} className={meal.base ? "" : "rounded-r-[2rem]"} />}
+        </ul>
+      </div>
       <div aria-live="polite" data-testid="meal-total">
         <p className="font-bold">컵라면과 이 한 끼를 합치면</p>
         <dl className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -219,8 +243,17 @@ export function MealTray({
           ))}
         </dl>
       </div>
+      <div className="rounded-2xl bg-surface px-4 py-3">
+        <p className="font-bold">이 메뉴는 어디서 왔나요?</p>
+        <ul className="divide-y divide-line/25">
+          {SLOTS.map((slot) => {
+            const item = meal[slot];
+            return item && <SlotInfo key={slot} slot={slot} item={item} data={data} />;
+          })}
+        </ul>
+      </div>
       <p className="text-xs text-ink-soft">
-        {relaxed ? `라면과 합쳐 하루 나트륨 기준의 ${RELAXED_PCT}%를 넘지 않는 조합 중에서 랜덤으로 뽑아요. ${RELAXED_PCT}%는 이 서비스가 정한 값이에요.` : "라면과 합쳐 하루 나트륨 기준 안에 드는 조합 중에서만 랜덤으로 뽑아요."} 「다른 것」은 그 자리만 바꿔요.
+        {relaxed ? `라면과 합쳐 하루 나트륨 기준의 ${RELAXED_PCT}%를 넘지 않는 조합 중에서 랜덤으로 뽑아요. ${RELAXED_PCT}%는 이 서비스가 정한 값이에요.` : "라면과 합쳐 하루 나트륨 기준 안에 드는 조합 중에서만 랜덤으로 뽑아요."} 「다른 것」은 그 칸만 바꿔요. 그림은 메뉴 이름을 보고 그린 것으로, 실제 모습과 달라요.
       </p>
     </section>
   );
