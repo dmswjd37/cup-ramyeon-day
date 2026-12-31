@@ -99,6 +99,10 @@ const CUP_GROUPS = [
   { size: "작은컵", hint: "1개 90g 미만", lid: 64 },
 ] as const;
 
+/** 컵까지 화면을 옮기는 시간, 컵이 열리고 면이 다 올라갈 때까지(ms) */
+const TO_CUP_MS = 450;
+const OPEN_MS = 1150;
+
 function SetupStep({
   data,
   sex,
@@ -141,6 +145,44 @@ function SetupStep({
   const done = [Boolean(age), Boolean(sex), Boolean(ramen)].filter(Boolean).length;
   const ready = done === 3;
   const pp = ramen?.nutrition?.perPackage;
+
+  // 결과 보기: 나의 컵이 열리고 면이 올라간 다음 결과로 내려간다. 고른 것을 바꾸기 전까지는 열린 채로 둔다
+  const cupRef = useRef<HTMLDivElement>(null);
+  const [opened, setOpening] = useState(false);
+  // 「다른 컵라면 고르기」로 라면을 비우면 컵도 닫힌다
+  const opening = opened && Boolean(ramen);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stopTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  useEffect(() => stopTimers, []);
+  /** 나이대·성별·컵라면이 정말 바뀔 때만 컵을 다시 닫는다 */
+  const closeIf = (changed: boolean) => {
+    if (!changed) return;
+    stopTimers();
+    setOpening(false);
+  };
+  const showResult = () => {
+    if (timers.current.length) return; // 이미 열리는 중
+    const cup = cupRef.current?.getBoundingClientRect();
+    // 이미 열려 있거나 움직임 줄이기 설정이면 바로 내려간다
+    if (!cup || opening || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpening(true);
+      return onDone();
+    }
+    // 휴대폰에서 하단 버튼을 누르면 컵이 화면 밖일 수 있다
+    const inView = cup.top >= 64 && cup.bottom <= window.innerHeight;
+    if (!inView) cupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const start = inView ? 0 : TO_CUP_MS;
+    timers.current = [
+      setTimeout(() => setOpening(true), start),
+      setTimeout(() => {
+        timers.current = [];
+        onDone();
+      }, start + OPEN_MS),
+    ];
+  };
   return (
     <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8" data-testid="profile-step">
         <div className="space-y-8 py-4 lg:py-6">
@@ -183,7 +225,7 @@ function SetupStep({
             <legend className="mb-2 font-bold">나이대</legend>
             <div className="flex flex-wrap gap-2">
               {AGE_GROUPS.map((x) => (
-                <Chip key={x} on={age === x} onClick={() => onAge(x)}>
+                <Chip key={x} on={age === x} onClick={() => { closeIf(x !== age); onAge(x); }}>
                   {AGE_LABEL[x]}
                 </Chip>
               ))}
@@ -193,7 +235,7 @@ function SetupStep({
             <legend className="mb-2 font-bold">영양 기준 성별</legend>
             <div className="flex flex-wrap gap-2">
               {(["female", "male"] as const).map((x) => (
-                <Chip key={x} on={sex === x} onClick={() => onSex(x)}>
+                <Chip key={x} on={sex === x} onClick={() => { closeIf(x !== sex); onSex(x); }}>
                   {SEX_LABEL[x]}
                 </Chip>
               ))}
@@ -225,7 +267,7 @@ function SetupStep({
                             <button
                               type="button"
                               aria-pressed={on}
-                              onClick={() => onRamen(id)}
+                              onClick={() => { closeIf(id !== ramenId); onRamen(id); }}
                               className={`group flex w-full flex-col items-center gap-1 rounded-2xl p-1 text-center transition ${on ? "bg-sun-soft ring-4 ring-ramen" : "hover:bg-white/50"}`}
                             >
                               <span className={`flex items-center justify-center transition ${g.size === "큰컵" ? "h-[100px]" : "h-[68px]"} ${on ? "-rotate-12 scale-105" : "group-hover:-rotate-6"}`}>
@@ -259,12 +301,14 @@ function SetupStep({
         {/* 오른쪽 컵 영역: 큰 화면에서 스크롤을 따라온다 */}
         <div>
         <div className="relative flex flex-col justify-center gap-5 overflow-hidden noodle-bg rounded-[2rem] px-6 py-10 sm:px-10 lg:sticky lg:top-24 lg:min-h-[calc(100svh-8rem)] lg:px-12">
-          <div className="relative text-center">
+          <div className={`relative text-center transition-opacity duration-300 ${opening ? "opacity-0" : ""}`}>
             <p className="text-sm font-bold text-ramen-deep">나만의 컵라면 패키지</p>
             <p className="text-2xl font-black text-ramen-deep">{ready ? "나의 컵이 완성됐어요" : "나의 컵을 완성해요"}</p>
           </div>
+          <div ref={cupRef} className="relative mx-auto w-full max-w-sm" data-testid="my-cup" data-opening={opening}>
           <Cup
-            className="relative mx-auto w-full max-w-sm"
+            className="w-full"
+            opening={opening}
             title={ramen ? lidName(displayName(ramen.name)).main : "오늘의 컵"}
             stickers={[
               { label: age ? AGE_LABEL[age].replace("세 이상", "+").replace("세", "") : "나이", on: Boolean(age) },
@@ -272,6 +316,7 @@ function SetupStep({
             ]}
             lid={ramen ? { color: lidColor(ramenIndex), main: lidName(displayName(ramen.name)).main } : null}
           />
+          </div>
           <dl className="relative space-y-2 rounded-2xl bg-white/55 p-4 text-ink">
             <div className="flex justify-between gap-3 border-b border-dashed border-ramen-deep/30 pb-2">
               <dt>먹은 컵라면</dt>
@@ -285,7 +330,7 @@ function SetupStep({
           <button
             type="button"
             disabled={!ready}
-            onClick={onDone}
+            onClick={showResult}
             className="relative w-full rounded-2xl bg-ramen px-6 py-4 text-xl font-black text-on-ramen shadow-[0_5px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:bg-[#e9c79a] disabled:text-[#5c3b1e] disabled:shadow-none"
             data-testid="profile-done"
           >
@@ -303,7 +348,7 @@ function SetupStep({
         <button
           type="button"
           disabled={!ready}
-          onClick={onDone}
+          onClick={showResult}
           className="shrink-0 rounded-xl bg-ramen px-4 py-3 font-black text-on-ramen disabled:bg-[#e9c79a] disabled:text-[#5c3b1e]"
           data-testid="profile-done-mobile"
         >
@@ -312,6 +357,35 @@ function SetupStep({
       </div>
       )}
     </section>
+  );
+}
+
+/** 결과 맨 아래: 지금 컵 ⇄ 다른 컵. 누르면 처음부터 다시 고른다 */
+function TryAnother({ name, color, onClick }: { name: string; color: string; onClick: () => void }) {
+  const lid = lidName(name);
+  return (
+    <div className="noodle-bg flex flex-col items-center gap-5 rounded-3xl p-6 text-center sm:p-8 lg:flex-row lg:gap-8 lg:text-left" data-testid="try-another">
+      <div className="flex items-center gap-3 sm:gap-4" aria-hidden="true">
+        <div className="-rotate-6">
+          <Lid color={color} main={lid.main} sub={lid.sub} size={96} />
+        </div>
+        <svg viewBox="0 0 32 28" className="w-8 text-ramen-deep" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 8 H28 M22 2 L28 8 L22 14 M29 20 H4 M10 14 L4 20 L10 26" />
+        </svg>
+        <div className="flex h-24 w-24 rotate-6 items-center justify-center rounded-full border-[3px] border-dashed border-ramen-deep bg-white/55 text-4xl font-black text-ramen-deep">?</div>
+      </div>
+      <div className="lg:flex-1">
+        <h3 className="text-2xl font-black text-ramen-deep">다른 컵라면이었다면?</h3>
+        <p className="mt-1 text-[#3d2410]">나이대·성별부터 새로 고르고, 달라지는 하루를 확인해 보세요.</p>
+      </div>
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full rounded-2xl bg-ramen px-7 py-4 text-lg font-black text-on-ramen shadow-[0_5px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none sm:w-auto"
+      >
+        다른 컵라면 고르기 ↑
+      </button>
+    </div>
   );
 }
 
@@ -448,6 +522,7 @@ export function Planner({ data }: { data: AppData }) {
 
   // 결과 구역이 화면에 들어오면 모바일 하단 막대를 숨긴다
   const resultRef = useRef<HTMLElement>(null);
+  const mealAreaRef = useRef<HTMLDivElement>(null);
   const [resultInView, setResultInView] = useState(false);
   useEffect(() => {
     const el = resultRef.current;
@@ -551,8 +626,8 @@ export function Planner({ data }: { data: AppData }) {
         </div>
 
         <MealChoices style={style} onStyle={changeStyle} />
-        {/* 고르기 바로 아래에 차트. 넓은 화면은 차트와 한 끼를 나란히, 차트는 따라 내려온다 */}
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        {/* 고르기 바로 아래에 차트. 넓은 화면은 차트와 한 끼를 나란히 */}
+        <div ref={mealAreaRef} className="grid items-start gap-6 lg:grid-cols-2">
           <div className="min-w-0">
             <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
           </div>
@@ -569,6 +644,7 @@ export function Planner({ data }: { data: AppData }) {
                 onStyle={changeStyleFromNotice}
                 onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
                 onReroll={reroll(options, meal, remaining) && rerollMeal}
+                shakeArea={mealAreaRef}
               />
             ) : style && result ? (
               <NoMeal
@@ -590,19 +666,20 @@ export function Planner({ data }: { data: AppData }) {
           </div>
         </details>
 
-        {result && (
-          <button
-            type="button"
-            className="rounded-full border-2 border-ink px-5 py-3 font-bold"
+        {result && ramenId && ramen && (
+          <TryAnother
+            name={displayName(ramen.name)}
+            color={lidColor(data.ramen.indexOf(ramenId))}
             onClick={() => {
+              // 처음부터 다시: 나이대·성별도 비운다
+              setSex(null);
+              setAge(null);
               setRamenId(null);
               setStyle(null);
               setPicks({});
               window.scrollTo({ top: 0 });
             }}
-          >
-            다른 컵라면 고르기
-          </button>
+          />
         )}
       </section>
     </>

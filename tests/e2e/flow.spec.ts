@@ -14,12 +14,17 @@ async function violations(page: Page) {
   return (await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id);
 }
 
+const resultTitle = (page: Page) =>
+  page.getByTestId("result").getByRole("heading").first();
+
 async function setup(page: Page) {
   const step = page.getByTestId("profile-step");
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
   await page.getByTestId("ramen-list").getByRole("button").first().click();
   await page.getByTestId("profile-done").click();
+  // 컵이 열리는 장면이 끝나면 결과 제목으로 내려간다
+  await expect(resultTitle(page)).toBeFocused();
 }
 
 test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고르면 채워진다", async ({
@@ -188,6 +193,59 @@ test("키보드만으로 끝까지", async ({ page }) => {
   await expect(swap).toBeFocused();
 });
 
+test("결과 보기를 누르면 나의 컵이 열린 뒤 결과로 내려가고, 움직임 줄이기면 바로 내려간다", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const step = page.getByTestId("profile-step");
+  await step.getByRole("button", { name: "19~29세" }).click();
+  await step.getByRole("button", { name: "여성" }).click();
+  await page.getByTestId("ramen-list").getByRole("button").first().click();
+  const cup = page.getByTestId("my-cup");
+  // 휴대폰은 하단 고정 버튼: 컵이 화면 밖이면 컵부터 보여 준다
+  await page.getByTestId(isMobile ? "profile-done-mobile" : "profile-done").click();
+  await expect(cup).toHaveAttribute("data-opening", "true");
+  await expect(cup).toBeInViewport({ ratio: 0.9 });
+  await expect(resultTitle(page)).toBeFocused();
+  await expect(resultTitle(page)).toBeInViewport();
+
+  // 같은 것을 다시 눌러도 열린 채로 있고, 다른 것을 고르면 닫힌다
+  const sex = (name: string) => step.getByRole("button", { name });
+  await sex("여성").click();
+  await expect(cup).toHaveAttribute("data-opening", "true");
+  for (const change of [
+    () => sex("남성").click(),
+    () => step.getByRole("button", { name: "30~49세" }).click(),
+    () => page.getByTestId("ramen-list").getByRole("button").nth(1).click(),
+  ]) {
+    await page.getByTestId("profile-done").click();
+    await expect(resultTitle(page)).toBeFocused();
+    await expect(cup).toHaveAttribute("data-opening", "true");
+    await change();
+    await expect(cup).toHaveAttribute("data-opening", "false");
+  }
+
+  // 「다른 컵라면 고르기」는 나이대·성별·라면을 모두 비우고 컵을 닫는다. 같은 것을 다시 골라도 닫힌 채로 시작한다
+  await page.getByTestId("profile-done").click();
+  await expect(cup).toHaveAttribute("data-opening", "true");
+  await expect(resultTitle(page)).toBeFocused();
+  await page.getByRole("button", { name: "다른 컵라면 고르기" }).click();
+  await expect(cup).toHaveAttribute("data-opening", "false");
+  await expect(cup).toContainText("뚜껑을 골라 주세요");
+  await expect(step.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.getByTestId("profile-done")).toBeDisabled();
+  await step.getByRole("button", { name: "30~49세" }).click();
+  await sex("남성").click();
+  await page.getByTestId("ramen-list").getByRole("button").nth(1).click();
+  await expect(cup).toHaveAttribute("data-opening", "false");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("profile-done").click();
+  await expect(resultTitle(page)).toBeInViewport({ timeout: 700 });
+  await expect(cup).toHaveAttribute("data-opening", "true");
+});
+
 test("새로고침하면 나이대·성별·컵라면이 모두 초기화되고, 저장소와 주소에 남지 않는다", async ({
   page,
 }) => {
@@ -328,6 +386,68 @@ test("스크롤하거나 다시 뽑아도 차트는 제자리에 있다", async 
     await page.getByRole("button", { name: "다시 뽑기" }).click();
     expect(await top()).toBe(before);
   }
+});
+
+/** 휴대폰을 좌우로 세게 흔든 것처럼 센서 값을 보낸다 */
+const shakePhone = (page: Page) =>
+  page.evaluate(() => {
+    for (const x of [20, -20, 20, -20])
+      window.dispatchEvent(new DeviceMotionEvent("devicemotion", { acceleration: { x, y: 0, z: 0 } }));
+  });
+
+test("휴대폰을 흔들면 다시 뽑고, 끌 수 있고, PC에는 스위치가 없다", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await setup(page);
+  await page.getByRole("button", { name: /조금 요리할래/ }).click();
+  const main = page.getByTestId("slot-main");
+  const toggle = page.getByRole("switch", { name: /흔들어서 다시 뽑기/ });
+  const first = await main.textContent();
+  await main.scrollIntoViewIfNeeded();
+  await shakePhone(page);
+  if (!isMobile) {
+    await expect(toggle).toHaveCount(0);
+    await expect(main).toHaveText(first!);
+    return;
+  }
+  await expect(main).not.toHaveText(first!);
+  await expect(toggle).toBeChecked();
+  expect(await violations(page)).toEqual([]);
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  const second = await main.textContent();
+  await page.waitForTimeout(1300); // 연달아 흔든 것으로 세지 않는 시간
+  await shakePhone(page);
+  await expect(main).toHaveText(second!);
+
+  // 한 끼가 화면에 없으면 흔들어도 바뀌지 않는다
+  await toggle.click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await shakePhone(page);
+  await expect(main).toHaveText(second!);
+});
+
+test("아이폰처럼 허용이 필요하면 켤 때 묻고, 거절하면 알려 준다", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.addInitScript(() => {
+    const answers = ["denied", "granted"];
+    Object.assign(DeviceMotionEvent, { requestPermission: async () => answers.shift() });
+  });
+  await page.goto("/");
+  await setup(page);
+  await page.getByRole("button", { name: /조금 요리할래/ }).click();
+  const main = page.getByTestId("slot-main");
+  const toggle = page.getByRole("switch", { name: /흔들어서 다시 뽑기/ });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(page.getByTestId("meal-tray")).toContainText("허용되지 않아");
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(page.getByTestId("meal-tray")).not.toContainText("허용되지 않아");
+  const before = await main.textContent();
+  await shakePhone(page);
+  await expect(main).not.toHaveText(before!);
 });
 
 test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방식으로 바꿔 준다", async ({

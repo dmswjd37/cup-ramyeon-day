@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { MEAL_STYLES, RELAXED_RATIO, SLOT_LABEL, mealTotal, type Meal } from "@/lib/plan/meal";
 import type { DailyTargets } from "@/lib/plan/kdri";
 import { displayName } from "@/lib/plan/recommend";
@@ -6,6 +7,7 @@ import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { foodLook } from "@/lib/plan/food-look";
 import { FoodArt } from "./food-art";
 import { GenRankLink } from "./genrank-link";
+import { useShake } from "./use-shake";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 
@@ -159,6 +161,7 @@ export function MealTray({
   onStyle,
   onSwap,
   onReroll,
+  shakeArea,
 }: {
   data: AppData;
   ramen: AppProduct;
@@ -173,7 +176,10 @@ export function MealTray({
   onStyle: (s: MealStyle) => void;
   onSwap: Record<MealSlot, (() => void) | null>;
   onReroll: (() => void) | null;
+  /** 이 구역이 화면에 보일 때만 흔들기에 반응한다 */
+  shakeArea: RefObject<HTMLElement | null>;
 }) {
+  const shake = useShake(shakeArea, onReroll);
   const total = mealTotal(meal);
   const eaten = ramen.nutrition!.perPackage!;
   const rows = [
@@ -191,6 +197,24 @@ export function MealTray({
           다시 뽑기
         </button>}
       </div>
+      {onReroll && shake.available && (
+        <div>
+          <button type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
+            <span>
+              <span className="block font-bold">휴대폰 흔들어서 다시 뽑기</span>
+              <span className="block text-sm text-ink-soft">{shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
+            </span>
+            <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition ${shake.on ? "justify-end bg-ramen" : "justify-start bg-line"}`}>
+              <span className="h-5 w-5 rounded-full bg-surface" />
+            </span>
+          </button>
+          {shake.denied && (
+            <p role="status" className="mt-2 text-sm">
+              움직임 센서가 허용되지 않아 켤 수 없어요. 「다시 뽑기」 버튼은 그대로 쓸 수 있어요.
+            </p>
+          )}
+        </div>
+      )}
       {relaxed ? (
         <div role="status" className="space-y-3 rounded-2xl border-2 border-ink bg-surface p-4" data-testid="over-limit">
           <p>
