@@ -10,7 +10,8 @@ describe("영양 상태", () => {
     expect(levelOf(0.24)).toBe("넉넉");
     expect(levelOf(0.75)).toBe("빠듯");
     expect(levelOf(0.85)).toBe("거의 없음");
-    expect(levelOf(1)).toBe("넘었어요");
+    expect(levelOf(1)).toBe("거의 없음"); // 기준과 같으면 아직 넘은 것이 아니다
+    expect(levelOf(1.001)).toBe("넘었어요");
   });
   it("은/는", () => {
     expect(topicJosa("나트륨")).toBe("은");

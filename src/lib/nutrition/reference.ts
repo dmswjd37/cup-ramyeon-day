@@ -27,6 +27,9 @@ export interface Reference {
   basis: string;
 }
 
+/** 에너지적정비율(%): 탄수화물·단백질·지방이 섭취 열량에서 차지하는 비율. 12세 이상 남녀 모두 같다. 요약표 xi쪽 */
+export const ENERGY_SHARE = { carbG: { min: 50, max: 65 }, proteinG: { min: 10, max: 20 }, fatG: { min: 15, max: 30 } } as const;
+
 /** 식이섬유 충분섭취량(g/일), 요약표 xii쪽 */
 const FIBER_AI: Record<Sex, Record<AgeGroup, number>> = {
   male: { "12-14": 25, "15-18": 25, "19-29": 30, "30-49": 30, "50-64": 30, "65-74": 30, "75+": 30 },

@@ -11,7 +11,8 @@ export interface EatenRamen {
 export function eatRamen(data: AppData, ramenId: string, sodiumLimitMg: number): EatenRamen {
   const ramen = data.products[ramenId];
   const eaten = ramen?.nutrition?.perPackage;
-  if (!eaten?.sodiumMg) throw new Error("영양 정보가 있는 라면을 골라 주세요.");
+  // 0mg은 실제 값이다. 값이 없을 때(null)만 막는다
+  if (!eaten || eaten.sodiumMg === null) throw new Error("영양 정보가 있는 라면을 골라 주세요.");
   return { ramen, eaten: { sodiumMg: eaten.sodiumMg, energyKcal: eaten.energyKcal }, remainingSodiumMg: Math.round(sodiumLimitMg - eaten.sodiumMg) };
 }
 
