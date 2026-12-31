@@ -1,11 +1,26 @@
-import appData from "@/data/app-data.json";
+import Link from "next/link";
 import { Planner } from "@/components/planner";
-import type { AppData } from "@/lib/plan/types";
+import { brandPages, categoryPages, pagePath } from "@/lib/pages/catalog";
+import { data } from "@/lib/pages/data";
+import { SITE_NAME, pageMeta } from "@/lib/pages/site";
 import { KDRI_SOURCE } from "@/lib/plan/kdri";
 import { GenRankLink } from "@/components/genrank-link";
 import { CATEGORY_LABEL, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 
-const data = appData as unknown as AppData;
+export const metadata = {
+  ...pageMeta({
+    title: `${SITE_NAME}: 국물까지 마셨는데, 저녁 먹어도 돼?`,
+    description: "국물까지 마셨는데, 저녁 먹어도 돼? 먹은 컵라면과 나이대·성별로 남은 하루 영양을 계산하고 AI가 추천한 먹을거리를 골라 드려요.",
+    path: "/",
+  }),
+  title: { absolute: `${SITE_NAME}: 국물까지 마셨는데, 저녁 먹어도 돼?` },
+};
+
+const pages = [
+  { href: pagePath.cups(), label: `컵라면 ${data.ramen.length}종 영양정보` },
+  ...brandPages(data).map((b) => ({ href: pagePath.brand(b.slug), label: b.kind === "brand" ? `${b.name} 컵라면` : `${b.name} 큰컵·작은컵` })),
+  ...categoryPages(data).map((c) => ({ href: pagePath.category(c.key), label: c.label })),
+];
 
 const questions = Object.entries(data.questions);
 const categories = [...new Set(questions.flatMap(([, q]) => q.categories))];
@@ -16,6 +31,16 @@ export default function Home() {
       <Planner data={data} />
       <footer className="mx-auto max-w-7xl space-y-2 px-4 pb-28 sm:px-6 lg:px-10 text-sm text-ink-soft lg:pb-10">
         <div className="space-y-2 border-t-2 border-line/30 pt-6">
+        <nav aria-label="영양정보 모아 보기" data-testid="page-links">
+          <p className="font-bold">영양정보 모아 보기</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {pages.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="font-bold underline underline-offset-2">{p.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <div data-testid="genrank-sources">
           <p>출처: GenRank.com, 질문별 AI 답변, {data.weekStart} 주 측정</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">

@@ -14,6 +14,7 @@ import { NutrientChart } from "./nutrient-chart";
 import { GenRankLink } from "./genrank-link";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { dailyReference } from "@/lib/nutrition/reference";
+import { cupFromHash } from "@/lib/pages/catalog";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const mg = (v: number | null | undefined) => (v === null || v === undefined ? "정보 없음" : `${nf.format(v)}mg`);
@@ -116,6 +117,7 @@ function SetupStep({
   onAge,
   ramenId,
   onRamen,
+  arrived,
   onDone,
   hideBar,
 }: {
@@ -128,6 +130,8 @@ function SetupStep({
   onAge: (x: AgeGroup) => void;
   ramenId: string | null;
   onRamen: (id: string) => void;
+  /** 상세 페이지에서 넘어온 컵. id가 null이면 목록에 없는 컵 */
+  arrived: { id: string | null } | null;
   /** 결과 구역으로 내려가기 */
   onDone: () => void;
   /** 결과 구역이 화면에 보이면 모바일 하단 막대를 숨긴다 */
@@ -217,6 +221,11 @@ function SetupStep({
               </>
             ) : (
               <p className="mt-4 max-w-xl text-lg text-ink-soft">먹은 컵라면을 고르면, 남은 하루에 맞는 다음 한 끼를 골라 드려요.</p>
+            )}
+            {arrived && (!arrived.id || arrived.id === ramenId) && (
+              <p role="status" className="mt-5 max-w-xl rounded-2xl bg-ink p-4 font-bold text-surface" data-testid="arrived">
+                {arrived.id && ramen ? `「${displayName(ramen.name)}」${objectJosa(displayName(ramen.name))} 골라 두었어요. 나이대와 성별을 고르면 결과가 나와요.` : "찾는 컵라면이 지금 목록에 없어요. 아래에서 먹은 컵라면을 골라 주세요."}
+              </p>
             )}
             <SizeFinding data={data} pairs={pairs} low={low} />
             {data.insight && <AiInsight insight={data.insight} data={data} />}
@@ -495,6 +504,19 @@ export function Planner({ data }: { data: AppData }) {
   const [opened, setOpened] = useState(0);
   const [ramenId, setRamenId] = useState<string | null>(null);
   const [style, setStyle] = useState<MealStyle | null>(null);
+  // 컵라면 상세 페이지에서 넘어온 경우(/#cup=이름): 그 컵을 골라 두고 주소에서는 바로 지운다
+  const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const from = cupFromHash(data, window.location.hash);
+      if (!from) return;
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      setArrived(from);
+      if (from.id) setRamenId(from.id);
+    };
+    const frame = requestAnimationFrame(read);
+    return () => cancelAnimationFrame(frame);
+  }, [data]);
   // 랜덤 추천 순서를 정하는 값(0~1). 방식을 고르거나 「다시 뽑기」를 누를 때만 바뀐다
   const [seed, setSeed] = useState(0);
   // 「다른 것」·「다시 뽑기」로 정해진 한 끼. 조건이 바뀌면 비워서 새 조건으로 다시 고른다
@@ -631,8 +653,10 @@ export function Planner({ data }: { data: AppData }) {
         ramenId={ramenId}
         onRamen={(id) => {
           setRamenId(id);
+          setArrived(null);
           clearMeal();
         }}
+        arrived={arrived}
         onDone={() => setOpened((n) => n + 1)}
         hideBar={resultInView}
       />
@@ -728,6 +752,7 @@ export function Planner({ data }: { data: AppData }) {
               setSex(null);
               setAge(null);
               setRamenId(null);
+              setArrived(null);
               setStyle(null);
               clearMeal();
               window.scrollTo({ top: 0 });
