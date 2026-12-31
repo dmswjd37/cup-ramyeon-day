@@ -5,22 +5,17 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { loadFoodCache } from "../src/lib/food/cache";
+import { loadFoodCache, withAllNutrients } from "../src/lib/food/cache";
 import { normalizeName } from "../src/lib/food/match";
 import { confirmNutrition, type ConfirmedNutrition } from "../src/lib/food/confirm";
+import { cupSizeOf, isMultiServing, packageAmount, parseAmount, perPackage } from "../src/lib/food/portion";
 import type { WeeklySnapshot } from "../src/lib/genrank/snapshot";
 import { displayName } from "../src/lib/plan/recommend";
 import { recipeItem, type RecipeRow, type RecipeRules } from "../src/lib/plan/recipes";
-import type { AppData, AppProduct, MealItem, MealSlot, MealStyle, NutritionValues } from "../src/lib/plan/types";
+import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "../src/lib/plan/types";
 
 const root = path.resolve(__dirname, "..");
 const read = async <T>(p: string) => JSON.parse(await readFile(path.join(root, p), "utf8")) as T;
-
-
-function scale(v: NutritionValues, amount: number): NutritionValues {
-  const s = (x: number | null) => (x === null ? null : Math.round((x * amount) / 100 * 10) / 10);
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, s(x)])) as unknown as NutritionValues;
-}
 
 async function main() {
   const latest = await read<{ file: string }>("data/genrank/public/latest.json");
@@ -32,23 +27,31 @@ async function main() {
 
   const toNutrition = (c: ConfirmedNutrition): AppProduct["nutrition"] => {
     const item = byCode.get(c.foodCode);
-    const unit = (c.basis ?? "").includes("mL") ? "mL" : "g";
-    const m = (c.packageWeightRaw ?? item?.weightRaw)?.match(/^([\d.]+)\s*(g|mL)$/);
-    let amount = m && m[2] === unit ? Number(m[1]) : null;
-    // 라면 1개가 300g을 넘으면 묶음 무게로 본다(1개 무게 모름)
-    if (amount && item?.category === "면류" && amount > 300) amount = null;
+    const basis = parseAmount(c.basis);
+    // 100g·100mL 기준이 아닌 항목(예: 181g)은 환산이 달라지므로 쓰지 않는다
+    if (basis?.value !== 100) return null;
+    const unit = basis.unit;
+    // 같은 식품코드의 캐시(scripts/refresh-nutrition.ts로 다시 받은 값이 우선)를 쓴다. 연결표(links.json)는 예전 형식이라 항목이 빠져 있을 수 있다
+    const per100 = withAllNutrients(item?.nutrients ?? c.nutrients);
+    const amount = packageAmount(c.packageWeightRaw ?? item?.weightRaw, unit, item?.category ?? null);
     return {
       foodCode: c.foodCode,
       dbName: c.dbName,
       maker: c.maker,
       category: item?.category ?? null,
-      per100: c.nutrients,
+      per100,
       unit,
       packageAmount: amount,
-      perPackage: amount ? scale(c.nutrients, amount) : null,
-      updatedAt: c.updatedAt,
+      perPackage: amount ? perPackage(per100, amount) : null,
+      updatedAt: item?.updatedAt ?? c.updatedAt,
       rule: c.rule,
     };
+  };
+
+  // 도시락(사서 먹는 것)은 한 끼로 파는 포장이라 보지 않는다. 같은 시리즈도 DB에 "1식"과 "210g"이 섞여 있다
+  const portionOf = (n: NonNullable<AppProduct["nutrition"]>, slot: MealSlot, styles: MealStyle[]): MealItem["portion"] => {
+    const ref = byCode.get(n.foodCode)?.servingRef;
+    return ref && !(slot === "main" && styles.includes("buy")) && isMultiServing(n.packageAmount!, ref) ? { kind: "package", servingRef: ref } : null;
   };
 
   const products: Record<string, AppProduct> = {};
@@ -84,7 +87,7 @@ async function main() {
     }
     const id = `cup:${nutrition.foodCode}`;
     const genrank = [...new Map(sources.flatMap((s) => s.genrank).map((g) => [g.slug, g])).values()];
-    const cup: AppProduct = { id, name: c.label, genrank, mentions: [...best.values()], nutrition, linkStatus: "confirmed", cupSize: (nutrition.packageAmount ?? 0) >= 90 ? "큰컵" : "작은컵" };
+    const cup: AppProduct = { id, name: c.label, genrank, mentions: [...best.values()], nutrition, linkStatus: "confirmed", cupSize: cupSizeOf(nutrition.packageAmount!) };
     products[id] = cup;
     cups.push(cup);
   }
@@ -106,7 +109,7 @@ async function main() {
       console.log(`한 끼 후보 제외: ${c.name}(${p ? "영양값 부족" : "이번 주 추천 또는 1개 영양값 없음"})`);
       continue;
     }
-    mealItems.push({ id: p.id, name: p.name, slot: c.slot, bowl: c.bowl ?? false, styles: c.styles, values: v, amount: `${p.nutrition!.packageAmount}${p.nutrition!.unit}`, productId: p.id, series: null, recipe: null });
+    mealItems.push({ id: p.id, name: p.name, slot: c.slot, bowl: c.bowl ?? false, styles: c.styles, values: v, db: { name: p.nutrition!.dbName, updatedAt: p.nutrition!.updatedAt }, portion: portionOf(p.nutrition!, c.slot, c.styles), amount: `${p.nutrition!.packageAmount}${p.nutrition!.unit}`, productId: p.id, series: null, recipe: null });
   }
   const byDbName = new Map<string, typeof allItems>();
   for (const i of allItems) byDbName.set(normalizeName(i.name), [...(byDbName.get(normalizeName(i.name)) ?? []), i]);
@@ -125,7 +128,7 @@ async function main() {
         continue;
       }
       if (mealItems.some((m) => m.id === `food:${n.foodCode}`)) throw new Error(`한 끼 후보 중복: ${i.name}`);
-      mealItems.push({ id: `food:${n.foodCode}`, name: i.name, slot: g.slot, bowl: g.bowl ?? false, styles: g.styles, values: v, amount: `${n.packageAmount}${n.unit}`, productId: p.id, series: g.exact ? null : displayName(p.name), recipe: null });
+      mealItems.push({ id: `food:${n.foodCode}`, name: i.name, slot: g.slot, bowl: g.bowl ?? false, styles: g.styles, values: v, db: { name: n.dbName, updatedAt: n.updatedAt }, portion: portionOf(n, g.slot, g.styles), amount: `${n.packageAmount}${n.unit}`, productId: p.id, series: g.exact ? null : displayName(p.name), recipe: null });
     }
   }
   const recipeDir = "data/food/private/recipe";

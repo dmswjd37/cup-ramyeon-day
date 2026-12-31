@@ -4,7 +4,7 @@ import type { FoodItem } from "@/lib/food/nutrition";
 
 const it_ = (code: string, maker: string, kcal: number, updatedAt: string): FoodItem => ({
   foodCode: code, name: "x", group: "가공식품", dbClass: null, category: null, maker, basis: "100g", weightRaw: null, updatedAt,
-  nutrients: { energyKcal: kcal, proteinG: 1, fatG: 1, carbG: 1, sugarG: 1, sodiumMg: 1, cholesterolMg: 0, satFatG: 0, transFatG: 0 },
+  nutrients: { energyKcal: kcal, proteinG: 1, fatG: 1, carbG: 1, sugarG: 1, fiberG: null, sodiumMg: 1, cholesterolMg: 0, satFatG: 0, transFatG: 0 },
 });
 
 describe("영양 정보 확정 규칙", () => {
@@ -14,6 +14,11 @@ describe("영양 정보 확정 규칙", () => {
   it("값이 모두 같으면 같은 제품", () => {
     const r = confirmNutrition("신라면", [it_("a", "(주)농심", 417, "2026-05-07"), it_("b", "(주)농심", 417, "2026-11-13")]);
     expect(r).toMatchObject({ rule: "identical-values", foodCode: "b", candidateCount: 2 });
+  });
+  it("한쪽에만 없는 항목은 다른 값으로 보지 않는다", () => {
+    const [a, b] = [it_("a", "(주)농심", 417, "2026-05-07"), it_("b", "(주)농심", 417, "2026-11-13")];
+    b.nutrients.fiberG = 3;
+    expect(confirmNutrition("신라면", [a, b])?.rule).toBe("identical-values");
   });
   it("값이 다르면 최근 갱신 후보", () => {
     const r = confirmNutrition("마가렛트", [it_("a", "롯데", 500, "2026-07-13"), it_("b", "롯데", 509, "2026-11-13")]);

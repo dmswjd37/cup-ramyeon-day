@@ -9,6 +9,15 @@ export interface NutritionValues {
   cholesterolMg: number | null;
   satFatG: number | null;
   transFatG: number | null;
+  fiberG: number | null;
+}
+
+/** 영양값이 나온 식약처 DB 항목 */
+export interface DbSource {
+  /** DB에 등록된 식품명 그대로 */
+  name: string;
+  /** 데이터수정일자 */
+  updatedAt: string | null;
 }
 
 export interface ProductNutrition {
@@ -64,6 +73,13 @@ export interface MealItem {
   styles: MealStyle[];
   /** 제품은 1개, 레시피는 DB 제공 값 기준 */
   values: NutritionValues;
+  /** 제품의 영양값이 나온 DB 항목. 레시피는 null */
+  db: DbSource | null;
+  /**
+   * 몇 번에 먹는 양인지 확인되지 않은 이유. 확인할 것이 없으면 null.
+   * package: 포장이 1회 섭취참고량(servingRef)의 2배 이상 / recipe: 재료가 여러 사람 몫인데 영양값이 몇 인분인지 DB에 없음
+   */
+  portion: { kind: "package"; servingRef: string } | { kind: "recipe"; servings: string } | null;
   /** 1개 양(예: "210g"). 레시피는 null */
   amount: string | null;
   /** GenRank가 추천한 제품. 레시피는 null */

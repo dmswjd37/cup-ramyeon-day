@@ -26,7 +26,7 @@ export function scaleNutrients(perBasis: Partial<Nutrients>, basis: Amount, eate
   for (const k of NUTRIENT_KEYS) {
     const x = perBasis[k];
     if (x === null || x === undefined) {
-      issues.push({ key: k, reason: k === "fiberG" ? "식약처 DB의 식이섬유 항목은 필드 정의를 확인하기 전이라 쓰지 않아요" : "DB에 값이 없어요" });
+      issues.push({ key: k, reason: "확인한 값이 없어요" });
       continue;
     }
     values[k] = x * f;
@@ -36,7 +36,6 @@ export function scaleNutrients(perBasis: Partial<Nutrients>, basis: Amount, eate
 
 /** 앱 데이터의 제품 영양(100g·100mL당) → 1개를 다 먹었을 때. portion은 먹은 비율(1차는 1만 사용) */
 export function intakeOfProduct(n: ProductNutrition, portion = 1): IntakeResult {
-  const per = { ...n.per100, fiberG: null } as Partial<Nutrients>;
   const eaten = n.packageAmount === null ? null : { value: n.packageAmount * portion, unit: n.unit };
-  return scaleNutrients(per, { value: 100, unit: n.unit }, eaten);
+  return scaleNutrients(n.per100, { value: 100, unit: n.unit }, eaten);
 }

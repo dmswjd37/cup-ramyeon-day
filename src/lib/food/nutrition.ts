@@ -1,21 +1,20 @@
 /**
  * 식약처 식품영양성분DB정보 (공공데이터포털 15127578) 호출과 응답 정리.
- * 영양 항목 번호(AMT_NUM*)의 공식 정의서는 아직 확인하지 못했다(docs/02-public-data.md).
- * 같은 계열 표준데이터(15100070) 항목 순서와 실측 대조로 추정한 번호만 쓴다:
- * 1·3·4·6·7·13 = 열량·단백질·지방·탄수화물·당류·나트륨 (4×탄+4×단+9×지 ≈ 열량으로 확인)
- * 23·24·25 = 콜레스테롤(mg)·포화지방(g)·트랜스지방(g) — 표준데이터 순서와 같고, 상용제품 면류 13건에서 24 ≤ 지방, 23이 지방보다 큰 경우 있음(mg 단위), 25는 모두 0 (2026-12-30)
+ * 항목 뜻과 단위는 공공데이터포털의 공식 응답 명세에서 확인했다(https://www.data.go.kr/data/15127578/openapi.do, 2026-12-31).
+ * SERVING_SIZE = 영양성분함량기준량, Z10500 = 식품중량, UPDATE_DATE = 데이터수정일자.
  */
 import { z } from "zod";
 
 export const NUTRITION_ENDPOINT = "https://apis.data.go.kr/1471000/FoodNtrCpntDbInfo03/getFoodNtrCpntDbInq03";
 
-/** 추정 매핑(공식 정의서 미확인) */
+/** 공식 응답 명세의 항목 번호. 단위는 이름 끝(Kcal·G·Mg)과 같다 */
 export const NUTRIENT_FIELDS = {
   energyKcal: "AMT_NUM1",
   proteinG: "AMT_NUM3",
   fatG: "AMT_NUM4",
   carbG: "AMT_NUM6",
   sugarG: "AMT_NUM7",
+  fiberG: "AMT_NUM8",
   sodiumMg: "AMT_NUM13",
   cholesterolMg: "AMT_NUM23",
   satFatG: "AMT_NUM24",
@@ -36,6 +35,7 @@ const itemSchema = z
     UPDATE_DATE: z.string().nullable().optional(),
     RESEARCH_YMD: z.string().nullable().optional(),
     ITEM_REPORT_NO: z.string().nullable().optional(),
+    NUTRI_AMOUNT_SERVING: z.string().nullable().optional(),
   })
   .passthrough();
 
@@ -58,11 +58,15 @@ export interface FoodItem {
   maker: string | null;
   /** 영양값 기준량 (예: "100g") */
   basis: string | null;
-  /** Z10500 원문 (식품중량으로 추정, 미확인) */
+  /** Z10500(식품중량) 원문 */
   weightRaw: string | null;
   /** basis 기준 값. 빈 칸은 null(= 정보 없음) */
   nutrients: Record<NutrientKey, number | null>;
   updatedAt: string | null;
+  /** NUTRI_AMOUNT_SERVING(1회 섭취참고량) 원문. 예전 캐시에는 없다 */
+  servingRef?: string | null;
+  /** 품목제조보고번호: 같은 이름의 다른 제품과 구분 */
+  reportNo?: string | null;
 }
 
 export function toNumber(v: unknown): number | null {
@@ -85,6 +89,8 @@ export function toFoodItem(raw: z.infer<typeof itemSchema>): FoodItem {
     weightRaw: raw.Z10500 ?? null,
     nutrients,
     updatedAt: raw.UPDATE_DATE ?? null,
+    servingRef: raw.NUTRI_AMOUNT_SERVING?.trim() || null,
+    reportNo: raw.ITEM_REPORT_NO?.trim() || null,
   };
 }
 

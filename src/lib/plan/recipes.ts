@@ -1,4 +1,7 @@
-/** 식약처 조리식품 레시피 DB(COOKRCP01) 행 → 한 끼 후보. 고르는 기준은 config/meal-candidates.json */
+/**
+ * 식약처 조리식품 레시피 DB(COOKRCP01) 행 → 한 끼 후보. 고르는 기준은 config/meal-candidates.json
+ * 공식 명세에서 "1인분"이라고 적힌 것은 중량(INFO_WGT)뿐이고, 열량·나트륨 등은 몇 인분 값인지 적혀 있지 않다(2026-12-31 확인).
+ */
 import type { MealItem, NutritionValues } from "./types";
 
 export type RecipeRow = Record<string, string>;
@@ -60,10 +63,13 @@ export function recipeItem(row: RecipeRow, rules: RecipeRules): MealItem | null 
     cholesterolMg: null,
     satFatG: null,
     transFatG: null,
+    fiberG: null,
   };
   if (!macrosMatch(values, rules.maxMacroGap)) return null;
   if (values.energyKcal! < rule.minKcal || values.energyKcal! > rule.maxKcal || values.proteinG! < rule.minProteinG) return null;
   if (values.sodiumMg === null || values.sodiumMg < rule.minSodiumMg) return null;
+  // 재료에 "[2인분]"처럼 적힌 것. 1인분은 표시할 필요가 없다
+  const servings = parts.match(/([2-9]|[1-9]\d)\s*인\s*분/)?.[0].replace(/\s/g, "") ?? null;
   const steps = Array.from({ length: 20 }, (_, i) => row[`MANUAL${String(i + 1).padStart(2, "0")}`] ?? "").map(cleanStep).filter(Boolean);
-  return { id: `recipe:${row.RCP_SEQ}`, name: row.RCP_NM.trim(), slot, bowl: false, styles: ["cook"], values, amount: null, productId: null, series: null, recipe: { way: row.RCP_WAY2, ingredients: cleanIngredients(parts), steps } };
+  return { id: `recipe:${row.RCP_SEQ}`, name: row.RCP_NM.trim(), slot, bowl: false, styles: ["cook"], values, db: null, portion: servings ? { kind: "recipe", servings } : null, amount: null, productId: null, series: null, recipe: { way: row.RCP_WAY2, ingredients: cleanIngredients(parts), steps } };
 }

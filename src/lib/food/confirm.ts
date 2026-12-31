@@ -57,13 +57,15 @@ export function confirmNutrition(genrankName: string, items: FoodItem[]): Confir
     // 제조사 브랜드(농심·비비고 등)인데 맞는 후보가 하나도 없으면 다른 회사 제품일 수 있어 확정하지 않는다(예: 비비고 육개장 → 삼양 육개장 사발면).
     else if (!RETAIL_BRANDS.has(maker)) return null;
   }
-  const valueKey = (i: FoodItem) => JSON.stringify(i.nutrients);
+  // 한쪽에 값이 없는 항목은 다르다고 보지 않는다(다시 받은 응답과 예전 캐시는 채워진 항목이 다르다)
+  const sameValues = (a: FoodItem, b: FoodItem) =>
+    (Object.keys(a.nutrients) as NutrientKey[]).every((k) => (a.nutrients[k] ?? null) === null || (b.nutrients[k] ?? null) === null || a.nutrients[k] === b.nutrients[k]);
   const sorted = [...pool].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.foodCode.localeCompare(b.foodCode));
   const pick = sorted[0];
-  const rule: ConfirmBasis = pool.length === 1 ? "single" : new Set(pool.map(valueKey)).size === 1 ? "identical-values" : "latest-update";
+  const rule: ConfirmBasis = pool.length === 1 ? "single" : pool.every((i) => sameValues(i, pick)) ? "identical-values" : "latest-update";
   // Z10500은 판매 단위 전체 무게다(2026-12-30 확인: 사천짜파게티 137g·548g(4개 묶음)이 따로 등록).
   const weights = pool
-    .filter((i) => valueKey(i) === valueKey(pick))
+    .filter((i) => sameValues(i, pick))
     .map((i) => ({ raw: i.weightRaw, n: parseFloat(i.weightRaw ?? "") }))
     .filter((w) => Number.isFinite(w.n) && w.n > 0)
     .sort((a, b) => a.n - b.n);
