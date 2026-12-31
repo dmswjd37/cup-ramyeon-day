@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
+import { SITE_NAME, siteUrl } from "@/lib/pages/site";
 
 export const metadata: Metadata = {
-  title: "컵라면 먹은 날",
-  description: "국물까지 마셨는데, 저녁 먹어도 돼? 먹은 컵라면과 나이대·성별로 남은 하루 영양을 계산하고 AI가 추천한 먹을거리를 골라 드려요.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
