@@ -72,6 +72,9 @@ async function main() {
   for (const p of Object.values(products)) byName.set(p.name, [...(byName.get(p.name) ?? []), p]);
   const allItems = [...byCode.values()];
   const cups: AppProduct[] = [];
+  const resting: AppProduct[] = [];
+  // 이번 주 답변 수가 0이어도 GenRank 응답에 있던 이름은 slug를 알 수 있다
+  const entityByName = new Map(snap.questions.flatMap((q) => q.products.map((p) => [p.name, { name: p.name, slug: p.slug }] as const)));
   const skipped: string[] = [];
   for (const c of cupConfig.cups) {
     const sources = c.genrank.flatMap((n) => byName.get(n) ?? []);
@@ -84,6 +87,11 @@ async function main() {
     const nutrition = confirmed ? toNutrition(confirmed) : null;
     if (!best.size || !nutrition?.perPackage?.sodiumMg) {
       skipped.push(`${c.label}(${!best.size ? "이번 주 추천 없음" : "DB 값 없음"})`);
+      if (!best.size && nutrition?.perPackage?.sodiumMg) {
+        const id = `cup:${nutrition.foodCode}`;
+        const names = c.genrank.flatMap((n) => entityByName.get(n) ?? []);
+        resting.push((products[id] = { id, name: c.label, genrank: names, mentions: [], nutrition, linkStatus: "confirmed", cupSize: cupSizeOf(nutrition.packageAmount!) }));
+      }
       continue;
     }
     const id = `cup:${nutrition.foodCode}`;
@@ -154,9 +162,21 @@ async function main() {
   const lowCalorie = lowNames.length ? { slug: lowCalorieQuestion, names: lowNames.length, linkedNames: lowNames.filter((p) => cupSlugs.has(p.slug)).length } : null;
 
   // 화면에 쓰는 것만 남긴다
-  const usedIds = new Set([...ramen, ...mealItems.flatMap((i) => i.productId ?? [])]);
+  const usedIds = new Set([...ramen, ...resting.map((p) => p.id), ...mealItems.flatMap((i) => i.productId ?? [])]);
   const usedProducts = Object.fromEntries(Object.entries(products).filter(([id]) => usedIds.has(id)));
   const usedSlugs = new Set([...Object.values(usedProducts).flatMap((p) => p.mentions.map((m) => m.slug)), ...(counted ? insight.questions : [])]);
+
+  // 브랜드: 이 서비스가 쓰는 질문에서 그 브랜드 이름이 나온 답변 수
+  const { brands: brandNames } = await read<{ brands: string[] }>("config/brands.json");
+  const brands = brandNames.flatMap((name) => {
+    const entity = entityByName.get(name);
+    if (!entity) {
+      console.log(`브랜드 제외: ${name}(GenRank 응답에 없음)`);
+      return [];
+    }
+    const mentions = snap.questions.filter((q) => usedSlugs.has(q.slug)).flatMap((q) => q.products.filter((p) => p.slug === entity.slug && p.answersLatest > 0).map((p) => ({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest })));
+    return [{ ...entity, mentions }];
+  });
 
   const data: AppData = {
     weekStart: snap.weekStart,
@@ -165,6 +185,8 @@ async function main() {
     insight: counted ? { questions: insight.questions, answers: insight.answersRead, nextMealAnswers: insight.nextMealAnswers } : null,
     lowCalorie,
     ramen,
+    resting: resting.map((p) => p.id),
+    brands,
     products: usedProducts,
     meal: { items: mealItems },
   };

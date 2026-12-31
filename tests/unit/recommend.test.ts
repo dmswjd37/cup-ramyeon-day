@@ -21,7 +21,7 @@ describe("라면 먹은 뒤", () => {
 
 describe("화면용 데이터", () => {
   it("화면에 쓰는 제품과 질문만 담는다", () => {
-    const used = new Set([...data.ramen, ...data.meal.items.flatMap((i) => i.productId ?? [])]);
+    const used = new Set([...data.ramen, ...data.resting, ...data.meal.items.flatMap((i) => i.productId ?? [])]);
     expect(new Set(Object.keys(data.products))).toEqual(used);
     const slugs = new Set([...Object.values(data.products).flatMap((p) => p.mentions.map((m) => m.slug)), ...(data.insight?.questions ?? [])]);
     expect(new Set(Object.keys(data.questions))).toEqual(slugs);

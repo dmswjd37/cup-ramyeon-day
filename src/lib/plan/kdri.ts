@@ -86,3 +86,16 @@ export function dailyTargets(sex: Sex, age: AgeGroup): DailyTargets {
 }
 
 export const KDRI_SOURCE = "2025 한국인 영양소 섭취기준(보건복지부·한국영양학회) 요약표";
+
+/** 하루 나트륨 기준이 같은 나이대를 묶은 목록. 나트륨 기준은 성별에 따라 다르지 않다 */
+export function sodiumByAge(): { label: string; mg: number }[] {
+  const groups = new Map<number, AgeGroup[]>();
+  for (const age of AGE_GROUPS) {
+    const mg = TABLE.female[age].sodiumMg;
+    groups.set(mg, [...(groups.get(mg) ?? []), age]);
+  }
+  return [...groups].map(([mg, ages]) => {
+    const [first, last] = [AGE_LABEL[ages[0]], AGE_LABEL[ages[ages.length - 1]]];
+    return { mg, label: ages.length === 1 ? first : `${first.split("~")[0]}~${last.split("~")[1] ?? last}` };
+  });
+}
