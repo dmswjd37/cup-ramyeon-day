@@ -10,6 +10,7 @@ import { normalizeName } from "../src/lib/food/match";
 import { confirmNutrition, type ConfirmedNutrition } from "../src/lib/food/confirm";
 import { cupSizeOf, isMultiServing, packageAmount, parseAmount, perPackage } from "../src/lib/food/portion";
 import type { WeeklySnapshot } from "../src/lib/genrank/snapshot";
+import { lowCalorieFinding, sizePairs } from "../src/lib/plan/discovery";
 import { displayName } from "../src/lib/plan/recommend";
 import { recipeItem, type RecipeRow, type RecipeRules } from "../src/lib/plan/recipes";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "../src/lib/plan/types";
@@ -146,6 +147,12 @@ async function main() {
   if (!counted) console.log(`AI 답변 숫자 제외: ${insight.weekStart} 주에 센 값(이번 주는 다시 세야 함)`);
   else if (insight.questions.reduce((n, s) => n + (answersOf.get(s) ?? 0), 0) !== insight.answersRead) throw new Error("config/ai-insight.json: 읽은 답변 수가 수집한 답변 수와 다름");
 
+  // 저칼로리 질문: 추천된 이름과 그중 컵 제품으로 이은 수. 사실 자체는 화면에서 계산한다(src/lib/plan/discovery.ts)
+  const { lowCalorieQuestion } = await read<{ lowCalorieQuestion: string }>("config/discovery.json");
+  const lowNames = snap.questions.find((q) => q.slug === lowCalorieQuestion)?.products.filter((p) => p.answersLatest > 0 && products[p.id]) ?? [];
+  const cupSlugs = new Set(cups.flatMap((c) => c.genrank.map((g) => g.slug)));
+  const lowCalorie = lowNames.length ? { slug: lowCalorieQuestion, names: lowNames.length, linkedNames: lowNames.filter((p) => cupSlugs.has(p.slug)).length } : null;
+
   // 화면에 쓰는 것만 남긴다
   const usedIds = new Set([...ramen, ...mealItems.flatMap((i) => i.productId ?? [])]);
   const usedProducts = Object.fromEntries(Object.entries(products).filter(([id]) => usedIds.has(id)));
@@ -156,11 +163,14 @@ async function main() {
     collectedAt: snap.collectedAt,
     questions: Object.fromEntries(snap.questions.filter((q) => usedSlugs.has(q.slug)).map((q) => [q.slug, { text: q.text, answers: q.answersLatest, categories: q.categories ?? [] }])),
     insight: counted ? { questions: insight.questions, answers: insight.answersRead, nextMealAnswers: insight.nextMealAnswers } : null,
+    lowCalorie,
     ramen,
     products: usedProducts,
     meal: { items: mealItems },
   };
   await writeFile(path.join(root, "src/data/app-data.json"), JSON.stringify(data) + "\n");
+  const low = lowCalorieFinding(data);
+  console.log(`찾은 사실: 같은 이름의 큰컵·작은컵 ${sizePairs(data).length}쌍, 저칼로리 질문 컵 ${low?.cups.length ?? 0}개 중 나트륨이 많은 쪽 ${low?.reversed.length ?? 0}개`);
   console.log(`한 끼 후보: 제품 ${mealItems.length - recipes.size}개, 레시피 ${recipes.size}개`);
   console.log(`라면 ${ramen.length}개, 제품 ${usedIds.size}개(이번 주 추천 ${Object.keys(products).length}개 중), 질문 ${usedSlugs.size}개, 주 ${data.weekStart}`);
 }

@@ -1,0 +1,4 @@
+{
+  "$comment": "GenRank 추천과 식약처 영양값을 이어 찾는 사실(src/lib/plan/discovery.ts)에 쓰는 질문. 숫자는 적지 않는다. 데이터를 만들 때마다 다시 계산한다. 이번 주에 수집하지 않은 질문이면 화면에 나오지 않는다.",
+  "lowCalorieQuestion": "food-instant-best-diet-meal"
+}

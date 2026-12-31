@@ -5,9 +5,11 @@ import { displayName, eatRamen } from "@/lib/plan/recommend";
 import { MEAL_STYLES, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, mealTotal, pickMeal, planMeals, reroll, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
 import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types";
 import { AGE_GROUPS, AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
+import { lowCalorieFinding, sizePairs, type LowCalorieFinding, type SizePair } from "@/lib/plan/discovery";
 import { nutrientStatus } from "@/lib/plan/status";
 import { Cup, Lid, lidColor, lidName } from "./cup-art";
 import { MealChoices, MealTray, NoMeal } from "./meal-builder";
+import { CupCompare, CupNote, SizeFinding } from "./discovery";
 import { NutrientChart } from "./nutrient-chart";
 import { GenRankLink } from "./genrank-link";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
@@ -106,6 +108,8 @@ const OPEN_MS = 1150;
 
 function SetupStep({
   data,
+  pairs,
+  low,
   sex,
   age,
   onSex,
@@ -116,6 +120,8 @@ function SetupStep({
   hideBar,
 }: {
   data: AppData;
+  pairs: SizePair[];
+  low: LowCalorieFinding | null;
   sex: Sex | null;
   age: AgeGroup | null;
   onSex: (x: Sex) => void;
@@ -212,6 +218,7 @@ function SetupStep({
             ) : (
               <p className="mt-4 max-w-xl text-lg text-ink-soft">먹은 컵라면을 고르면, 남은 하루에 맞는 다음 한 끼를 골라 드려요.</p>
             )}
+            <SizeFinding data={data} pairs={pairs} low={low} />
             {data.insight && <AiInsight insight={data.insight} data={data} />}
             <p className="mt-5 flex items-center gap-3 text-sm font-bold text-ramen-deep" aria-label={`3개 중 ${done}개 골랐어요`}>
               <span className="flex gap-1.5" aria-hidden="true">
@@ -318,7 +325,8 @@ function SetupStep({
             lid={ramen ? { color: lidColor(ramenIndex), main: lidName(displayName(ramen.name)).main } : null}
           />
           </div>
-          <dl className="relative space-y-2 rounded-2xl bg-white/55 p-4 text-ink">
+          <div className="relative space-y-2 rounded-2xl bg-white/55 p-4 text-ink">
+          <dl className="space-y-2">
             <div className="flex justify-between gap-3 border-b border-dashed border-ramen-deep/30 pb-2">
               <dt>먹은 컵라면</dt>
               <dd className="font-bold">{ramen ? displayName(ramen.name) : "선택 전"}</dd>
@@ -328,6 +336,8 @@ function SetupStep({
               <dd className="font-bold">{pp ? `${mg(pp.sodiumMg)} · ${kcal(pp.energyKcal)}` : "선택 전"}</dd>
             </div>
           </dl>
+          {ramen && <CupNote cup={ramen} pairs={pairs} low={low} />}
+          </div>
           <button
             type="button"
             disabled={!ready}
@@ -406,28 +416,27 @@ function StepTitle({ children, focusKey }: { children: React.ReactNode; focusKey
   );
 }
 
-/** AI 답변을 읽고 찾은 것: 라면은 추천해도 다음 끼니는 말하지 않았다 */
+/** AI 답변을 읽고 센 것. 질문이 다음 끼니를 묻지 않았으므로 접어 둔 참고로만 보여 준다 */
 function AiInsight({ insight, data }: { insight: NonNullable<AppData["insight"]>; data: AppData }) {
   return (
-    <div className="mt-5 max-w-xl rounded-2xl border-2 border-ink bg-sun-soft p-4" data-testid="ai-insight">
-      <p className="text-lg">
-        AI에게 라면을 추천해 달라고 했더니, 답 {insight.answers}개 중 <strong>다음 끼니까지 말해 준 답은 <span className="text-2xl font-black text-ramen-deep">{insight.nextMealAnswers}개</span></strong>였어요.
-      </p>
-      <details className="mt-2 text-sm">
-        <summary className="cursor-pointer font-bold">어떻게 셌나요?</summary>
-        <p className="mt-2">
-          아래 질문에 대한 AI 답변을 모두 읽고, 라면을 먹은 뒤 다음 끼니에 무엇을 먹을지 말한 답을 셌어요. 국물을 남기거나 달걀을 곁들이라는 말은 세지 않았어요.
+    <details className="mt-3 max-w-xl text-sm" data-testid="ai-insight">
+      <summary className="cursor-pointer font-bold">
+        라면을 추천한 AI 답 {insight.answers}개 중 다음 끼니까지 말한 답은 {insight.nextMealAnswers}개
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p>
+          아래 질문에 대한 AI 답변을 모두 읽고, 라면을 먹은 뒤 다음 끼니에 무엇을 먹을지 말한 답을 셌어요. 국물을 남기거나 달걀을 곁들이라는 말은 세지 않았어요. 질문이 다음 끼니를 묻지 않았기 때문에, AI가 몰라서 말하지 않았다는 뜻은 아니에요.
         </p>
-        <ul className="mt-2 space-y-1">
+        <ul className="space-y-1">
           {insight.questions.map((slug) => (
             <li key={slug}>
               <GenRankLink href={genrankQuestionUrl(slug)}>「{data.questions[slug].text}」</GenRankLink> 답 {data.questions[slug].answers}개
             </li>
           ))}
         </ul>
-        <p className="mt-2">출처: GenRank.com, {data.weekStart} 주 측정</p>
-      </details>
-    </div>
+        <p>출처: GenRank.com, {data.weekStart} 주 측정</p>
+      </div>
+    </details>
   );
 }
 
@@ -476,6 +485,8 @@ const objectJosa = (word: string) => {
 };
 
 export function Planner({ data }: { data: AppData }) {
+  const pairs = useMemo(() => sizePairs(data), [data]);
+  const low = useMemo(() => lowCalorieFinding(data), [data]);
   // 나이대·성별은 어디에도 저장하지 않는다. 새로고침하면 처음부터 고른다
   const [sex, setSex] = useState<Sex | null>(null);
   const [age, setAge] = useState<AgeGroup | null>(null);
@@ -605,6 +616,8 @@ export function Planner({ data }: { data: AppData }) {
     <>
       <SetupStep
         data={data}
+        pairs={pairs}
+        low={low}
         sex={sex}
         age={age}
         onSex={(x) => {
@@ -698,6 +711,7 @@ export function Planner({ data }: { data: AppData }) {
             )}
           </div>
         </div>
+        {ramen && ctx && <CupCompare key={ramen.id} data={data} cup={ramen} pairs={pairs} low={low} reference={ctx.reference} meal={meal} />}
         <details className="rounded-2xl border-2 border-line/30 p-4">
           <summary className="cursor-pointer font-bold">표로 자세히 보기 (하루 기준에서 라면을 뺀 양)</summary>
           <div className="mt-3">

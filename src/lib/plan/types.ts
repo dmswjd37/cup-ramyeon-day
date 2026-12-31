@@ -95,6 +95,8 @@ export interface AppData {
   questions: Record<string, { text: string; answers: number; categories: string[] }>;
   /** AI 답변을 읽고 센 값(config/ai-insight.json). 이번 주에 센 것이 없으면 null */
   insight: { questions: string[]; answers: number; nextMealAnswers: number } | null;
+  /** 저칼로리 라면 질문(config/discovery.json). 이번 주에 수집하지 않았으면 null. names: 추천된 GenRank 이름 수, linkedNames: 그중 컵 제품으로 이은 수 */
+  lowCalorie: { slug: string; names: number; linkedNames: number } | null;
   ramen: string[];
   products: Record<string, AppProduct>;
   meal: { items: MealItem[] };

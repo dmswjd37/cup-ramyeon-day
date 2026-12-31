@@ -34,7 +34,7 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
   // AI 답변에서 찾은 숫자와 센 방법, 질문 링크, 출처
   const insight = page.getByTestId("ai-insight");
   await expect(insight).toContainText("답 18개 중");
-  await insight.getByText("어떻게 셌나요?").click();
+  await insight.getByText("답 18개 중").click();
   await expect(insight.getByRole("link")).toHaveCount(3);
   await expect(insight).toContainText("출처: GenRank.com, 2026-12-27 주");
   await expect(page.getByTestId("genrank-sources")).toContainText(
@@ -156,7 +156,8 @@ test("접근성 자동 검사(axe) — 처음·결과 열림·한 끼", async ({
     (await new AxeBuilder({ page }).analyze()).violations.map(
       (v) => `${v.id}: ${v.nodes.length}`,
     );
-  await page.getByText("어떻게 셌나요?").click();
+  await page.getByText("어떻게 찾았나요?").click();
+  await page.getByText("답 18개 중").click();
   expect(await scan()).toEqual([]);
   await setup(page);
   expect(await scan()).toEqual([]);
@@ -564,4 +565,55 @@ test("식이섬유: DB에 값이 있는 컵라면은 차트에 나오고, 한 �
   await expect(fiber).toContainText("30%");
   await page.getByRole("button", { name: /사서 먹을래/ }).click();
   await expect(fiber).toContainText("한 끼 정보 없음 · 라면만");
+});
+
+test("첫 화면의 발견: 같은 추천 이름의 큰컵·작은컵과 근거 링크", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByTestId("size-finding");
+  await expect(box).toContainText("「농심 신라면」 하나");
+  await expect(box).toContainText("무게가 큰컵의 57%인데 나트륨은 83%");
+  await expect(box).toContainText("큰컵 뒤 5개, 작은컵 뒤 29개");
+  await box.getByText("어떻게 찾았나요?").click();
+  await expect(box).toContainText("P108-003000400-0866");
+  await expect(box).toContainText("GenRank.com 2026-12-27 주");
+  await expect(box.getByRole("link", { name: /농심 신라면/ }).first()).toHaveAttribute("href", `https://www.genrank.com/ko-kr/e/${encodeURIComponent("농심-신라면")}`);
+  await expect(box.getByRole("link", { name: /저칼로리 라면/ })).toHaveAttribute("href", "https://www.genrank.com/ko-kr/q/food-instant-best-diet-meal");
+  expect(await violations(page)).toEqual([]);
+});
+
+test("컵만 바꿔 보기: 견줄 컵을 바꾸면 다시 계산하고, 먹은 컵라면은 그대로다", async ({ page }) => {
+  await page.goto("/");
+  await setup(page);
+  await expect(page.getByTestId("cup-note")).toContainText("나트륨은 17% 적어요");
+  const box = page.getByTestId("cup-compare");
+  const summary = page.getByTestId("compare-summary");
+  await expect(box).toContainText("가상 비교 · 먹은 기록은 그대로예요");
+  await expect(summary).toContainText("신라면 큰사발 뒤 5개, 신라면컵 뒤 29개");
+  await expect(box.getByRole("row", { name: /^나트륨/ })).toContainText("1,550mg1,290mg");
+  await expect(box.getByRole("row", { name: /합친 나트륨/ })).toHaveCount(0);
+  const eaten = await page.getByTestId("eaten-summary").textContent();
+
+  // 방식을 고르면 지금 한 끼를 두 컵에 똑같이 더한다
+  await page.getByRole("button", { name: /간단히 차려/ }).first().click();
+  await expect(box.getByRole("row", { name: /합친 나트륨/ })).toBeVisible();
+  const total = await page.getByTestId("meal-total").textContent();
+
+  await box.getByLabel("견줄 컵라면").selectOption({ label: "신라면 건면 사발 (작은컵)" });
+  await expect(summary).toContainText("신라면 건면 사발 뒤 2개");
+  await expect(summary).not.toContainText("이름은 둘 다");
+  expect(await page.getByTestId("eaten-summary").textContent()).toBe(eaten);
+  expect(await page.getByTestId("meal-total").textContent()).toBe(total);
+  await expect(page.getByTestId("ramen-list").getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+  await box.getByText("근거와 계산 방법").click();
+  await expect(box).toContainText("P108-001000300-0738");
+  await expect(box).toContainText("추천한 이름 23개 중");
+  expect(await violations(page)).toEqual([]);
+
+  // 먹은 컵라면을 바꾸면 견줄 컵도 그 컵에 맞춰 새로 정한다
+  await page.getByTestId("ramen-list").getByRole("button", { name: /신라면 건면/ }).click();
+  await expect(page.getByTestId("cup-note")).toContainText("나트륨은 많은 쪽 절반");
+  await expect(summary).toContainText("신라면 건면 사발 뒤 2개, 신라면 큰사발 뒤 5개");
+  await page.getByTestId("ramen-list").getByRole("button", { name: /너구리/ }).click();
+  await expect(page.getByTestId("cup-note")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
