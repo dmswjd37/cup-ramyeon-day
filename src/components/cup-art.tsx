@@ -42,20 +42,50 @@ export function Lid({ color, main, sub, size = 92 }: { color: string; main: stri
   );
 }
 
+const STRANDS = Array.from({ length: 13 }, (_, i) => 90 + i * 10);
+/** 위에서 아래로 구불구불 이어지는 면 한 가닥 */
+const strand = (x: number, i: number) => `M${x} 0 ${Array.from({ length: 16 }, (_, n) => `q${(n + i) % 2 ? 7 : -7} 20 0 40`).join(" ")}`;
+
+/** 뚜껑이 열린 컵에서 젓가락이 끌어올리는 면 */
+function RisingNoodles({ topY }: { topY: number }) {
+  return (
+    <g>
+      <clipPath id="cup-mouth">
+        {/* 컵 입구 위쪽만 보이게: 면이 컵 안에서 나오는 것처럼 */}
+        <path d={`M-300 -900 H600 V${topY} H250 A100 14 0 0 1 50 ${topY} H-300 Z`} />
+      </clipPath>
+      <ellipse cx="150" cy={topY} rx="100" ry="14" fill="#ffb300" />
+      <g clipPath="url(#cup-mouth)">
+        <g className="noodles-up">
+          {STRANDS.map((x, i) => (
+            <path key={x} d={strand(x, i)} fill="none" stroke="#c98f1f" strokeWidth="9" strokeLinecap="round" />
+          ))}
+          {STRANDS.map((x, i) => (
+            <path key={x} d={strand(x, i)} fill="none" stroke={i % 2 ? "#ffe08a" : "#fff0b8"} strokeWidth="6" strokeLinecap="round" />
+          ))}
+          <path d="M84 18 L232 -84 M84 31 L243 -70" stroke="#5c3b1e" strokeWidth="9" strokeLinecap="round" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
 /**
- * 나의 컵. stickers: 고른 값(나이·성별), lid: 고른 라면 뚜껑, soup: 0~1 국물 높이(결과 화면에서 나트륨 비율)
+ * 나의 컵. stickers: 고른 값(나이·성별), lid: 고른 라면 뚜껑, soup: 0~1 국물 높이(결과 화면에서 나트륨 비율), opening: 뚜껑이 열리고 면이 올라간 상태
  */
 export function Cup({
   title,
   stickers,
   lid,
   soup,
+  opening = false,
   className,
 }: {
   title: string;
   stickers: { label: string; on: boolean }[];
   lid?: { color: string; main: string } | null;
   soup?: number | null;
+  opening?: boolean;
   className?: string;
 }) {
   const level = soup === null || soup === undefined ? null : Math.max(0, Math.min(1, soup));
@@ -66,7 +96,7 @@ export function Cup({
   const xAt = (y: number) => 40 + ((y - topY) / (botY - topY)) * 25;
   const style: CSSProperties = { transition: "all 600ms ease" };
   return (
-    <svg viewBox="0 10 300 260" className={className} aria-hidden="true">
+    <svg viewBox="0 10 300 260" className={`overflow-visible ${className ?? ""}`} aria-hidden="true">
       <defs>
         <clipPath id="cup-body">
           <path d={`M40 ${topY} L260 ${topY} L235 ${botY} Q150 ${botY + 12} 65 ${botY} Z`} />
@@ -124,8 +154,9 @@ export function Cup({
       )}
       {/* 테두리와 뚜껑 */}
       <ellipse cx="150" cy={topY} rx="112" ry="20" fill="#e9dcc2" stroke="#8c1d17" strokeWidth="3" />
+      {opening && <RisingNoodles topY={topY} />}
       {lid ? (
-        <g style={style}>
+        <g style={opening ? undefined : style} className={opening ? "lid-open" : undefined}>
           <ellipse cx="150" cy={topY - 4} rx="108" ry="18" fill={lid.color} />
           <text x="150" y={topY + 1} textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff">
             {lid.main}

@@ -59,6 +59,27 @@ body {
   }
 }
 
+/* 결과 보기: 나의 컵 뚜껑이 열리고 면이 올라간 채로 남는다 (planner.tsx의 OPEN_MS와 맞춘다) */
+.lid-open {
+  transform-origin: 42px 74px;
+  transform: rotate(-78deg);
+  animation: lid-open 380ms ease-in-out both;
+}
+.noodles-up {
+  transform: translateY(-420px);
+  animation: noodles-up 900ms 260ms cubic-bezier(0.45, 0, 0.5, 1) both;
+}
+@keyframes lid-open {
+  from {
+    transform: rotate(0deg);
+  }
+}
+@keyframes noodles-up {
+  from {
+    transform: translateY(175px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
