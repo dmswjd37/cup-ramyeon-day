@@ -19,7 +19,7 @@ export function MealChoices({
     <div className="space-y-6 rounded-3xl bg-paper-deep/60 p-5 sm:p-7" data-testid="meal-choices">
       <fieldset>
         <legend className="text-2xl font-black">다음 끼니, 어떻게 먹을래요?</legend>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {MEAL_STYLES.map((s) => {
             const on = style === s.key;
             return (
@@ -29,10 +29,10 @@ export function MealChoices({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onStyle(s.key)}
-                className={`rounded-2xl border-2 px-5 py-4 text-left transition ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
+                className={`rounded-2xl border-2 px-2 py-3 text-center transition sm:px-5 sm:py-4 sm:text-left ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
               >
-                <span className="block text-lg font-black">{s.label}</span>
-                <span className={`block text-sm ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
+                <span className="block font-black [word-break:keep-all] sm:text-lg">{s.label}</span>
+                <span className={`hidden text-sm sm:block ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
               </button>
             );
           })}
@@ -188,7 +188,7 @@ export function MealTray({
           </p>
         )
       )}
-      <ul className="grid gap-3 lg:grid-cols-3">
+      <ul className="grid gap-3">
         {(["base", "main", "side"] as const).map((slot) => {
           const item = meal[slot];
           return item && <SlotCard key={slot} slot={slot} item={item} data={data} onSwap={onSwap[slot]} />;

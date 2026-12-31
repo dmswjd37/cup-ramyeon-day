@@ -556,39 +556,45 @@ export function Planner({ data }: { data: AppData }) {
           </div>
         </div>
 
-        <NutrientChart ramen={ramen} sex={sex} age={age} />
+        <MealChoices style={style} onStyle={changeStyle} />
+        {/* 고르기 바로 아래에 차트. 넓은 화면은 차트와 한 끼를 나란히, 차트는 따라 내려온다 */}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="min-w-0">
+            <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
+          </div>
+          <div className="min-w-0">
+            {meal && options && result && targets ? (
+              <MealTray
+                data={data}
+                ramen={result.ramen}
+                targets={targets}
+                meal={meal}
+                fittingCount={fittingCount}
+                relaxed={relaxed}
+                within={relaxed ? styleCounts(false) : []}
+                onStyle={changeStyleFromNotice}
+                onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
+                onReroll={reroll(options, meal, remaining) && rerollMeal}
+              />
+            ) : style && result ? (
+              <NoMeal
+                ramen={result.ramen}
+                others={styleCounts(true)}
+                onStyle={changeStyleFromNotice}
+              />
+            ) : (
+              <div className="rounded-3xl border-2 border-dashed border-line/40 p-6 text-center text-ink-soft" data-testid="rec-placeholder">
+                {result ? "먹는 방식을 고르면 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요."}
+              </div>
+            )}
+          </div>
+        </div>
         <details className="rounded-2xl border-2 border-line/30 p-4">
           <summary className="cursor-pointer font-bold">표로 자세히 보기 (하루 기준에서 라면을 뺀 양)</summary>
           <div className="mt-3">
             <RemainingTable p={ramen} t={targets} fiberAiG={sex && age ? (dailyReference(sex, age).fiberG?.value ?? null) : null} />
           </div>
         </details>
-
-        <MealChoices style={style} onStyle={changeStyle} />
-        {meal && options && result && targets ? (
-          <MealTray
-            data={data}
-            ramen={result.ramen}
-            targets={targets}
-            meal={meal}
-            fittingCount={fittingCount}
-            relaxed={relaxed}
-            within={relaxed ? styleCounts(false) : []}
-            onStyle={changeStyleFromNotice}
-            onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
-            onReroll={reroll(options, meal, remaining) && rerollMeal}
-          />
-        ) : style && result ? (
-          <NoMeal
-            ramen={result.ramen}
-            others={styleCounts(true)}
-            onStyle={changeStyleFromNotice}
-          />
-        ) : (
-          <div className="rounded-3xl border-2 border-dashed border-line/40 p-6 text-center text-ink-soft" data-testid="rec-placeholder">
-            {result ? "먹는 방식을 고르면 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요."}
-          </div>
-        )}
 
         {result && (
           <button

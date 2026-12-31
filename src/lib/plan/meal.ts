@@ -4,6 +4,7 @@
  * - 섞은 순서대로 보며 라면과 합쳐 하루 나트륨 기준 안에 드는 첫 조합.
  * - 고른 방식에 기준(100%) 안에 드는 것이 하나도 없을 때만 130%까지 넓힌다(sodiumCap). 그래도 없으면 null (사용자 결정 2026-12-30).
  */
+import { NUTRIENT_KEYS, type Nutrients } from "../nutrition/types";
 import type { AppData, MealItem, MealSlot, MealStyle } from "./types";
 
 export const MEAL_STYLES: { key: MealStyle; label: string; hint: string }[] = [
@@ -63,6 +64,16 @@ export function chooseMeal(options: MealOptions, picks: MealPicks, remainingSodi
 export function mealTotal(meal: Meal) {
   const sum = (k: "energyKcal" | "proteinG" | "sodiumMg") => items(meal).reduce((s, i) => s + i.values[k]!, 0);
   return { energyKcal: sum("energyKcal"), proteinG: sum("proteinG"), sodiumMg: sum("sodiumMg") };
+}
+
+/** 차트용 합계. 한 음식이라도 값이 없으면 그 항목은 null(0으로 치지 않는다). 식이섬유는 DB에 쓸 값이 없다 */
+export function mealNutrients(meal: Meal): Nutrients {
+  const sum = (k: (typeof NUTRIENT_KEYS)[number]) =>
+    items(meal).reduce<number | null>((s, i) => {
+      const x = k === "fiberG" ? null : i.values[k];
+      return s === null || x === null ? null : s + x;
+    }, 0);
+  return Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, sum(k)])) as Nutrients;
 }
 
 /** 곁들임·밥을 잘 고르면 기준 안에 들 수 있는 메인 */

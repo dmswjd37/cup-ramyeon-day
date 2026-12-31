@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appData from "@/data/app-data.json";
-import { MEAL_STYLES, chooseMeal, fittingMains, mealOptions, mealTotal, reroll, sodiumCap, swapSlot } from "@/lib/plan/meal";
+import { MEAL_STYLES, chooseMeal, fittingMains, mealOptions, mealTotal, mealNutrients, reroll, sodiumCap, swapSlot } from "@/lib/plan/meal";
 import { macrosMatch, recipeItem, type RecipeRules } from "@/lib/plan/recipes";
 import type { AppData } from "@/lib/plan/types";
 
@@ -40,6 +40,16 @@ describe("한 끼 고르기(실제 데이터)", () => {
         const remaining = Math.round(limit - data.products[ramen].nutrition!.perPackage!.sodiumMg!);
         expect(chooseMeal(o, {}, sodiumCap(o, remaining, limit).capMg), data.products[ramen].name).not.toBeNull();
       }
+  });
+  it("차트용 합계: 추천 합계와 같고, 값이 하나라도 없으면 0이 아니라 null", () => {
+    const buy = chooseMeal(mealOptions(data, "buy", 0.4), {}, 5000)!;
+    const n = mealNutrients(buy);
+    expect(n).toMatchObject(mealTotal(buy));
+    expect(n.sugarG).toBeCloseTo(buy.main!.values.sugarG! + buy.side!.values.sugarG!);
+    expect(n.fiberG).toBeNull();
+    const cook = mealNutrients(chooseMeal(mealOptions(data, "cook", 0.4), {}, 5000)!);
+    expect(cook.sugarG).toBeNull();
+    expect(cook.sodiumMg).not.toBeNull();
   });
   it("후보에는 합계에 쓰는 세 값이 모두 있다", () => {
     for (const i of data.meal.items) for (const k of ["energyKcal", "proteinG", "sodiumMg"] as const) expect(i.values[k], i.name).not.toBeNull();

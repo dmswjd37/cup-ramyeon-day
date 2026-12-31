@@ -262,6 +262,63 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   ).toBe(true);
 });
 
+test("한 끼를 고르면 바로 아래 차트에 더해지고, 고르기와 차트가 한 화면에 보인다", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await setup(page);
+  const chart = page.getByTestId("nutrient-chart");
+  const row = (name: string) =>
+    chart.getByRole("listitem").filter({ hasText: name });
+  await expect(chart).toContainText("컵라면 먹은 뒤 하루 영양");
+  const simple = page.getByRole("button", { name: /간단히 차려 먹을래/ });
+  await simple.click();
+  await expect(chart).toContainText("컵라면에 이 한 끼를 더하면");
+  await expect(row("나트륨")).toContainText("67% →");
+  // 차트의 합계 % = 한 끼 카드의 합계 %
+  const samePercent = async () => {
+    const total = await page.getByTestId("meal-total").textContent();
+    const percent = total!.match(/나트륨.*기준의 (\d+)%/)![1];
+    await expect(row("나트륨")).toContainText(new RegExp(`더하면\\s*${percent}%`));
+  };
+  await samePercent();
+  // 고르기 버튼이 보이는 자리에서 나트륨 막대까지 함께 보인다
+  await page
+    .getByTestId("meal-choices")
+    .evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
+  await expect(simple).toBeInViewport({ ratio: 1 });
+  await expect(row("나트륨")).toBeInViewport({ ratio: 1 });
+  await expect(row("열량")).toBeInViewport({ ratio: 1 });
+  // 다시 뽑으면 차트의 음식 이름도 바뀐다
+  const names = await page.getByTestId("chart-meal").textContent();
+  await page.getByRole("button", { name: "다시 뽑기" }).click();
+  await expect(page.getByTestId("chart-meal")).not.toHaveText(names!);
+  await samePercent();
+  // 레시피에는 당류 값이 없다: 0으로 치지 않고 라면만 보여 준다
+  await page.getByRole("button", { name: /조금 요리할래/ }).click();
+  await expect(row("당류")).toContainText("한 끼 정보 없음 · 라면만");
+  expect(await violations(page)).toEqual([]);
+});
+
+test("스크롤하거나 다시 뽑아도 차트는 제자리에 있다", async ({ page }) => {
+  await page.goto("/");
+  await setup(page);
+  await page.getByRole("button", { name: /조금 요리할래/ }).click();
+  const top = () =>
+    page
+      .getByTestId("nutrient-chart")
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+  const before = await top();
+  await page.getByTestId("meal-total").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(before);
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole("button", { name: "다시 뽑기" }).click();
+    expect(await top()).toBe(before);
+  }
+});
+
 test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방식으로 바꿔 준다", async ({
   page,
 }) => {
