@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { displayName, eatRamen } from "@/lib/plan/recommend";
 import { MEAL_STYLES, chooseMeal, fittingMains, mealOptions, mealTotal, reroll, sodiumCap, swapSlot, type MealPicks } from "@/lib/plan/meal";
 import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types";
 import { AGE_GROUPS, AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
 import { nutrientStatus } from "@/lib/plan/status";
-import { getProfile, getServerProfile, saveProfile, subscribeProfile } from "@/lib/plan/profile-store";
 import { Cup, Lid, lidColor, lidName } from "./cup-art";
 import { MealChoices, MealTray, NoMeal } from "./meal-builder";
 import { NutrientChart } from "./nutrient-chart";
@@ -396,12 +395,9 @@ const objectJosa = (word: string) => {
 };
 
 export function Planner({ data }: { data: AppData }) {
-  const profile = useSyncExternalStore(subscribeProfile, getProfile, getServerProfile);
-  // 저장된 나이대·성별 위에 이번에 누른 값을 덮는다. 둘 다 정해지면 바로 저장(이 브라우저에만)
-  const [draftSex, setDraftSex] = useState<Sex | null>(null);
-  const [draftAge, setDraftAge] = useState<AgeGroup | null>(null);
-  const sex = draftSex ?? profile?.sex ?? null;
-  const age = draftAge ?? profile?.age ?? null;
+  // 나이대·성별은 어디에도 저장하지 않는다. 새로고침하면 처음부터 고른다
+  const [sex, setSex] = useState<Sex | null>(null);
+  const [age, setAge] = useState<AgeGroup | null>(null);
   const targets = useMemo(() => (sex && age ? dailyTargets(sex, age) : null), [sex, age]);
   // "결과 보기"를 누를 때마다 1씩 늘려 결과 제목으로 내려간다(0이면 움직이지 않음)
   const [opened, setOpened] = useState(0);
@@ -506,12 +502,10 @@ export function Planner({ data }: { data: AppData }) {
         sex={sex}
         age={age}
         onSex={(x) => {
-          setDraftSex(x);
-          if (age) saveProfile({ sex: x, age });
+          setSex(x);
         }}
         onAge={(x) => {
-          setDraftAge(x);
-          if (sex) saveProfile({ sex, age: x });
+          setAge(x);
         }}
         ramenId={ramenId}
         onRamen={(id) => {

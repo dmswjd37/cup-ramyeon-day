@@ -188,22 +188,20 @@ test("키보드만으로 끝까지", async ({ page }) => {
   await expect(swap).toBeFocused();
 });
 
-test("나이대·성별은 새로고침해도 이 브라우저에 남고, 주소에는 없다", async ({
+test("새로고침하면 나이대·성별·컵라면이 모두 초기화되고, 저장소와 주소에 남지 않는다", async ({
   page,
 }) => {
   await page.goto("/");
   await setup(page);
-  await page.reload();
   const step = page.getByTestId("profile-step");
-  await expect(step.getByRole("button", { name: "19~29세" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(step.getByRole("button", { name: "여성" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const pressed = step.locator('[aria-pressed="true"]');
+  await expect(pressed).toHaveCount(3);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
   expect(page.url()).not.toMatch(/female|19-29/);
+  await page.reload();
+  await expect(step.getByRole("button", { name: "19~29세" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(pressed).toHaveCount(0);
 });
 
 test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·다시 뽑기로 바뀐다", async ({
