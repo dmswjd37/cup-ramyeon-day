@@ -198,7 +198,10 @@ export function MealTray({
           <h3 id="meal-title" className="text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
             {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
           </h3>
-          {onReroll && <DrawHint shake={shake} paused={shakePaused} />}
+          <div className="relative">
+            <DrawNotice drawn={drawn} menu={SLOTS.flatMap((s) => (meal[s] ? [`${slotLabel(s, meal[s])} ${displayName(meal[s].name)}`] : [])).join(", ")} />
+            {onReroll && <DrawHint shake={shake} paused={shakePaused} />}
+          </div>
         </div>
         {onReroll && <button type="button" onClick={onReroll} className="min-h-11 shrink-0 rounded-xl bg-ramen px-3.5 py-2 sm:px-5 sm:py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
           다시 뽑기
@@ -206,7 +209,6 @@ export function MealTray({
       </div>
       {/* 밥이 따로면 3칸(위 메인, 아래 밥·국), 밥이 든 메인이면 2칸(왼쪽 메인, 오른쪽 곁들임) */}
       <div className="relative" data-testid="tray-place">
-      <DrawNotice drawn={drawn} menu={SLOTS.flatMap((s) => (meal[s] ? [`${slotLabel(s, meal[s])} ${displayName(meal[s].name)}`] : [])).join(", ")} />
       <div ref={tray} data-tray className={`relative border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-2 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
         {/* 안내는 식판 아래에 있으므로, 비교용이면 식판에도 바로 붙인다(자리를 차지하지 않는다) */}
         {!fit.ok && <span aria-hidden="true" className="absolute -top-2.5 left-6 z-[1] rounded-full bg-ink px-3 text-sm font-bold text-surface">비교용 한 끼</span>}

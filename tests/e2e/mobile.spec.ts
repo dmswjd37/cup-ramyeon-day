@@ -74,7 +74,9 @@ for (const size of SIZES)
       await style.click();
       await settled(page);
       await expect(style).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId("tray")).toBeInViewport({ ratio: size.height < 600 ? 0.3 : 0.9 });
+      // 작은 화면은 보이는 높이로 잰다. 메뉴 이름이 길면 식판이 길어져 비율만 낮아진다(95px은 보통 식판 317px의 30%)
+      if (size.height < 600) expect(size.height - (await box(page, "tray")).y).toBeGreaterThanOrEqual(95);
+      else await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.9 });
       const [b, t] = [(await style.boundingBox())!, await box(page, "tray")];
       expect(t.y - (b.y + b.height)).toBeLessThan(220);
 

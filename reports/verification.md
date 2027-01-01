@@ -67,7 +67,7 @@ https://cup-ramyeon-day.vercel.app (커밋 559fed0) 에 페이지 테스트와 �
 
 ## 흔들어서 다시 뽑기
 
-왼쪽은 개선 전, 나머지는 개선 후 0.06초, 0.23초, 0.43초예요.
+왼쪽은 알림이 버튼과 「곁들임」을 가리던 이전 위치, 나머지는 옮긴 뒤 0.06초, 0.23초, 0.43초예요.
 
 ![흔들기 효과](screens/shake.png)
 
@@ -102,7 +102,7 @@ Next.js 16의 지원 범위에 따라 Safari 16.4, Chrome·Edge·Firefox 111 이
 | `npm run lint`, `npm run typecheck` | 통과 |
 | `npm test` | 213개 통과 |
 | `npm run build`, `npm run build:fixture` | 통과 |
-| `npm run test:e2e` | 132개 통과, 실패 0, 제외 10 |
+| `npm run test:e2e` | 140개 통과, 실패 0, 제외 10 |
 
 제외 10개: 휴대폰 흔들기 7개는 PC에서, sitemap 전체 검사 1개는 모바일에서 제외돼요. 지난 추천 표시 2개는 이번 주에 해당하는 컵라면이 없어 제외됐어요.
 

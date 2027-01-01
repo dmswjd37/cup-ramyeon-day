@@ -87,6 +87,27 @@ test("센서가 없으면 다시 뽑기 버튼을 안내하고, 누르면 바뀐
   for (const s of ["main", "base", "side"]) await expect(page.getByTestId(`slot-${s}`).locator("svg")).toHaveCount(1);
 });
 
+for (const width of [320, 360, 390, 1280])
+  test(`${width}px: 알림이 다시 뽑기 버튼과 식판을 가리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const style of [/간단히/, /조금 요리할래/]) {
+      await pick(page, style);
+      await still(page);
+      await page.getByTestId("tray-place").evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 300, behavior: "instant" }));
+      await again(page).click();
+      const pill = notice(page).getByText("새 식판이 나왔어요!");
+      await expect(pill).toBeVisible();
+      await page.waitForTimeout(450); // 나타나는 움직임이 끝난 뒤
+      const [n, b, t, h] = await Promise.all([pill, again(page), page.getByTestId("tray-place"), page.locator("#meal-title")].map(async (l) => (await l.boundingBox())!));
+      expect(n.x + n.width).toBeLessThanOrEqual(b.x - 8);
+      expect(n.y + n.height).toBeLessThanOrEqual(t.y);
+      expect(n.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
+      // 안내 문구와 겹쳐 보이지 않고, 알림이 끝나면 다시 나온다
+      await expect(hint(page)).toHaveCSS("opacity", "0");
+      await expect(hint(page)).toHaveCSS("opacity", "1", { timeout: 4000 });
+    }
+  });
+
 test("연달아 눌러도 마지막 식판, 차트, 알림이 같고 그림이 겹쳐 남지 않는다", async ({ page }) => {
   await pick(page);
   await again(page).evaluate((b) => {

@@ -50,7 +50,7 @@ export function SwapFood({ item, className }: { item: MealItem; className: strin
 
 const NOTICE_MS = 1800;
 
-/** 바뀐 것을 잠깐 알린다. 식판이 보이면 식판 위에, 차트나 장보기를 보던 중이면 화면 위쪽에 띄운다. 아래 내용을 밀지 않고, 낭독기에는 새 메뉴 이름까지 읽어 준다 */
+/** 바뀐 것을 잠깐 알린다. 식판이 보이면 제목 아래 안내 자리에 대신 나오고(음식과 버튼을 가리지 않는다), 차트나 장보기를 보던 중이면 화면 위쪽에 띄운다. 아래 내용을 밀지 않고, 낭독기에는 새 메뉴 이름까지 읽어 준다 */
 export function DrawNotice({ drawn, menu }: { drawn: Drawn | null; menu: string }) {
   const [gone, setGone] = useState<Drawn | null>(null);
   useEffect(() => {
@@ -58,10 +58,11 @@ export function DrawNotice({ drawn, menu }: { drawn: Drawn | null; menu: string 
     const timer = setTimeout(() => setGone(drawn), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [drawn]);
+  const on = drawn !== null && drawn !== gone;
   return (
-    <div role="status" className={`pointer-events-none fixed inset-x-0 top-[4.75rem] z-20 flex justify-center ${drawn?.inView ? "min-[360px]:absolute min-[360px]:-top-5 min-[360px]:justify-end min-[360px]:pr-3 lg:justify-center" : ""}`} data-testid="draw-notice">
-      {drawn && drawn !== gone && (
-        <p key={drawn.n} className="notice-in rounded-full border-2 border-ramen-deep bg-sun px-4 py-1.5 font-black text-ink shadow-[0_4px_0_var(--ramen-deep)]">
+    <div role="status" data-over={on && drawn.inView} className={`peer pointer-events-none z-20 flex ${drawn?.inView ? "absolute inset-0 items-center" : "fixed inset-x-0 top-[4.75rem] justify-center"}`} data-testid="draw-notice">
+      {on && (
+        <p key={drawn.n} className="notice-in whitespace-nowrap rounded-full border-2 border-ramen-deep bg-sun px-3 py-0.5 text-sm font-black text-ink shadow-[0_2px_0_var(--ramen-deep)] sm:text-base">
           새 식판이 나왔어요!<span className="sr-only"> {menu}</span>
         </p>
       )}
@@ -90,7 +91,8 @@ const AGAIN = <span className="whitespace-nowrap">「다시 뽑기」를</span>;
 
 /** 제목 아래의 한 끼 뽑는 법. 기기와 센서 상태에 맞는 방법만 알린다. 상태가 바뀌어도 식판이 밀리지 않게 높이를 잡아 둔다 */
 export function DrawHint({ shake, paused }: { shake: Shake; paused: boolean }) {
-  const box = "flex items-center gap-1.5 text-left text-[0.8rem] font-bold leading-tight text-ink-soft max-[359px]:min-h-12 sm:text-sm";
+  // 알림이 이 자리에 나오는 동안에는 비켜 준다
+  const box = "peer-data-[over=true]:opacity-0 flex items-center gap-1.5 text-left text-[0.8rem] font-bold leading-tight text-ink-soft max-[359px]:min-h-12 sm:text-sm";
   const line = `${box} mt-0.5 min-h-9`;
   const phone = <ShakePhone className="h-8 w-9 shrink-0" />;
   // 답을 받으면 이 버튼이 안내로 바뀌므로 초점을 아래 스위치로 옮긴다
