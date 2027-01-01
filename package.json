@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:fixture": "tsx scripts/build-fixture.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -15,6 +16,7 @@
     "confirm:food-links": "tsx scripts/confirm-food-links.ts",
     "search:cup-ramen": "tsx scripts/search-cup-ramen.ts",
     "build:app-data": "tsx scripts/build-app-data.ts",
+    "refresh:data": "tsx scripts/refresh-data.ts",
     "capture:screens": "tsx scripts/capture-screens.ts"
   },
   "dependencies": {

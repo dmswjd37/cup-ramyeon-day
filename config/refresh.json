@@ -1,0 +1,6 @@
+{
+  "$comment": "자동 갱신(scripts/refresh-data.ts) 설정. 호출 수에는 재시도도 들어간다. GenRank 공식 한도는 키마다 분당 10회, 하루 100회, 월 1,000회(https://www.genrank.com/api/v2/docs)라서 한도가 더 큰 계정이어도 이 안에서 쓴다.",
+  "genrank": { "maxCalls": 30, "reserveDaily": 20, "reserveMonthly": 100 },
+  "food": { "maxCalls": 150, "recheckPerRun": 40, "recheckAfterDays": 14, "retryMissingAfterDays": 28, "newNames": 20 },
+  "recipes": { "maxCalls": 6, "refreshAfterDays": 28 }
+}
