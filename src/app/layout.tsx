@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   verification: {
     google: "SYtYJxp_1x9QuLGwgE44wS2pDqyMLviu8tEz5nFKAKo",
+    other: { "naver-site-verification": "dffdd12ca2d40fa09bbcb5b33f5b6def82ddf972" },
   },
 };
 
