@@ -627,4 +627,10 @@ test("새 자료를 가져오지 못한 것이 확인되면 마지막 성공 날
   await expect(notice).toContainText("새로운 자료를 가져오지 못해 마지막으로 확인된 데이터를 표시하고 있어요.");
   await expect(notice).toContainText("마지막 성공: 2026년 12월 30일 16:27");
   await expect(page.getByTestId("data-overdue")).toHaveCount(0);
+  // 안내가 나온 상태에서도 상세 페이지가 접근성 검사를 통과한다
+  await page.goto("/ramen");
+  await page.locator("main a[href^='/ramen/']").first().click();
+  await expect(page).toHaveURL(/\/ramen\/.+/);
+  await expect(page.getByRole("main").getByTestId("data-failure")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
 });

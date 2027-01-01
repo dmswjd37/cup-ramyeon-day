@@ -19,9 +19,9 @@ export const cupColor = (p: AppProduct) => lidColor(Math.max(0, data.ramen.index
 
 export function Page({ crumbs, children }: { crumbs: { href: string; label: string }[]; children: ReactNode }) {
   return (
-    <>
+    <main id="main">
     <DataFailure data={data} status={status} />
-    <main id="main" className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6">
       <nav aria-label="현재 위치" className="text-sm">
         <ol className="flex flex-wrap gap-x-2">
           {[{ href: "/", label: "첫 화면" }, ...crumbs].map((c, i) => (
@@ -40,8 +40,8 @@ export function Page({ crumbs, children }: { crumbs: { href: string; label: stri
           <Link href={pagePath.cups()} className="font-bold underline underline-offset-2">컵라면 영양정보 모두 보기</Link>
         </p>
       </footer>
+    </div>
     </main>
-    </>
   );
 }
 
