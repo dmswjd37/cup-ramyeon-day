@@ -7,8 +7,11 @@ import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types"
 import { AGE_GROUPS, AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
 import { lowCalorieFinding, sizePairs, type LowCalorieFinding, type SizePair } from "@/lib/plan/discovery";
 import { nutrientStatus } from "@/lib/plan/status";
+import { mealCard } from "@/lib/plan/meal-card";
+import { amountOf, checkedCount, mealItems, shoppingList, type Checked } from "@/lib/plan/shopping";
 import { Cup, Lid, lidColor, lidName } from "./cup-art";
-import { MealChoices, MealTray, NoMeal } from "./meal-builder";
+import { MealChoices, MealTray, NoMeal, slotLabel } from "./meal-builder";
+import { MealKit } from "./meal-kit";
 import { CupCompare, CupNote, SizeFinding } from "./discovery";
 import { NutrientChart } from "./nutrient-chart";
 import { GenRankLink } from "./genrank-link";
@@ -551,6 +554,9 @@ export function Planner({ data }: { data: AppData }) {
   const withinStyles = ctx ? styleCounts(leftSodium(ctx)) : [];
   const state = plan && ctx ? mealState(plan, ctx, withinStyles.length > 0) : null;
   const fit = meal && ctx ? evaluateMeal(meal, ctx) : null;
+  // 장보기 목록은 늘 지금 식판에서 만든다. 체크는 재료별로 두어 메뉴가 바뀌어도 남는 재료는 그대로다(저장하지 않는다)
+  const [checked, setChecked] = useState<Checked>({});
+  const shopping = useMemo(() => (meal && style ? shoppingList(meal, style) : null), [meal, style]);
   const seen = () => {
     const now = [meal?.main, meal?.side, meal?.base].flatMap((i) => (i ? [i.id] : []));
     return [...recent.filter((id) => !now.includes(id)), ...now];
@@ -727,6 +733,26 @@ export function Planner({ data }: { data: AppData }) {
                 onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
                 onReroll={reroll(options, plan, meal) && rerollMeal}
                 shakeArea={mealAreaRef}
+                shakePaused={shopping !== null && checkedCount(shopping, checked) > 0}
+                kit={
+                  shopping && (
+                    <MealKit
+                      data={data}
+                      items={mealItems(meal)}
+                      list={shopping}
+                      card={mealCard({ ramen: result.ramen, meal, fit, weekStart: data.weekStart, label: (slot) => slotLabel(slot, meal[slot]!) })}
+                      checked={checked}
+                      onCheck={(l) =>
+                        setChecked((c) => {
+                          const next = { ...c };
+                          if (l.key in next) delete next[l.key];
+                          else next[l.key] = amountOf(l);
+                          return next;
+                        })
+                      }
+                    />
+                  )
+                }
               />
             ) : style && result ? (
               <NoMeal
@@ -759,6 +785,7 @@ export function Planner({ data }: { data: AppData }) {
               setRamenId(null);
               setArrived(null);
               setStyle(null);
+              setChecked({});
               clearMeal();
               window.scrollTo({ top: 0 });
             }}

@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { MEAL_STYLES, SLOT_LABEL, mealTotal, type Meal, type MealFit, type MealState } from "@/lib/plan/meal";
 import { NUTRIENT_LABEL } from "@/lib/nutrition/types";
 import type { DailyTargets } from "@/lib/plan/kdri";
@@ -67,7 +67,7 @@ function ProductSource({ p, series, data }: { p: AppProduct; series: string | nu
   );
 }
 
-const slotLabel = (slot: MealSlot, item: MealItem) => (item.bowl ? "밥 + 메인" : item.recipe && slot === "side" ? "국" : SLOT_LABEL[slot]);
+export const slotLabel = (slot: MealSlot, item: MealItem) => (item.bowl ? "밥 + 메인" : item.recipe && slot === "side" ? "국" : SLOT_LABEL[slot]);
 
 const WELL = "bg-[#f3f5f6] shadow-[inset_0_3px_7px_rgb(0_0_0/0.28),0_1px_0_#fff]";
 
@@ -117,16 +117,8 @@ function SlotInfo({ slot, item, data }: { slot: MealSlot; item: MealItem; data: 
         <>
           <p className="text-sm text-ink-soft">식약처 레시피 · {item.recipe.way} · 레시피 DB 제공 값(몇 인분 값인지는 DB에 적혀 있지 않아요){item.portion?.kind === "recipe" && ` · 재료는 ${item.portion.servings}`}</p>
           <details key={item.id} className="text-sm">
-            <summary className="cursor-pointer font-bold">재료와 만드는 법</summary>
-            <p className="mt-2">
-              <strong>재료</strong> {item.recipe.ingredients}
-            </p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              {item.recipe.steps.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-            <p className="mt-2 text-ink-soft">공개된 DB 내용 그대로예요. 만드는 법이 일부만 들어 있을 수 있어요.</p>
+            <summary className="cursor-pointer font-bold">재료 원문</summary>
+            <p className="mt-2">{/[\p{L}]/u.test(item.recipe.ingredients) ? item.recipe.ingredients : "DB에 적혀 있지 않아요."}</p>
           </details>
         </>
       )}
@@ -166,6 +158,8 @@ export function MealTray({
   onSwap,
   onReroll,
   shakeArea,
+  shakePaused,
+  kit,
 }: {
   data: AppData;
   ramen: AppProduct;
@@ -185,8 +179,12 @@ export function MealTray({
   onReroll: (() => void) | null;
   /** 이 구역이 화면에 보일 때만 흔들기에 반응한다 */
   shakeArea: RefObject<HTMLElement | null>;
+  /** 장보기 목록을 체크하는 중: 들고 다니다 흔들려 메뉴가 바뀌지 않게 멈춘다 */
+  shakePaused: boolean;
+  /** 식판과 합계 바로 아래: 오늘의 한 끼 챙기기 */
+  kit: ReactNode;
 }) {
-  const shake = useShake(shakeArea, onReroll);
+  const shake = useShake(shakeArea, shakePaused ? null : onReroll);
   const total = mealTotal(meal);
   const eaten = ramen.nutrition!.perPackage!;
   const over = fit.sodiumExcessMg;
@@ -211,7 +209,7 @@ export function MealTray({
           <button type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
             <span>
               <span className="block font-bold">휴대폰 흔들어서 다시 뽑기</span>
-              <span className="block text-sm text-ink-soft">{shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
+              <span className="block text-sm text-ink-soft">{shake.on && shakePaused ? "장보기 목록을 체크해 둬서 흔들어도 바뀌지 않아요" : shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
             </span>
             <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition ${shake.on ? "justify-end bg-ramen" : "justify-start bg-line"}`}>
               <span className="h-5 w-5 rounded-full bg-surface" />
@@ -302,6 +300,7 @@ export function MealTray({
           ))}
         </dl>
       </div>
+      {kit}
       <div className="rounded-2xl bg-surface px-4 py-3">
         <p className="font-bold">이 메뉴는 어디서 왔나요?</p>
         <ul className="divide-y divide-line/25">

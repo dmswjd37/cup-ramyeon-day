@@ -93,3 +93,11 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cpath d='M0 10 q10 -8 20 0 t20 0 t20 0 t20 0 M0 30 q10 -8 20 0 t20 0 t20 0 t20 0' fill='none' stroke='%23e9ad3f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
   background-size: 80px 40px;
 }
+
+/* 장보기 영수증: 위아래를 톱니로 뜯은 모양 */
+.receipt {
+  --tooth: 8px;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x;
+}
