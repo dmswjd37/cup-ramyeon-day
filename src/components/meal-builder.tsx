@@ -158,6 +158,9 @@ export function MealTray({
   drawn,
   shake,
   shakePaused,
+  kept,
+  onKeep,
+  keepNote,
 }: {
   ramen: AppProduct;
   targets: DailyTargets;
@@ -179,6 +182,11 @@ export function MealTray({
   shake: Shake;
   /** 장보기 목록을 체크해 둬서 흔들기를 멈춘 상태 */
   shakePaused: boolean;
+  /** 저장에 넣은 식판인지 */
+  kept: boolean;
+  onKeep: () => void;
+  /** 저장를 누른 결과 */
+  keepNote: string | null;
 }) {
   const tray = useRef<HTMLDivElement>(null);
   useTrayMove(tray, drawn);
@@ -195,7 +203,7 @@ export function MealTray({
     <section className="space-y-3 rounded-3xl border-2 border-ink bg-sun-soft p-3 sm:space-y-5 sm:p-7" aria-labelledby="meal-title">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 id="meal-title" className="text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
+          <h3 id="meal-title" tabIndex={-1} className="outline-none text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
             {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
           </h3>
           <div className="relative">
@@ -283,6 +291,15 @@ export function MealTray({
             </div>
           ))}
         </dl>
+      </div>
+      <div>
+        <button type="button" aria-pressed={kept} onClick={onKeep} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink px-4 py-2.5 font-bold ${kept ? "bg-sun" : "bg-surface hover:bg-paper-deep"}`} data-testid="keep-tray">
+          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill={kept ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3 l2.7 5.8 6.3 .8 -4.6 4.4 1.2 6.3 L12 17.2 6.4 20.3 l1.2 -6.3 L3 9.6 l6.3 -.8 Z" />
+          </svg>
+          {kept ? "저장해 둔 식판이에요" : "이 식판 저장해 두기"}
+        </button>
+        <p role="status" className="mt-1 text-sm empty:hidden" data-testid="keep-note">{keepNote}</p>
       </div>
       {onReroll && shake.available && (
         <div>

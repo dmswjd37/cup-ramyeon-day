@@ -30,7 +30,7 @@ function CupEvidence({ p, data }: { p: AppProduct; data: AppData }) {
           <GenRankLink href={genrankEntityUrl(g.slug)}>{g.name}</GenRankLink>
         </span>
       ))}
-      , 질문{" "}
+      {p.mentions.length > 0 ? ", 질문 " : ", 이번 주 추천 기록 없음"}
       {p.mentions.map((m, i) => (
         <span key={m.slug}>
           {i > 0 && ", "}
@@ -120,13 +120,13 @@ export function CupNote({ cup, pairs, low }: { cup: AppProduct; pairs: SizePair[
   const pair = pairOf(pairs, cup.id);
   if (pair)
     return (
-      <p className="border-t border-dashed border-ramen-deep/30 pt-2 text-sm" data-testid="cup-note">
+      <p className="pt-2.5 text-sm leading-snug" data-testid="cup-note">
         AI가 추천한 「{nameOf(pair)}」에는 큰컵도 작은컵도 있어요. 작은컵은 큰컵보다 무게가 {pct(1 - pair.weight)} 적고, <strong>나트륨은 {pct(1 - pair.sodium)} 적어요.</strong>
       </p>
     );
   if (low?.reversed.some((p) => p.id === cup.id))
     return (
-      <p className="border-t border-dashed border-ramen-deep/30 pt-2 text-sm" data-testid="cup-note">
+      <p className="pt-2.5 text-sm leading-snug" data-testid="cup-note">
         저칼로리 라면을 묻는 질문에서 AI가 추천한 이름이에요. 이 컵의 열량은 {low.listed}개 중 적은 쪽 절반이지만, <strong>나트륨은 많은 쪽 절반이에요.</strong>
       </p>
     );

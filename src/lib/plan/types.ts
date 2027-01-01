@@ -102,7 +102,7 @@ export interface AppData {
   /** 저칼로리 라면 질문(config/discovery.json). 이번 주에 수집하지 않았으면 null. names: 추천된 GenRank 이름 수, linkedNames: 그중 컵 제품으로 이은 수 */
   lowCalorie: { slug: string; names: number; linkedNames: number } | null;
   ramen: string[];
-  /** 컵 목록(config)에는 있지만 이번 주에는 추천되지 않은 컵. 고르기 목록에는 없고 상세 페이지 주소만 유지한다. mentions는 비어 있다 */
+  /** 컵 목록(config)에는 있지만 이번 주에는 추천되지 않은 컵. 첫 화면에서 이번 주 추천과 나눠 보여 준다(src/lib/plan/cups.ts). mentions는 비어 있다 */
   resting: string[];
   /** 브랜드 페이지(config/brands.json). slug와 추천 답변 수는 GenRank 값. mentions는 이 서비스가 쓰는 질문만 */
   brands: { name: string; slug: string; mentions: ProductMention[] }[];
