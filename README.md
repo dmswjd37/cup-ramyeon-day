@@ -33,6 +33,24 @@
 
 컵라면마다 1개 기준 영양값과 AI 추천 기록을 볼 수 있는 페이지가 있어요. 브랜드, AI에게 물어본 질문, 카테고리로도 모아 볼 수 있고, 컵라면 페이지에서 바로 다음 끼니를 찾을 수 있어요.
 
+## 데이터 갱신
+
+GenRank의 새 측정 주가 나오면 GitHub Actions가 추천 기록과 필요한 영양값만 다시 받아요. 검증, 테스트, 빌드를 모두 통과했을 때만 공개 데이터를 바꾸고, 실패하면 마지막으로 확인된 데이터를 그대로 두고 화면에 알려요.
+
+| 확인 시각 | 한국 시간 | UTC |
+|---|---|---|
+| 일요일 | 12:17, 18:17 | 03:17, 09:17 |
+| 월~토요일 | 09:17 | 00:17 |
+
+새 자료가 없으면 질문 하나만 확인하고 끝나요. 추천에 처음 나온 이름은 자동으로 넣지 않고 `data/refresh-log.json`의 `review`에 적어 두며, 사람이 `config`에 연결한 제품만 화면에 나와요.
+
+```bash
+npm run refresh:data -- collect --out=.refresh --check-only  # 새 측정 주가 있는지만 확인(호출 1회)
+npm run build:fixture && npm run build && npm run test:e2e   # 고정 데이터와 실제 데이터 화면 테스트
+```
+
+설정과 준비할 값은 `.github/workflows/refresh-data.yml` 맨 위에 있어요.
+
 ## 데이터 출처
 
 - AI 추천 제품: [GenRank.com](https://www.genrank.com/ko-kr)

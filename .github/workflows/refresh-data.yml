@@ -1,0 +1,136 @@
+# 새 측정 주의 GenRank 추천과 식약처 영양값을 받아, 검증과 테스트를 모두 통과했을 때만 공개 데이터를 바꾼다.
+#
+# 확인 시각(GitHub Actions의 cron은 UTC, 한국 시간은 UTC+9)
+#   일요일 03:17, 09:17 UTC = 일요일 12:17, 18:17 KST
+#   월~토  00:17 UTC        = 월~토  09:17 KST
+# GenRank의 한 주는 일요일 00:00 KST에 시작한다. 새 자료가 아직 없으면 질문 1개만 확인하고 끝나고, 다음 시각에 다시 확인한다.
+# 정각은 GitHub 실행이 밀리는 때라 피했다.
+#
+# 준비: Settings > Secrets and variables > Actions
+#   Secrets   GENRANK_API_KEY, TOUR_API_KEY, FOODSAFETY_API_KEY
+#   Variables REFRESH_ENABLED=true (정기 실행을 켤 때), SITE_URL=https://공개주소 (배포 확인용)
+# 배포: 이 저장소에 연결된 Vercel이 main의 커밋을 배포한다. 여기서 따로 배포를 부르지 않는다(두 번 배포되지 않게).
+name: 데이터 갱신
+
+on:
+  schedule:
+    - cron: "17 3,9 * * 0"
+    - cron: "17 0 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check: 새 주가 있는지만 확인 / dry-run: 받아서 테스트까지, 공개하지 않음 / publish: 통과하면 공개"
+        type: choice
+        options: [check, dry-run, publish]
+        default: dry-run
+      force:
+        description: "같은 측정 주여도 다시 받기"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# 한 번에 하나만 실행한다. 진행 중인 갱신은 끊지 않는다
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+env:
+  MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
+  OUT: .refresh
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || vars.REFRESH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # 키는 이 단계에만 있다. 원본 응답은 저장하지 않는다
+      - name: 새 측정 주 확인과 수집
+        id: collect
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          TOUR_API_KEY: ${{ secrets.TOUR_API_KEY }}
+          FOODSAFETY_API_KEY: ${{ secrets.FOODSAFETY_API_KEY }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          flags=()
+          [ "$MODE" = check ] && flags+=(--check-only)
+          [ "$FORCE" = true ] && flags+=(--force)
+          npx tsx scripts/refresh-data.ts collect --out="$OUT" "${flags[@]}"
+
+      - name: 새 데이터로 테스트와 빌드
+        id: verify
+        if: steps.collect.outputs.outcome == 'updated'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          npx tsx scripts/refresh-data.ts apply --out="$OUT"
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build:fixture
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: 공개 데이터 커밋
+        id: publish
+        if: steps.verify.outcome == 'success' && env.MODE == 'publish' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEK: ${{ steps.collect.outputs.week }}
+        run: |
+          bash scripts/push-data.sh "data: GenRank $WEEK 주 데이터로 갱신"
+
+      # 실패했을 때 바꾸는 것은 상태 파일뿐이다. 추천·영양 데이터는 마지막으로 성공한 그대로 둔다
+      - name: 갱신 실패 표시
+        if: >-
+          !cancelled() && env.MODE == 'publish' && github.ref == 'refs/heads/main' &&
+          (steps.collect.outcome == 'failure' || steps.collect.outputs.outcome == 'failed' || steps.verify.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.verify.outcome == 'failure' && 'tests' || steps.collect.outputs.kind || 'unexpected' }}
+        run: |
+          git checkout -- .
+          npx tsx scripts/refresh-data.ts fail --out="$OUT" --kind="$KIND"
+          bash scripts/push-data.sh "data: 데이터 갱신 실패 표시"
+
+      - name: 실패 표시 지우기
+        if: steps.collect.outputs.clear == 'true' && env.MODE == 'publish' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npx tsx scripts/refresh-data.ts clear --out="$OUT"
+          bash scripts/push-data.sh "data: 데이터 갱신 실패 표시 해제"
+
+      - name: 배포 확인
+        if: steps.publish.outcome == 'success'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          COLLECTED: ${{ steps.collect.outputs.collected }}
+        run: npx tsx scripts/check-deploy.ts --collected="$COLLECTED"
+
+      - name: 결과와 호출 수
+        if: always()
+        run: npx tsx scripts/refresh-data.ts summary --out="$OUT"
+
+      # 저장소 주인이 실패 메일을 받도록 마지막에 실패로 끝낸다
+      - name: 실패 알림
+        if: steps.collect.outcome == 'failure' || steps.collect.outputs.outcome == 'failed' || steps.verify.outcome == 'failure'
+        run: exit 1
