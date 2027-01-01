@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { GenRankLink } from "@/components/genrank-link";
 import { CupShelf, Page, Section, StartButton } from "@/components/page-parts";
+import { genrankQuestionUrl } from "@/lib/genrank/links";
 import { brandPages, categoryPages, cupsWithPage, pagePath, questionPages } from "@/lib/pages/catalog";
 import { data } from "@/lib/pages/data";
 import { pageMeta } from "@/lib/pages/site";
 
 const cups = cupsWithPage(data);
 const brands = brandPages(data);
+/** 컵라면 이름이 나온 GenRank 질문 */
+const asked = questionPages(data).filter((q) => q.cups.length > 0);
 
 export const metadata = pageMeta({
   title: `컵라면 ${cups.length}종 나트륨·열량 비교`,
@@ -36,6 +40,15 @@ export default function CupsPage() {
           <CupShelf cups={cups.filter((c) => c.cupSize === size)} />
         </Section>
       ))}
+      <p className="text-sm text-ink-soft">
+        이 이름들이 나온 GenRank 질문({data.weekStart} 주 측정):{" "}
+        {asked.map((q, i) => (
+          <span key={q.slug}>
+            {i > 0 && ", "}
+            <GenRankLink href={genrankQuestionUrl(q.slug)}>「{q.text}」</GenRankLink>
+          </span>
+        ))}
+      </p>
       <Section title="브랜드로 보기">
         <Links items={brands.filter((b) => b.kind === "brand").map((b) => ({ href: pagePath.brand(b.slug), label: b.name }))} />
       </Section>

@@ -44,6 +44,8 @@ test("sitemap의 모든 페이지: 200, 고유한 제목·설명, 대표 주소,
       const h1 = pick(html, /<h1[^>]*>([\s\S]*?)<\/h1>/).replace(/<[^>]+>/g, "");
       expect(h1.length, u.pathname).toBeGreaterThan(1);
       expect(html).toContain(`${data.weekStart} 주`);
+      // 추천 데이터를 보여 주는 페이지마다 GenRank 원문으로 가는 링크가 있다
+      expect(html, u.pathname).toMatch(/href="https:\/\/www\.genrank\.com\/ko-kr\/[qec]\//);
       const image = new URL(pick(html, /<meta property="og:image" content="([^"]+)"/).replace(/&amp;/g, "&"));
       const img = await request.get(image.pathname + image.search);
       expect(img.status(), image.pathname).toBe(200);

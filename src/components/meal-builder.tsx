@@ -35,7 +35,7 @@ export function MealChoices({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onStyle(s.key)}
-                className={`rounded-2xl border-2 px-2 py-3 text-center transition sm:px-5 sm:py-4 sm:text-left ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
+                className={`rounded-2xl border-2 px-2 py-3 text-center transition max-[359px]:px-1 max-[359px]:text-sm sm:px-5 sm:py-4 sm:text-left ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
               >
                 <span className="block font-black [word-break:keep-all] sm:text-lg">{s.label}</span>
                 <span className={`hidden text-sm sm:block ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
