@@ -6,6 +6,7 @@
  */
 import { CATEGORY_LABEL } from "@/lib/genrank/links";
 import { lowCalorieFinding, sizePairs, type SizePair } from "@/lib/plan/discovery";
+import { pickableCups } from "@/lib/plan/cups";
 import type { AppData, AppProduct, GenRankEntity, MealItem, ProductMention } from "@/lib/plan/types";
 
 export const cupSlug = (p: { name: string }) => p.name.normalize("NFC").replace(/\s+/g, "-");
@@ -34,11 +35,11 @@ export function cupFromHash(data: AppData, hash: string): { id: string | null } 
   const raw = /^#cup=(.+)$/.exec(hash)?.[1];
   if (!raw) return null;
   const slug = readSlug(raw);
-  return { id: data.ramen.find((id) => cupSlug(data.products[id]) === slug) ?? null };
+  return { id: pickableCups(data).find((id) => cupSlug(data.products[id]) === slug) ?? null };
 }
 
 /** 이번 주 목록의 컵 + 이번 주에는 추천되지 않은 컵(주소를 유지하려고 남긴다) */
-export const cupsWithPage = (data: AppData): AppProduct[] => [...data.ramen, ...data.resting].map((id) => data.products[id]);
+export const cupsWithPage = (data: AppData): AppProduct[] => pickableCups(data).map((id) => data.products[id]);
 
 export const findCup = (data: AppData, slug: string) => cupsWithPage(data).find((p) => cupSlug(p) === readSlug(slug)) ?? null;
 

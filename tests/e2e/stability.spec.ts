@@ -27,9 +27,9 @@ const step = (page: Page) => page.getByTestId("profile-step");
 const ready = (page: Page) => expect(page.getByTestId("ready-notice")).toHaveCount(0);
 async function pick(page: Page, cup = 0) {
   await ready(page);
+  await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
   await step(page).getByRole("button", { name: "19~29세" }).click();
   await step(page).getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
 }
 const SIMPLE = /간단히 차려/;
 async function meal(page: Page) {
@@ -69,8 +69,8 @@ test.describe("느린 응답", () => {
     await shot(page, "01-preparing");
     release();
     await expect(notice).toHaveCount(0);
-    await step(page).getByRole("button", { name: "19~29세" }).click();
-    await expect(page.getByText("1/3")).toBeVisible();
+    await page.getByTestId("ramen-list").getByRole("button").first().click();
+    await expect(page.getByTestId("product-facts")).toBeVisible();
   });
 
   test("고르기 기능을 끝내 받지 못하면 다시 불러올 수 있다", async ({ page }) => {
@@ -82,8 +82,8 @@ test.describe("느린 응답", () => {
     await page.unroute("**/_next/static/**/*.js*");
     await again.click();
     await expect(page.getByTestId("ready-notice")).toHaveCount(0);
-    await step(page).getByRole("button", { name: "19~29세" }).click();
-    await expect(page.getByText("1/3")).toBeVisible();
+    await page.getByTestId("ramen-list").getByRole("button").first().click();
+    await expect(page.getByTestId("product-facts")).toBeVisible();
   });
 
   test("평소에는 준비·연결 안내가 보이지 않는다", async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe("화면 오류", () => {
     await notice.getByRole("button", { name: "다시 시도" }).click();
     await expect(notice).toHaveCount(0);
     await pick(page);
-    await expect(page.getByText("3/3")).toBeVisible();
+    await expect(page.getByTestId("eaten-summary")).toBeVisible();
   });
 
   test("식판만 깨지면 고른 것과 차트는 그대로 두고 식판만 다시 그린다", async ({ page }) => {
@@ -230,7 +230,7 @@ test.describe("화면 오류", () => {
     await page.getByRole("button", { name: "다시 뽑기" }).click();
     const notice = page.getByTestId("error-notice");
     await expect(notice).toContainText("식판을 보여 드리지 못했어요");
-    await expect(page.getByText("3/3")).toBeVisible();
+    await expect(page.getByTestId("eaten-summary")).toBeVisible();
     await expect(page.getByTestId("nutrient-chart")).toBeVisible();
     await expect(page.getByTestId("meal-kit")).toBeVisible();
     await expect(page.locator("body")).not.toContainText("secret-key");
@@ -419,11 +419,12 @@ test.describe("빈 결과와 없는 값", () => {
     await withData(page, (h) => h.replace(/(\\"name\\":\\"신라면 큰사발\\".*?\\"perPackage\\":\{.*?\\"sodiumMg\\":)[\d.]+/, "$1null"));
     await page.goto("/");
     await ready(page);
-    await step(page).getByRole("button", { name: "19~29세" }).click();
-    await step(page).getByRole("button", { name: "여성" }).click();
     const cup = page.getByTestId("ramen-list").getByRole("button", { name: /신라면 큰사발/ });
     await expect(cup).toContainText("나트륨 정보 없음");
     await cup.click();
+    await expect(page.getByTestId("product-facts")).toContainText("정보 없음");
+    await step(page).getByRole("button", { name: "19~29세" }).click();
+    await step(page).getByRole("button", { name: "여성" }).click();
     const notice = page.getByTestId("no-values");
     await expect(notice).toContainText("나트륨 값이 없어요");
     await page.getByTestId("meal-choices").getByRole("button", { name: SIMPLE }).click();
@@ -434,7 +435,7 @@ test.describe("빈 결과와 없는 값", () => {
     await shot(page, "16-no-values");
     await axe(page);
     await notice.getByRole("button", { name: /다른 컵라면 고르기/ }).click();
-    await expect(page.getByText("2/3")).toBeVisible();
+    await expect(page.getByTestId("product-facts")).toHaveCount(0);
     await page.getByTestId("ramen-list").getByRole("button", { name: /너구리/ }).first().click();
     await expect(page.getByTestId("tray")).toBeVisible();
   });

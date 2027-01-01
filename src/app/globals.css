@@ -127,7 +127,7 @@ body {
   }
 }
 
-/* 결과 보기: 나의 컵 뚜껑이 열리고 면이 올라간 채로 남는다 (planner.tsx의 OPEN_MS와 맞춘다) */
+/* 컵라면을 고르면 뚜껑이 열리고 면이 올라간 채로 남는다. 이미 연 컵(cup-still)은 움직이지 않는다 */
 .lid-open {
   transform-origin: 42px 74px;
   transform: rotate(-78deg);
@@ -136,6 +136,10 @@ body {
 .noodles-up {
   transform: translateY(-420px);
   animation: noodles-up 900ms 260ms cubic-bezier(0.45, 0, 0.5, 1) both;
+}
+.cup-still .lid-open,
+.cup-still .noodles-up {
+  animation: none;
 }
 @keyframes lid-open {
   from {

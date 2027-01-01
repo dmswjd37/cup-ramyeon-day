@@ -91,7 +91,7 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
               </div>
             ))}
           </dl>
-          <StartButton cup={listed ? p : undefined} />
+          <StartButton cup={p} />
         </div>
       </div>
 

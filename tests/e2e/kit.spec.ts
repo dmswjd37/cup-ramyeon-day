@@ -36,9 +36,9 @@ async function device(page: Page, { share = null, copy = true }: { share?: strin
 async function start(page: Page, style: RegExp, cup = 0) {
   await page.goto("/");
   const step = page.getByTestId("profile-step");
+  await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
   await page.getByRole("button", { name: style }).first().click();
   await expect(page.getByTestId("meal-kit")).toBeVisible();
 }
@@ -95,10 +95,12 @@ test("메뉴·다시 뽑기·방식·컵이 바뀌면 목록도 바뀌고, 남�
   await expect(list(page)).toContainText(await nameOf(page, "side"));
   await expect(list(page).getByRole("checkbox")).toHaveCount(2);
 
-  // 처음부터 다시 고르면 체크도 비운다. 저장소에는 아무것도 남지 않는다
+  // 다른 컵라면을 고르면 체크도 비운다. 기기에는 고른 컵라면 이름만 남고 나이대·성별과 장보기 체크는 남지 않는다
   await page.getByRole("button", { name: /다른 컵라면 고르기/ }).click();
   await expect(page.getByTestId("meal-kit")).toHaveCount(0);
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, location.search + location.hash])).toEqual([0, 0, ""]);
+  const left = await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length, location.search + location.hash, JSON.parse(localStorage["cup-ramyeon-day"])]);
+  expect(left.slice(0, 3)).toEqual([["cup-ramyeon-day"], 0, ""]);
+  expect(left[3]).toEqual({ v: 1, recent: expect.any(Array), reference: null, trays: [] });
 });
 
 test("흔들어 다시 뽑으면 목록이 바뀌고, 체크한 뒤에는 흔들려도 그대로다", async ({ page, isMobile }) => {
@@ -285,7 +287,7 @@ test("컵라면 소식: 접힌 한 줄로 시작하고, 이유별로 나눠 적�
   await expect(page.getByRole("heading", { level: 1 })).toContainText("진짬뽕컵");
 });
 
-test("소식의 컵을 누르면 그 컵이 골라지고, 바뀐 발견은 가상 비교로 이어진다. 아무것도 남지 않는다", async ({ page }) => {
+test("소식의 컵을 누르면 그 컵이 골라지고, 바뀐 발견은 가상 비교로 이어진다", async ({ page }) => {
   await page.goto("/");
   const pressed = page.getByTestId("ramen-list").getByRole("button", { pressed: true });
   await page.getByTestId("week-news").locator("summary").click();
@@ -300,7 +302,7 @@ test("소식의 컵을 누르면 그 컵이 골라지고, 바뀐 발견은 가�
   await step.getByRole("button", { name: "여성" }).click();
   await expect(page.getByTestId("cup-compare").getByLabel("견줄 컵라면")).toHaveValue("cup:P108-003000400-0975");
   await expect(page.getByTestId("compare-summary")).toContainText("신라면 큰사발 뒤 5개, 신라면컵 뒤 29개");
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+  expect(await page.evaluate(() => sessionStorage.length + document.cookie.length)).toBe(0);
 });
 
 test("서비스 주소 복사: 첫 화면 주소만 담고, 막히면 직접 복사하게 한다", async ({ page }) => {

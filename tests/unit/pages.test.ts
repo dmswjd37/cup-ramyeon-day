@@ -53,7 +53,7 @@ describe("브랜드와 제품군", () => {
 });
 
 describe("데이터가 바뀔 때", () => {
-  it("이번 주에 추천되지 않은 컵은 고르기 목록에서 빠져도 주소는 남는다", () => {
+  it("이번 주에 추천되지 않은 컵도 주소가 남고, 첫 화면에서 고를 수 있다", () => {
     const d = copy();
     const id = cup("진짬뽕컵").id;
     d.ramen = d.ramen.filter((x) => x !== id);
@@ -61,7 +61,7 @@ describe("데이터가 바뀔 때", () => {
     d.products[id].mentions = [];
     expect(allPaths(d)).toContain(pagePath.cup(cup("진짬뽕컵")));
     expect(findCup(d, "진짬뽕컵")!.mentions).toEqual([]);
-    expect(cupFromHash(d, "#cup=진짬뽕컵")).toEqual({ id: null }); // 첫 화면에서는 고를 수 없다
+    expect(cupFromHash(d, "#cup=진짬뽕컵")).toEqual({ id }); // 첫 화면에서는 이번 주 추천과 나눠 보여 준다
     expect(questionPages(d).flatMap((q) => q.cups).some((c) => c.id === id)).toBe(false);
   });
   it("영양값이 하나도 이어지지 않은 질문과 그 카테고리는 만들지 않는다", () => {

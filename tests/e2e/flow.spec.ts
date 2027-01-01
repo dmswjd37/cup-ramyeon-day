@@ -19,11 +19,11 @@ const resultTitle = (page: Page) =>
 
 async function setup(page: Page) {
   const step = page.getByTestId("profile-step");
+  await page.getByTestId("ramen-list").getByRole("button").first().click();
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").first().click();
   await page.getByTestId("profile-done").click();
-  // 컵이 열리는 장면이 끝나면 결과 제목으로 내려간다
+  // 누르면 바로 결과 제목으로 내려간다
   await expect(resultTitle(page)).toBeFocused();
 }
 
@@ -53,22 +53,27 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
   );
   // 고르기 전에도 결과 구역의 틀(항목만, 값은 "—")이 보인다
   await expect(page.getByTestId("result-guide")).toContainText(
-    "나이대, 성별, 컵라면을",
+    "컵라면, 나이대, 성별을",
   );
   await expect(page.getByTestId("nutrient-chart")).toContainText("나트륨");
   await expect(page.getByTestId("rec-placeholder")).toBeVisible();
   const done = page.getByTestId("profile-done");
-  await expect(done).toBeDisabled();
-  await expect(page.getByText("0/3")).toBeVisible();
   const step = page.getByTestId("profile-step");
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
-  await expect(done).toBeDisabled();
+  // 컵라면을 고르기 전에는 나이대·성별을 묻지 않는다
+  await expect(step.getByRole("button", { name: "19~29세" })).toHaveCount(0);
   const lid = page.getByTestId("ramen-list").getByRole("button").first();
   await expect(lid).toContainText("나트륨");
   await lid.click();
   await expect(lid).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("3/3")).toBeVisible();
+  // 누르자마자 누구에게나 같은 제품 정보가 나오고, 사람 기준은 아직 적용하지 않는다
+  await expect(page.getByTestId("product-facts")).toContainText("1,550mg");
+  await expect(page.getByTestId("product-facts")).toContainText("501kcal");
+  await expect(page.getByTestId("cup-status")).toContainText("누가 먹어도 같은 제품 정보");
+  await expect(page.getByTestId("eaten-summary")).toHaveCount(0);
+  await expect(done).toBeDisabled();
+  await step.getByRole("button", { name: "19~29세" }).click();
+  await expect(done).toBeDisabled();
+  await step.getByRole("button", { name: "여성" }).click();
   // 다 고르면 누르지 않아도 결과가 채워진다
   await expect(page.getByTestId("eaten-summary")).toContainText("2,300mg");
   await done.click();
@@ -182,12 +187,12 @@ test("접근성 자동 검사(axe) — 처음·결과 열림·한 끼", async ({
 
 test("키보드만으로 끝까지", async ({ page }) => {
   await page.goto("/");
+  await page.getByTestId("ramen-list").getByRole("button").nth(1).focus();
+  await page.keyboard.press("Enter");
   for (const name of ["30~49세", "남성"]) {
     await page.getByRole("button", { name, exact: true }).focus();
     await page.keyboard.press("Enter");
   }
-  await page.getByTestId("ramen-list").getByRole("button").nth(1).focus();
-  await page.keyboard.press("Enter");
   await page.getByTestId("profile-done").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("step-title")).toBeFocused();
@@ -208,73 +213,58 @@ test("키보드만으로 끝까지", async ({ page }) => {
   await expect(swap).toBeFocused();
 });
 
-test("결과 보기를 누르면 나의 컵이 열린 뒤 결과로 내려가고, 움직임 줄이기면 바로 내려간다", async ({
-  page,
-  isMobile,
-}) => {
+test("컵은 고르면 한 번 열리고, 기다리지 않고 다음으로 간다. 다시 고른 컵은 움직이지 않는다", async ({ page, isMobile }) => {
   await page.goto("/");
   const step = page.getByTestId("profile-step");
+  const lids = page.getByTestId("ramen-list").getByRole("button");
+  const cup = page.getByTestId("my-cup");
+  const next = page.getByTestId(isMobile ? "profile-done-mobile" : "profile-done");
+  await lids.first().click();
+  // 휴대폰은 하단 막대를 누르면 제품 정보로 간다
+  if (isMobile) await next.click();
+  await expect(cup).toHaveAttribute("data-opening", "true");
+  await expect(cup).toBeInViewport();
+  await expect(cup).toHaveAttribute("data-still", "false");
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").first().click();
-  const cup = page.getByTestId("my-cup");
-  // 휴대폰은 하단 고정 버튼: 컵이 화면 밖이면 컵부터 보여 준다
-  await page.getByTestId(isMobile ? "profile-done-mobile" : "profile-done").click();
-  await expect(cup).toHaveAttribute("data-opening", "true");
-  await expect(cup).toBeInViewport({ ratio: 0.9 });
-  await expect(resultTitle(page)).toBeFocused();
-  await expect(resultTitle(page)).toBeInViewport();
-
-  // 같은 것을 다시 눌러도 열린 채로 있고, 다른 것을 고르면 닫힌다
-  const sex = (name: string) => step.getByRole("button", { name });
-  await sex("여성").click();
-  await expect(cup).toHaveAttribute("data-opening", "true");
-  for (const change of [
-    () => sex("남성").click(),
-    () => step.getByRole("button", { name: "30~49세" }).click(),
-    () => page.getByTestId("ramen-list").getByRole("button").nth(1).click(),
-  ]) {
-    await page.getByTestId("profile-done").click();
-    await expect(resultTitle(page)).toBeFocused();
-    await expect(cup).toHaveAttribute("data-opening", "true");
-    await change();
-    await expect(cup).toHaveAttribute("data-opening", "false");
-  }
-
-  // 「다른 컵라면 고르기」는 나이대·성별·라면을 모두 비우고 컵을 닫는다. 같은 것을 다시 골라도 닫힌 채로 시작한다
-  await page.getByTestId("profile-done").click();
-  await expect(cup).toHaveAttribute("data-opening", "true");
-  await expect(resultTitle(page)).toBeFocused();
-  await page.getByRole("button", { name: "다른 컵라면 고르기" }).click();
-  await expect(cup).toHaveAttribute("data-opening", "false");
-  await expect(cup).toContainText("뚜껑을 골라 주세요");
-  await expect(step.locator('[aria-pressed="true"]')).toHaveCount(0);
-  await expect(page.getByTestId("profile-done")).toBeDisabled();
-  await step.getByRole("button", { name: "30~49세" }).click();
-  await sex("남성").click();
-  await page.getByTestId("ramen-list").getByRole("button").nth(1).click();
-  await expect(cup).toHaveAttribute("data-opening", "false");
-
+  // 컵이 열리는 것을 기다리지 않는다
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("profile-done").click();
-  await expect(resultTitle(page)).toBeInViewport({ timeout: 700 });
+  await expect(resultTitle(page)).toBeFocused({ timeout: 500 });
+  await expect(resultTitle(page)).toBeInViewport({ timeout: 500 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await lids.nth(1).click();
+  await expect(cup).toHaveAttribute("data-opening", "false");
+  await cup.scrollIntoViewIfNeeded();
   await expect(cup).toHaveAttribute("data-opening", "true");
+  await lids.first().click();
+  await expect(cup).toHaveAttribute("data-opening", "true");
+  await expect(cup).toHaveAttribute("data-still", "true");
+  expect(await cup.evaluate((e) => e.getAnimations({ subtree: true }).filter((x) => x instanceof CSSAnimation).length)).toBe(0);
+
+  // 「다른 컵라면 고르기」는 컵라면만 비우고 나이대·성별은 그대로 둔다
+  await page.getByRole("button", { name: "다른 컵라면 고르기" }).click();
+  await expect(cup).toContainText("뚜껑을 골라 주세요");
+  await expect(lids.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0);
+  await lids.nth(2).click();
+  await expect(page.getByTestId("eaten-summary")).toBeVisible();
+  await expect(page.getByTestId("result")).toContainText("19~29세 여성");
 });
 
-test("새로고침하면 나이대·성별·컵라면이 모두 초기화되고, 저장소와 주소에 남지 않는다", async ({
-  page,
-}) => {
+test("나이대·성별은 기억하라고 하지 않으면 어디에도 남지 않고, 새로고침하면 비워진다", async ({ page }) => {
   await page.goto("/");
   await setup(page);
-  const step = page.getByTestId("profile-step");
-  const pressed = step.locator('[aria-pressed="true"]');
-  await expect(pressed).toHaveCount(3);
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
+  expect(kept).toContain("신라면 큰사발");
+  expect(kept).not.toMatch(/female|19-29/);
   expect(page.url()).not.toMatch(/female|19-29/);
   await page.reload();
-  await expect(step.getByRole("button", { name: "19~29세" })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await expect(pressed).toHaveCount(0);
+  await expect(page.getByTestId("ramen-list").locator('[aria-pressed="true"]')).toHaveCount(0);
+  await page.getByTestId("ramen-list").getByRole("button").first().click();
+  await expect(page.getByTestId("reference").locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.getByTestId("eaten-summary")).toHaveCount(0);
 });
 
 test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·다시 뽑기로 바뀐다", async ({
@@ -531,9 +521,9 @@ test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방�
 test("청소년에게는 비교로 안내하고, 줄이거나 거르라고 하지 않는다", async ({ page }) => {
   await page.goto("/");
   const step = page.getByTestId("profile-step");
+  await page.getByTestId("ramen-list").getByRole("button", { name: /1963/ }).click();
   await step.getByRole("button", { name: "15~18세" }).click();
   await step.getByRole("button", { name: "남성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button", { name: /1963/ }).click();
   const note = page.getByTestId("teen-note");
   await expect(note).toContainText("15~18세 남성 집단의 참고값");
   await expect(note).toContainText("끼니를 거르라는 뜻이 아니에요");
@@ -586,14 +576,12 @@ test("식이섬유: DB에 값이 있는 컵라면은 차트에 나오고, 한 �
 test("첫 화면의 발견: 같은 추천 이름의 큰컵·작은컵과 근거 링크", async ({ page }) => {
   await page.goto("/");
   const box = page.getByTestId("size-finding");
-  // 예시 숫자에는 누구의 기준인지 함께 적는다
-  await expect(page.getByTestId("profile-step")).toContainText("신라면 큰사발 하나면 19~29세 여성 하루 나트륨 참고 기준의 67%예요");
-  // 첫 화면에는 한 줄로 나오고, 누르면 근거로 간다
+  // 고르기를 밀어내지 않게 목록 아래에 한 줄로 두고, 누르면 근거로 간다
   const teaser = page.getByTestId("finding-teaser");
   await expect(teaser).toContainText("작은컵은 무게 57%, 나트륨은 83%");
-  await expect(teaser).toBeInViewport({ ratio: 1 });
   await teaser.click();
   await expect(box).toBeInViewport();
+  await expect(page.getByTestId("hero-basis")).toContainText("신라면 큰사발 하나는 19~29세 여성 하루 나트륨 참고 기준의 67%예요");
   await expect(page.getByTestId("hero-basis")).toContainText("1,550mg ÷ 19~29세 여성 하루 기준 2,300mg");
   await expect(box).toContainText("「농심 신라면」 하나");
   await expect(box).toContainText("무게가 큰컵의 57%인데 나트륨은 83%");
@@ -675,9 +663,9 @@ test.describe("컵 그림·본문·차트의 나트륨 비율이 같다", () => 
     });
   const choose = async (page: Page, age: string, sex: string, cup: RegExp) => {
     const step = page.getByTestId("profile-step");
+    await page.getByTestId("ramen-list").getByRole("button", { name: cup }).first().click();
     await step.getByRole("button", { name: age }).click();
     await step.getByRole("button", { name: sex, exact: true }).click();
-    await page.getByTestId("ramen-list").getByRole("button", { name: cup }).first().click();
   };
 
   for (const width of [320, 360, 390, 430, 1280])

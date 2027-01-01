@@ -44,7 +44,7 @@ export function mealCard({ ramen, meal, fit, weekStart, label }: { ramen: AppPro
     compare: fit.ok ? null : over.length ? `컵라면과 합치면 하루 참고 기준보다 많아요: ${over.join("·")}` : "몇 번에 먹는 양인지 확인되지 않은 메뉴가 있어요",
     weekStart,
     sources: [
-      `컵라면·제품 추천: GenRank.com ${weekStart} 주 측정`,
+      `${ramen.mentions.length ? "컵라면·제품" : "제품"} 추천: GenRank.com ${weekStart} 주 측정`,
       `영양값: 식약처 식품영양성분DB${items.some((i) => i.recipe) ? " · 레시피: 식약처 조리식품 레시피 DB" : ""}`,
     ],
     rounding: uneven ? "합계는 소수점까지 더한 뒤 반올림해서 1 정도 다를 수 있어요." : null,

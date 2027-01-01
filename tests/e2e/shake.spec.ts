@@ -4,9 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 const pick = async (page: Page, style = /조금 요리할래/) => {
   await page.goto("/");
   const step = page.getByTestId("profile-step");
+  await page.getByTestId("ramen-list").getByRole("button").first().click();
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").first().click();
   await page.getByTestId("meal-choices").getByRole("button", { name: style }).click();
   await expect(page.getByTestId("tray")).toBeVisible();
 };

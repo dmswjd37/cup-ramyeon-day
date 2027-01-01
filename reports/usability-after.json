@@ -1,0 +1,258 @@
+{
+  "320x568": {
+    "first": {
+      "cups": 3,
+      "scrollToFirstCup": 0,
+      "pageHeight": 5960
+    },
+    "newcomer": {
+      "clicks": 5,
+      "hand": 675,
+      "auto": 2995,
+      "total": 3670,
+      "nutritionScroll": 0,
+      "waitMs": 385,
+      "steps": [
+        "컵라면 (자동 15px)",
+        "다음 끼니 고르기 (직접 58px) (자동 2195px)",
+        "나이대 (자동 44px)",
+        "성별 (직접 30px) (자동 428px)",
+        "먹는 방식 (직접 342px) (자동 313px)",
+        "식판 보기 (직접 245px)"
+      ]
+    },
+    "far": {
+      "clicks": 5,
+      "hand": 1142,
+      "auto": 2397,
+      "total": 3539,
+      "nutritionScroll": 0,
+      "waitMs": 397,
+      "steps": [
+        "컵라면 (직접 598px) (자동 96px)",
+        "다음 끼니 고르기 (직접 58px) (자동 1516px)",
+        "나이대 (자동 44px)",
+        "성별 (직접 30px) (자동 428px)",
+        "먹는 방식 (직접 252px) (자동 313px)",
+        "식판 보기 (직접 204px)"
+      ]
+    },
+    "returning": {
+      "clicks": 3,
+      "hand": 397,
+      "auto": 3169,
+      "total": 3566,
+      "nutritionScroll": 0,
+      "waitMs": 383,
+      "steps": [
+        "컵라면 (직접 40px) (자동 95px)",
+        "다음 끼니 고르기 (직접 58px) (자동 2762px)",
+        "먹는 방식 (직접 33px) (자동 312px)",
+        "식판 보기 (직접 266px)"
+      ]
+    }
+  },
+  "360x740": {
+    "first": {
+      "cups": 6,
+      "scrollToFirstCup": 0,
+      "pageHeight": 5435
+    },
+    "newcomer": {
+      "clicks": 5,
+      "hand": 223,
+      "auto": 2865,
+      "total": 3088,
+      "nutritionScroll": 0,
+      "waitMs": 385,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 1878px)",
+        "나이대",
+        "성별 (자동 502px)",
+        "먹는 방식 (직접 141px) (자동 485px)",
+        "식판 보기 (직접 23px)"
+      ]
+    },
+    "far": {
+      "clicks": 5,
+      "hand": 473,
+      "auto": 2525,
+      "total": 2998,
+      "nutritionScroll": 0,
+      "waitMs": 412,
+      "steps": [
+        "컵라면 (직접 340px) (자동 96px)",
+        "다음 끼니 고르기 (직접 59px) (자동 1442px)",
+        "나이대",
+        "성별 (자동 502px)",
+        "먹는 방식 (직접 51px) (자동 485px)",
+        "식판 보기 (직접 23px)"
+      ]
+    },
+    "returning": {
+      "clicks": 3,
+      "hand": 81,
+      "auto": 2882,
+      "total": 2963,
+      "nutritionScroll": 0,
+      "waitMs": 411,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 2565px)",
+        "먹는 방식 (자동 317px)",
+        "식판 보기 (직접 22px)"
+      ]
+    }
+  },
+  "390x844": {
+    "first": {
+      "cups": 9,
+      "scrollToFirstCup": 0,
+      "pageHeight": 5291
+    },
+    "newcomer": {
+      "clicks": 5,
+      "hand": 96,
+      "auto": 2818,
+      "total": 2914,
+      "nutritionScroll": 0,
+      "waitMs": 369,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 1863px)",
+        "나이대",
+        "성별 (자동 432px)",
+        "먹는 방식 (직접 37px) (자동 523px)"
+      ]
+    },
+    "far": {
+      "clicks": 5,
+      "hand": 295,
+      "auto": 2529,
+      "total": 2824,
+      "nutritionScroll": 0,
+      "waitMs": 412,
+      "steps": [
+        "컵라면 (직접 236px) (자동 96px)",
+        "다음 끼니 고르기 (직접 59px) (자동 1531px)",
+        "나이대",
+        "성별 (자동 432px)",
+        "먹는 방식 (자동 470px)"
+      ]
+    },
+    "returning": {
+      "clicks": 3,
+      "hand": 59,
+      "auto": 2702,
+      "total": 2761,
+      "nutritionScroll": 0,
+      "waitMs": 379,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 2451px)",
+        "먹는 방식 (자동 251px)"
+      ]
+    }
+  },
+  "430x932": {
+    "first": {
+      "cups": 12,
+      "scrollToFirstCup": 0,
+      "pageHeight": 4918
+    },
+    "newcomer": {
+      "clicks": 5,
+      "hand": 59,
+      "auto": 2585,
+      "total": 2644,
+      "nutritionScroll": 0,
+      "waitMs": 399,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 1719px)",
+        "나이대",
+        "성별 (자동 413px)",
+        "먹는 방식 (자동 453px)"
+      ]
+    },
+    "far": {
+      "clicks": 5,
+      "hand": 156,
+      "auto": 2417,
+      "total": 2573,
+      "nutritionScroll": 0,
+      "waitMs": 397,
+      "steps": [
+        "컵라면 (직접 97px) (자동 96px)",
+        "다음 끼니 고르기 (직접 59px) (자동 1526px)",
+        "나이대",
+        "성별 (자동 371px)",
+        "먹는 방식 (자동 424px)"
+      ]
+    },
+    "returning": {
+      "clicks": 3,
+      "hand": 59,
+      "auto": 2431,
+      "total": 2490,
+      "nutritionScroll": 0,
+      "waitMs": 368,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (직접 59px) (자동 2269px)",
+        "먹는 방식 (자동 162px)"
+      ]
+    }
+  },
+  "1280x800": {
+    "first": {
+      "cups": 8,
+      "scrollToFirstCup": 0,
+      "pageHeight": 4338
+    },
+    "newcomer": {
+      "clicks": 5,
+      "hand": 10,
+      "auto": 2274,
+      "total": 2284,
+      "nutritionScroll": 0,
+      "waitMs": 405,
+      "steps": [
+        "컵라면",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기 (직접 10px) (자동 1944px)",
+        "먹는 방식 (자동 330px)"
+      ]
+    },
+    "far": {
+      "clicks": 5,
+      "hand": 258,
+      "auto": 2026,
+      "total": 2284,
+      "nutritionScroll": 0,
+      "waitMs": 141,
+      "steps": [
+        "컵라면 (직접 258px) (자동 96px)",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기 (자동 1600px)",
+        "먹는 방식 (자동 330px)"
+      ]
+    },
+    "returning": {
+      "clicks": 3,
+      "hand": 0,
+      "auto": 2416,
+      "total": 2416,
+      "nutritionScroll": 0,
+      "waitMs": 133,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기 (자동 2086px)",
+        "먹는 방식 (자동 330px)"
+      ]
+    }
+  }
+}

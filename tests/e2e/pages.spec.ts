@@ -101,7 +101,7 @@ test("첫 화면에서 모든 페이지로 이어진다", async ({ page, request
   for (const u of await sitemapPaths(request)) expect(found.has(u.pathname), u.pathname).toBe(true);
 });
 
-test("상세 페이지에서 컵을 고른 채 첫 화면으로 가고, 주소·요청·저장소에 남지 않는다", async ({ page }) => {
+test("상세 페이지에서 컵을 고른 채 첫 화면으로 가고, 주소·요청에 남지 않는다", async ({ page }) => {
   const sent: string[] = [];
   // 상세 페이지를 여는 요청이 끝난 뒤, 넘어가기를 누른 다음에 보내는 것만 본다
   await page.goto(pagePath.cup(cup), { waitUntil: "networkidle" });
@@ -119,26 +119,29 @@ test("상세 페이지에서 컵을 고른 채 첫 화면으로 가고, 주소·
   await expect(page.getByTestId("eaten-summary")).toContainText(mg(cup.nutrition!.perPackage!.sodiumMg!));
   await expect(page).toHaveURL(/\/$/);
   expect(sent.filter((s) => ["cup=", cup.name, cupSlug(cup), "19-29", "female"].some((x) => s.includes(x)))).toEqual([]);
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+  // 기기에는 고른 컵라면 이름만 남는다
+  expect(await page.evaluate(() => JSON.parse(localStorage["cup-ramyeon-day"]))).toEqual({ v: 1, recent: [cup.name], reference: null, trays: [] });
+  expect(await page.evaluate(() => sessionStorage.length + document.cookie.length)).toBe(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
-  // 다른 컵라면 고르기와 새로고침은 전과 같이 모두 비운다
+  // 다른 컵라면 고르기와 새로고침은 고른 컵을 비운다
   await page.getByTestId("try-another").getByRole("button").click();
   await expect(chosen).toHaveCount(0);
   await expect(page.getByTestId("arrived")).toHaveCount(0);
   await page.goto(startWithCup(cup));
   await expect(page).toHaveURL(/\/$/); // 주소에서 컵이 지워진 뒤에 새로고침해야 한다
   await page.reload();
-  await expect(page.getByText("0/3")).toBeVisible();
+  await expect(page.getByTestId("ready-notice")).toHaveCount(0);
+  await expect(chosen).toHaveCount(0);
 });
 
 test("목록에 없는 컵으로 오면 알려 주고, 직접 고를 수 있다", async ({ page }) => {
   await page.goto(`/#cup=${enc("없는컵")}`);
   await expect(page.getByTestId("arrived")).toContainText("지금 목록에 없어요");
-  await expect(page.getByText("0/3")).toBeVisible();
+  await expect(page.getByTestId("product-facts")).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await page.getByTestId("ramen-list").getByRole("button").first().click();
   await expect(page.getByTestId("arrived")).toHaveCount(0);
-  await expect(page.getByText("1/3")).toBeVisible();
+  await expect(page.getByTestId("product-facts")).toBeVisible();
 });
 
 test("자료 기준: 측정 주와 받은 시각을 보여 주고, 실패가 확인됐을 때만 실패라고 한다", async ({ page }) => {
@@ -170,7 +173,7 @@ test("이번 주에 추천되지 않은 컵라면은 지난 추천이라고 적�
   test.skip(data.resting.length === 0, "이번 주에는 해당하는 컵라면이 없음");
   await page.goto(pagePath.cup(data.products[data.resting[0]]));
   await expect(page.getByTestId("past-cup")).toContainText(`${data.weekStart} 주 GenRank 측정에서는 이 이름이 추천되지 않았어요`);
-  await expect(page.getByTestId("start-with-cup")).toHaveAttribute("href", "/");
+  await expect(page.getByTestId("start-with-cup")).toHaveAttribute("href", startWithCup(data.products[data.resting[0]]));
 });
 
 test("컵라면 소식: 견준 두 주가 있을 때만 달라진 점을 적는다", async ({ page }) => {
