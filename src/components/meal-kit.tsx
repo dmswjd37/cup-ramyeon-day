@@ -20,12 +20,12 @@ function ManualCopy({ text }: { text: string }) {
   return (
     <label className="block text-sm">
       <span className="font-bold">복사하지 못했어요. 아래 글을 직접 골라 복사해 주세요.</span>
-      <textarea ref={ref} readOnly value={text} rows={6} className="mt-1 w-full rounded-xl border-2 border-line bg-surface p-3" />
+      <textarea ref={ref} readOnly value={text} rows={Math.min(6, text.split("\n").length)} className="mt-1 w-full rounded-xl border-2 border-line bg-surface p-3" />
     </label>
   );
 }
 
-function CopyButton({ text, label, done, className }: { text: string; label: string; done: string; className: string }) {
+export function CopyButton({ text, label, done, className }: { text: string; label: string; done: string; className: string }) {
   // 복사한 글과 지금 글이 다르면(메뉴·체크가 바뀌면) 안내를 지운다
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
   const now = result?.text === text ? result : null;
@@ -89,7 +89,7 @@ function Line({ line, checked, onCheck, children }: { line: ShoppingLine; checke
 }
 
 /** 장보기 영수증 */
-function Receipt({ list, items, data, checked, onCheck }: { list: ShoppingList; items: MealItem[]; data: AppData; checked: Checked; onCheck: (l: ShoppingLine) => void }) {
+function Receipt({ list, items, data, checked, onCheck, shakeOn }: { shakeOn: boolean; list: ShoppingList; items: MealItem[]; data: AppData; checked: Checked; onCheck: (l: ShoppingLine) => void }) {
   const all = linesOf(list).length;
   const row = (l: ShoppingLine, children?: React.ReactNode) => (
     <Line key={l.key} line={l} checked={checked} onCheck={onCheck}>
@@ -101,6 +101,7 @@ function Receipt({ list, items, data, checked, onCheck }: { list: ShoppingList; 
       <p className="text-center text-lg font-black">장보기 목록</p>
       <p className="border-b-2 border-dashed border-line/60 pb-3 text-center text-sm" aria-live="polite" data-testid="shopping-progress">
         {all}개 중 {checkedCount(list, checked)}개 준비했어요
+        {shakeOn && checkedCount(list, checked) > 0 && <span className="block text-ink-soft">체크해 둔 동안은 휴대폰을 흔들어도 메뉴가 바뀌지 않아요.</span>}
       </p>
       {list.products.length > 0 && (
         <>
@@ -213,7 +214,9 @@ function CardActions({ card }: { card: MealCardData }) {
 }
 
 /** 오늘의 한 끼 챙기기: 고른 식판을 실제로 준비하는 다음 단계 */
-export function MealKit({ data, items, list, card, checked, onCheck }: { data: AppData; items: MealItem[]; list: ShoppingList; card: MealCardData; checked: Checked; onCheck: (l: ShoppingLine) => void }) {
+export function MealKit({ data, items, list, card, checked, onCheck, shakeOn }: {
+  /** 흔들어서 다시 뽑기가 켜져 있는지 */
+  shakeOn: boolean; data: AppData; items: MealItem[]; list: ShoppingList; card: MealCardData; checked: Checked; onCheck: (l: ShoppingLine) => void }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const count = linesOf(list).length;
@@ -230,7 +233,7 @@ export function MealKit({ data, items, list, card, checked, onCheck }: { data: A
         </span>
       </button>
       <div id={panel} hidden={!open}>
-        {open && <Receipt list={list} items={items} data={data} checked={checked} onCheck={onCheck} />}
+        {open && <Receipt list={list} items={items} data={data} checked={checked} onCheck={onCheck} shakeOn={shakeOn} />}
       </div>
       {list.recipes
         .filter((r) => r.steps.length > 0)

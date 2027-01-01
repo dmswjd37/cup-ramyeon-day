@@ -162,9 +162,9 @@ function SetupStep({
 
   // 결과 보기: 나의 컵이 열리고 면이 올라간 다음 결과로 내려간다. 고른 것을 바꾸기 전까지는 열린 채로 둔다
   const cupRef = useRef<HTMLDivElement>(null);
-  const [opened, setOpening] = useState(false);
+  const [opened, setOpening] = useState<string | null>(null);
   // 「다른 컵라면 고르기」로 라면을 비우면 컵도 닫힌다
-  const opening = opened && Boolean(ramen);
+  const opening = ramenId !== null && opened === ramenId;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stopTimers = () => {
     timers.current.forEach(clearTimeout);
@@ -175,14 +175,14 @@ function SetupStep({
   const closeIf = (changed: boolean) => {
     if (!changed) return;
     stopTimers();
-    setOpening(false);
+    setOpening(null);
   };
   const showResult = () => {
     if (timers.current.length) return; // 이미 열리는 중
     const cup = cupRef.current?.getBoundingClientRect();
     // 이미 열려 있거나 움직임 줄이기 설정이면 바로 내려간다
     if (!cup || opening || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setOpening(true);
+      setOpening(ramenId);
       return onDone();
     }
     // 휴대폰에서 하단 버튼을 누르면 컵이 화면 밖일 수 있다
@@ -190,7 +190,7 @@ function SetupStep({
     if (!inView) cupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     const start = inView ? 0 : TO_CUP_MS;
     timers.current = [
-      setTimeout(() => setOpening(true), start),
+      setTimeout(() => setOpening(ramenId), start),
       setTimeout(() => {
         timers.current = [];
         onDone();
@@ -226,7 +226,7 @@ function SetupStep({
               <p className="mt-4 max-w-xl text-lg text-ink-soft">먹은 컵라면을 고르면, 남은 하루에 맞는 다음 한 끼를 골라 드려요.</p>
             )}
             {arrived && (!arrived.id || arrived.id === ramenId) && (
-              <p role="status" className="mt-5 max-w-xl rounded-2xl bg-ink p-4 font-bold text-surface" data-testid="arrived">
+              <p id="arrived" role="status" className="mt-5 max-w-xl rounded-2xl bg-ink p-4 font-bold text-surface" data-testid="arrived">
                 {arrived.id && ramen ? `「${displayName(ramen.name)}」${objectJosa(displayName(ramen.name))} 골라 두었어요. 나이대와 성별을 고르면 결과가 나와요.` : "찾는 컵라면이 지금 목록에 없어요. 아래에서 먹은 컵라면을 골라 주세요."}
               </p>
             )}
@@ -507,6 +507,10 @@ export function Planner({ data }: { data: AppData }) {
   const [opened, setOpened] = useState(0);
   const [ramenId, setRamenId] = useState<string | null>(null);
   const [style, setStyle] = useState<MealStyle | null>(null);
+  // 「다른 것」·「다시 뽑기」로 정해진 한 끼. 조건이 바뀌면 비워서 새 조건으로 다시 고른다
+  const [picks, setPicks] = useState<MealPicks>({});
+  // 이번 조건에서 나온 음식(오래된 것부터). 다시 뽑기와 「다른 것」에서 뒤로 미룬다
+  const [recent, setRecent] = useState<string[]>([]);
   // 컵라면 상세 페이지에서 넘어온 경우(/#cup=이름): 그 컵을 골라 두고 주소에서는 바로 지운다
   const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
   useEffect(() => {
@@ -515,22 +519,27 @@ export function Planner({ data }: { data: AppData }) {
       if (!from) return;
       window.history.replaceState(window.history.state, "", window.location.pathname);
       setArrived(from);
-      if (from.id) setRamenId(from.id);
+      // 이미 고른 컵이면 지금 식단과 장보기 목록을 그대로 둔다
+      if (!from.id || from.id === ramenId) return;
+      setRamenId(from.id);
+      setPicks({});
+      setRecent([]);
+    };
+    // 첫 화면에서 소식의 컵을 누르면 펼친 소식 아래에 안내가 나오므로 그 자리로 옮긴다
+    const again = () => {
+      read();
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("arrived")?.scrollIntoView({ block: "center" })));
     };
     const frame = requestAnimationFrame(read);
     // 첫 화면을 연 채로 주소만 바꾸면 페이지가 새로 열리지 않는다
-    window.addEventListener("hashchange", read);
+    window.addEventListener("hashchange", again);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", read);
+      window.removeEventListener("hashchange", again);
     };
-  }, [data]);
+  }, [data, ramenId]);
   // 랜덤 추천 순서를 정하는 값(0~1). 방식을 고르거나 「다시 뽑기」를 누를 때만 바뀐다
   const [seed, setSeed] = useState(0);
-  // 「다른 것」·「다시 뽑기」로 정해진 한 끼. 조건이 바뀌면 비워서 새 조건으로 다시 고른다
-  const [picks, setPicks] = useState<MealPicks>({});
-  // 이번 조건에서 나온 음식(오래된 것부터). 다시 뽑기와 「다른 것」에서 뒤로 미룬다
-  const [recent, setRecent] = useState<string[]>([]);
   const clearMeal = () => {
     setPicks({});
     setRecent([]);
@@ -734,13 +743,14 @@ export function Planner({ data }: { data: AppData }) {
                 onReroll={reroll(options, plan, meal) && rerollMeal}
                 shakeArea={mealAreaRef}
                 shakePaused={shopping !== null && checkedCount(shopping, checked) > 0}
-                kit={
+                kit={(shakeOn) =>
                   shopping && (
                     <MealKit
                       data={data}
                       items={mealItems(meal)}
                       list={shopping}
                       card={mealCard({ ramen: result.ramen, meal, fit, weekStart: data.weekStart, label: (slot) => slotLabel(slot, meal[slot]!) })}
+                      shakeOn={shakeOn}
                       checked={checked}
                       onCheck={(l) =>
                         setChecked((c) => {

@@ -182,7 +182,7 @@ export function MealTray({
   /** 장보기 목록을 체크하는 중: 들고 다니다 흔들려 메뉴가 바뀌지 않게 멈춘다 */
   shakePaused: boolean;
   /** 식판과 합계 바로 아래: 오늘의 한 끼 챙기기 */
-  kit: ReactNode;
+  kit: (shakeOn: boolean) => ReactNode;
 }) {
   const shake = useShake(shakeArea, shakePaused ? null : onReroll);
   const total = mealTotal(meal);
@@ -300,7 +300,7 @@ export function MealTray({
           ))}
         </dl>
       </div>
-      {kit}
+      {kit(shake.available && shake.on && Boolean(onReroll))}
       <div className="rounded-2xl bg-surface px-4 py-3">
         <p className="font-bold">이 메뉴는 어디서 왔나요?</p>
         <ul className="divide-y divide-line/25">
