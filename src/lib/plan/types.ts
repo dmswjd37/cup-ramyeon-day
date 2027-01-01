@@ -58,6 +58,8 @@ export interface AppProduct {
   linkStatus: string;
   /** 1단계 컵라면 목록 항목에만: 1개 90g 이상이면 큰컵 */
   cupSize?: "큰컵" | "작은컵";
+  /** 이번 주에 추천되지 않은 컵라면(resting)에만: 마지막으로 추천된 측정 주 */
+  lastRecommended?: string;
 }
 
 export type MealStyle = "cook" | "simple" | "buy";
