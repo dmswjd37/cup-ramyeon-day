@@ -4,6 +4,10 @@
 
 컵라면을 먹은 날, 하루 영양이 얼마나 남았는지 계산하고 남은 나트륨에 맞는 다음 한 끼를 추천하는 서비스입니다.
 
+**바로 써 보기: https://cup-ramyeon-day.vercel.app**
+
+점심을 컵라면으로 때운 자취생이나 직장인이 저녁을 고르기 전에 여는 서비스예요. 국물까지 마셔서 나트륨이 걱정될 때, 무엇을 먹으면 하루 기준 안에 드는지 바로 알려 줘요.
+
 신라면 큰사발 하나면 19~29세 여성 하루 나트륨 기준의 67%입니다. 남은 33% 안에서 무엇을 먹을 수 있는지 찾아 드립니다.
 
 ## 이렇게 써요
@@ -39,6 +43,68 @@
 
 새 측정 주가 공개되면 첫 화면 맨 위에 지난번과 달라진 점을 한 줄로 알려요. 펼치면 새로 추천된 컵라면과 다음 끼니, 이번에 추천에 나오지 않은 제품, 같은 질문에서 달라진 답변 수, 식약처 영양값 변경, 서비스가 직접 고친 목록을 나눠서 볼 수 있어요. 견줄 이전 주가 없으면 지금 측정 주만 보여 줘요.
 
+## 실행 방법
+
+Node.js 20.9 이상이 필요해요(22.14에서 확인했어요).
+
+```bash
+npm ci
+npm run dev        # http://localhost:3000
+```
+
+**API 키가 없어도 실행돼요.** 화면은 저장소에 들어 있는 `src/data/app-data.json`으로 만들기 때문에 모든 화면, 빌드, 테스트가 키 없이 돌아가요. 키는 새 데이터를 받을 때만 필요해요.
+
+```bash
+npm run build && npm run start                  # 배포용 빌드와 실행
+npm run lint && npm run typecheck && npm test   # 코드 검사, 타입 검사, 단위 테스트
+
+npx playwright install chromium                 # 처음 한 번
+npm run build:fixture && npm run build          # 화면 테스트는 고정 데이터 빌드와 실제 데이터 빌드를 모두 써요
+npm run test:e2e                                # PC·모바일 화면과 접근성 테스트
+```
+
+| 환경변수 | 쓰는 곳 |
+|---|---|
+| `GENRANK_API_KEY` | GenRank 추천 받기 |
+| `TOUR_API_KEY` | 공공데이터포털 키. 식약처 식품영양성분DB |
+| `FOODSAFETY_API_KEY` | 식품안전나라 키. 조리식품 레시피 DB |
+| `SITE_URL` | 직접 연결한 도메인을 쓸 때 공개 주소(선택) |
+
+키는 `.env.example`을 복사한 `.env.local`이나 GitHub Secrets에만 넣어요. 브라우저로 보내는 코드에는 들어가지 않아요.
+
+## GenRank API를 이렇게 써요
+
+**부르는 경로:** `GET https://www.genrank.com/api/v2/questions/{slug}/results?language=ko`
+
+질문을 고를 때만 `GET /categories`와 `GET /categories/{key}/questions`를 썼어요. 서비스 화면은 GenRank를 직접 부르지 않아요.
+
+| 응답 필드 | 쓰임 |
+|---|---|
+| `week_start` | 측정 주. 모든 질문의 주가 같을 때만 갱신 |
+| `question.slug`, `text`, `status`, `categories` | 질문·카테고리 페이지와 GenRank 링크 |
+| `responses[].status`, `responses[].entities[]` | 추천한 답변 수와 순위 |
+| `entities[].id`, `slug`, `name` | 제품 구분과 제품 링크 |
+
+`responses[]`의 답변 원문은 공개 데이터에 저장하지 않아요.
+
+- **질문 수:** 매주 23개를 받고, 영양값까지 이어진 제품이 있는 10개를 화면에 써요. 나머지는 간식, 음료, 김치처럼 지금 식단에 쓰지 않는 질문이에요. 목록은 `config/questions.json`에 있어요.
+- **추천 답변 수:** 정상으로 끝난 답변 가운데 그 제품이 나온 답변을 세요. 한 답변에 여러 번 나와도 1번이에요. 2026-12-27 주에는 질문마다 답변이 6개였어요.
+- **제품 연결:** GenRank 이름에는 컵 크기가 없어요. 그래서 이름과 식약처 제품을 사람이 확인해 `config/cup-ramen.json`, `config/meal-candidates.json`에 이어 두었어요. 컵 하나에 이름이 여럿이면 질문마다 가장 큰 답변 수를 쓰고 더하지 않아요.
+- **결과가 만들어지는 순서:** 이번 주 답변에 나온 이름 → 연결된 컵라면과 메뉴만 남김 → 식약처 영양값으로 1개 값 계산 → 하루 기준과 견줘 한 끼 추천. 이번 주에 추천되지 않은 컵은 고르기 목록에서 빠져요.
+- **호출 줄이기:** 결과를 저장해 두고 쓰기 때문에 사용자가 늘어도 호출이 늘지 않아요. 새 주가 없으면 1번, 있으면 23번 불러요(재시도 제외). 한 번 실행에 30번을 넘지 않아요.
+
+받는 코드는 `src/lib/genrank/client.ts`, 세는 코드는 `src/lib/genrank/snapshot.ts`, 데이터를 만드는 코드는 `src/lib/refresh/build.ts`예요.
+
+## 공공데이터를 이렇게 써요
+
+- **영양값:** 식약처 DB의 100g(100mL)당 값 × 식품중량(`Z10500`) ÷ 100으로 1개 값을 계산해요. 번호로 된 항목(`AMT_NUM13` = 나트륨 등)은 공공데이터포털의 응답 명세로 확인했고, `src/lib/food/nutrition.ts`에 적어 두었어요.
+- **무게를 모를 때:** 단위가 다르거나 라면 1개가 300g을 넘으면 묶음 포장으로 보고 1개 값을 계산하지 않아요.
+- **값이 없을 때:** 0이 아니라 "정보 없음"으로 두고 합계에서도 모른다고 해요.
+- **양이 많은 포장:** 1회 섭취참고량의 2배 이상인 포장과 재료가 여러 인분인 레시피는 비교용으로만 보여 줘요. 레시피 DB의 영양값이 몇 인분 값인지는 공식 명세에 적혀 있지 않아요.
+- **하루 기준:** 2025 한국인 영양소 섭취기준의 나이대·성별 값이에요. 집단의 참고 기준이라 개인에게 필요한 양과 다를 수 있어요.
+
+두 데이터를 이어서 찾은 사실과 계산 방법은 [reports/findings.md](reports/findings.md)에 있어요.
+
 ## 데이터 갱신
 
 GenRank의 새 측정 주가 나오면 GitHub Actions가 추천 기록과 필요한 영양값만 다시 받아요. 검증, 테스트, 빌드를 모두 통과했을 때만 공개 데이터를 바꾸고, 실패하면 마지막으로 확인된 데이터를 그대로 두고 화면에 알려요.
@@ -52,16 +118,17 @@ GenRank의 새 측정 주가 나오면 GitHub Actions가 추천 기록과 필요
 
 ```bash
 npm run refresh:data -- collect --out=.refresh --check-only  # 새 측정 주가 있는지만 확인(호출 1회)
-npm run build:fixture && npm run build && npm run test:e2e   # 고정 데이터와 실제 데이터 화면 테스트
 ```
 
-설정과 준비할 값은 `.github/workflows/refresh-data.yml` 맨 위에 있어요.
+정기 실행은 저장소 변수 `REFRESH_ENABLED=true`일 때만 돌아요. 설정과 준비할 값은 `.github/workflows/refresh-data.yml` 맨 위에 있어요.
 
 ## 데이터 출처
 
 - AI 추천 제품: [GenRank.com](https://www.genrank.com/ko-kr)
-- 제품 영양 정보: 식품의약품안전처 식품영양성분DB
-- 레시피: 식품의약품안전처 조리식품 레시피 DB
-- 하루 영양 기준: 2025 한국인 영양소 섭취기준
+- 제품 영양 정보: [식품의약품안전처 식품영양성분DB정보](https://www.data.go.kr/data/15127578/openapi.do)
+- 레시피: [식품의약품안전처 조리식품 레시피 DB(COOKRCP01)](https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01)
+- 하루 영양 기준: 2025 한국인 영양소 섭취기준(보건복지부·한국영양학회). [보건복지부](https://www.mohw.go.kr) 발간자료와 [한국영양학회](https://www.kns.or.kr) KDRIs 자료실에서 받을 수 있어요. 국문 요약본의 쪽수는 `src/lib/plan/kdri.ts`에 적어 두었어요.
+
+화면, 배포, 링크를 확인한 기록은 [reports/verification.md](reports/verification.md)에 있어요.
 
 나이대와 성별 평균을 기준으로 계산한 참고 정보이며, 의학적 조언이 아닙니다.
