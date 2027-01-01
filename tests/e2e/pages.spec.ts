@@ -154,6 +154,11 @@ test("자료 기준: 측정 주와 받은 시각을 보여 주고, 실패가 확
     await expect(page.getByTestId("data-failure")).toHaveCount(status.failure ? 1 : 0);
     await expect(page.getByTestId("data-overdue")).toHaveCount(0);
   }
+  // 새 주가 막 시작됐으면 오류가 아니라 기다리는 중이라고 한다
+  await page.clock.setFixedTime(new Date(Date.parse(`${data.weekStart}T12:00:00+09:00`) + 8 * 86_400_000));
+  await page.goto("/");
+  await expect(page.getByTestId("data-waiting")).toHaveCount(status.failure ? 0 : 1);
+  await expect(page.getByTestId("data-overdue")).toHaveCount(0);
   // 때가 지났는데 자료가 그대로면 실패로 단정하지 않고 확인되지 않았다고만 한다
   await page.clock.setFixedTime(new Date(Date.parse(`${data.weekStart}T12:00:00+09:00`) + 11 * 86_400_000));
   await page.goto("/");

@@ -9,9 +9,13 @@ export const CARD_FILE = "컵라면먹은날-한끼식판.png";
 export async function cardImage(card: MealCardData): Promise<File> {
   const box = document.createElement("div");
   const root = createRoot(box);
-  flushSync(() => root.render(<MealCard card={card} />));
-  const svg = new XMLSerializer().serializeToString(box.querySelector("svg")!);
-  root.unmount();
+  let svg: string;
+  try {
+    flushSync(() => root.render(<MealCard card={card} />));
+    svg = new XMLSerializer().serializeToString(box.querySelector("svg")!);
+  } finally {
+    root.unmount();
+  }
 
   const image = new Image();
   await new Promise<void>((done, fail) => {

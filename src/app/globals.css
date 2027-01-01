@@ -148,6 +148,27 @@ body {
   }
 }
 
+/* 고르기 기능이 늦게 올 때의 안내(ready-notice.tsx). 움직임이 아니라 나타나는 때만 정하므로 움직임 줄이기에서도 쓴다 */
+.wait-notice {
+  animation: wait-show 1ms 1.5s both !important;
+}
+.wait-slow {
+  max-height: 12rem;
+  overflow: hidden;
+  animation: wait-open 1ms 10s both !important;
+}
+@keyframes wait-show {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes wait-open {
+  from {
+    max-height: 0;
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
