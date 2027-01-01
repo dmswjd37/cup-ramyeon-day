@@ -18,6 +18,9 @@ const sans = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  verification: {
+    google: "SYtYJxp_1x9QuLGwgE44wS2pDqyMLviu8tEz5nFKAKo",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
