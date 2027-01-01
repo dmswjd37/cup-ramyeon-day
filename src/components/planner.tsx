@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayName, eatRamen } from "@/lib/plan/recommend";
-import { MEAL_STYLES, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, mealTotal, pickMeal, planMeals, reroll, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
+import { MEAL_STYLES, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, pickMeal, planMeals, reroll, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
 import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types";
 import { AGE_GROUPS, AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
 import { lowCalorieFinding, sizePairs, type LowCalorieFinding, type SizePair } from "@/lib/plan/discovery";
@@ -10,10 +10,12 @@ import { nutrientStatus } from "@/lib/plan/status";
 import { mealCard } from "@/lib/plan/meal-card";
 import { amountOf, checkedCount, mealItems, shoppingList, type Checked } from "@/lib/plan/shopping";
 import { Cup, Lid, lidColor, lidName } from "./cup-art";
-import { MealChoices, MealTray, NoMeal, slotLabel } from "./meal-builder";
+import { CupBar } from "./cup-bar";
+import { MealChoices, MealSources, MealTray, NoMeal, slotLabel } from "./meal-builder";
 import { MealKit } from "./meal-kit";
-import { CupCompare, CupNote, SizeFinding } from "./discovery";
+import { CupCompare, CupNote, FINDING_ID, FindingTeaser, SizeFinding } from "./discovery";
 import { NutrientChart } from "./nutrient-chart";
+import { useShake } from "./use-shake";
 import { GenRankLink } from "./genrank-link";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { dailyReference } from "@/lib/nutrition/reference";
@@ -93,22 +95,31 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`rounded-xl border-2 px-3.5 py-2 font-bold transition ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_3px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
+      className={`min-h-11 whitespace-nowrap rounded-xl border-2 px-0.5 py-2 text-sm font-bold transition min-[360px]:text-[0.95rem] sm:px-3.5 sm:text-base ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_3px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
     >
       {children}
     </button>
   );
 }
 
-/** 1단계 뚜껑 선반: 큰컵(1개 90g 이상)과 작은컵을 나누고 뚜껑 크기도 다르게 */
+/** 1단계 뚜껑 선반: 큰컵(1개 90g 이상)과 작은컵을 나누고 뚜껑 크기도 다르게. 휴대폰에서는 한 줄에 3~4개씩 촘촘히 놓는다 */
 const CUP_GROUPS = [
-  { size: "큰컵", hint: "1개 90g 이상", lid: 96 },
-  { size: "작은컵", hint: "1개 90g 미만", lid: 64 },
+  { size: "큰컵", hint: "1개 90g 이상" },
+  { size: "작은컵", hint: "1개 90g 미만" },
 ] as const;
 
 /** 컵까지 화면을 옮기는 시간, 컵이 열리고 면이 다 올라갈 때까지(ms) */
 const TO_CUP_MS = 450;
 const OPEN_MS = 1150;
+
+/** 첫 화면 문구의 예시 숫자: 이번 주 데이터의 신라면 큰사발 ÷ 19~29세 여성 나트륨 기준. 데이터에 없으면 null */
+function heroExampleOf(data: AppData) {
+  const id = data.ramen.find((r) => data.products[r]?.name === "신라면 큰사발");
+  const sodiumMg = id ? data.products[id].nutrition?.perPackage?.sodiumMg : null;
+  if (!id || sodiumMg == null) return null;
+  const targetMg = dailyTargets("female", "19-29").sodiumMgMax;
+  return { name: "신라면 큰사발", sodiumMg, targetMg, share: Math.round((sodiumMg / targetMg) * 100), genrank: data.products[id].genrank };
+}
 
 function SetupStep({
   data,
@@ -122,7 +133,6 @@ function SetupStep({
   onRamen,
   arrived,
   onDone,
-  hideBar,
 }: {
   data: AppData;
   pairs: SizePair[];
@@ -137,17 +147,8 @@ function SetupStep({
   arrived: { id: string | null } | null;
   /** 결과 구역으로 내려가기 */
   onDone: () => void;
-  /** 결과 구역이 화면에 보이면 모바일 하단 막대를 숨긴다 */
-  hideBar: boolean;
 }) {
-  // 첫 화면 문구의 예시 숫자: 이번 주 데이터의 신라면 큰사발 ÷ 19~29세 여성 나트륨 기준. 데이터에 없으면 숫자 없는 문구로
-  const heroExample = useMemo(() => {
-    const id = data.ramen.find((r) => data.products[r]?.name === "신라면 큰사발");
-    const sodiumMg = id ? data.products[id].nutrition?.perPackage?.sodiumMg : null;
-    if (!id || sodiumMg == null) return null;
-    const targetMg = dailyTargets("female", "19-29").sodiumMgMax;
-    return { name: "신라면 큰사발", sodiumMg, targetMg, share: Math.round((sodiumMg / targetMg) * 100), genrank: data.products[id].genrank };
-  }, [data]);
+  const heroExample = useMemo(() => heroExampleOf(data), [data]);
   // 컵라면 목록이 나온 GenRank 질문들(답변 많은 순)
   const ramenQuestions = useMemo(() => {
     const n = new Map<string, number>();
@@ -159,6 +160,19 @@ function SetupStep({
   const done = [Boolean(age), Boolean(sex), Boolean(ramen)].filter(Boolean).length;
   const ready = done === 3;
   const pp = ramen?.nutrition?.perPackage;
+
+  // 휴대폰 하단 막대: 고르는 곳이 보이는 동안만 둔다. 큰 컵 아래의 「결과 보기」가 보이면 겹치지 않게 숨긴다
+  const pickRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const [inView, setInView] = useState({ pick: true, done: false });
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) setInView((v) => ({ ...v, [e.target === pickRef.current ? "pick" : "done"]: e.isIntersecting }));
+    });
+    if (pickRef.current) io.observe(pickRef.current);
+    if (doneRef.current) io.observe(doneRef.current);
+    return () => io.disconnect();
+  }, []);
 
   // 결과 보기: 나의 컵이 열리고 면이 올라간 다음 결과로 내려간다. 고른 것을 바꾸기 전까지는 열린 채로 둔다
   const cupRef = useRef<HTMLDivElement>(null);
@@ -186,9 +200,9 @@ function SetupStep({
       return onDone();
     }
     // 휴대폰에서 하단 버튼을 누르면 컵이 화면 밖일 수 있다
-    const inView = cup.top >= 64 && cup.bottom <= window.innerHeight;
-    if (!inView) cupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    const start = inView ? 0 : TO_CUP_MS;
+    const visible = cup.top >= 64 && cup.bottom <= window.innerHeight;
+    if (!visible) cupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const start = visible ? 0 : TO_CUP_MS;
     timers.current = [
       setTimeout(() => setOpening(ramenId), start),
       setTimeout(() => {
@@ -198,52 +212,41 @@ function SetupStep({
     ];
   };
   return (
-    <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8" data-testid="profile-step">
-        <div className="space-y-8 py-4 lg:py-6">
+    <section className="mx-auto grid max-w-7xl gap-6 px-4 py-3 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:py-8" data-testid="profile-step">
+        <div ref={pickRef} className="space-y-4 sm:space-y-8 sm:py-4 lg:py-6">
           <header>
-            <h1 className="text-4xl font-black leading-tight sm:text-5xl">
+            <h1 className="text-[1.75rem] font-black leading-tight min-[360px]:text-[2rem] sm:text-5xl">
               국물까지 마셨는데,
               <br />
-              저녁 먹어도 돼?
+              다음 끼니는 뭐 먹지?
             </h1>
             {heroExample ? (
-              <>
-                <p className="mt-4 max-w-xl text-lg text-ink-soft">
-                  {heroExample.name} 하나면 하루 나트륨의 <strong className="text-ramen-deep">{heroExample.share}%</strong>. 남은{" "}
-                  <strong className="text-ramen-deep">{100 - heroExample.share}%</strong>에 맞는 다음 한 끼를 골라 드려요.
-                </p>
-                <p className="mt-2 text-xs text-ink-soft">
-                  예시: {heroExample.name} 1개 나트륨 {mg(heroExample.sodiumMg)} ÷ 19~29세 여성 하루 기준 {mg(heroExample.targetMg)} · 식약처 영양DB ·{" "}
-                  {heroExample.genrank.map((g) => (
-                    <GenRankLink key={g.slug} href={genrankEntityUrl(g.slug)}>
-                      GenRank {g.name}
-                    </GenRankLink>
-                  ))}{" "}
-                  {data.weekStart} 주
-                </p>
-              </>
+              <p className="mt-1.5 max-w-xl text-base leading-snug text-ink-soft sm:mt-4 sm:text-lg sm:leading-relaxed">
+                {heroExample.name} 하나면 19~29세 여성 하루 나트륨 참고 기준의 <strong className="text-ramen-deep">{heroExample.share}%</strong>예요. 남은 하루 영양을 보고 다음 한 끼를 골라 드려요.
+              </p>
             ) : (
-              <p className="mt-4 max-w-xl text-lg text-ink-soft">먹은 컵라면을 고르면, 남은 하루에 맞는 다음 한 끼를 골라 드려요.</p>
+              <p className="mt-1.5 max-w-xl text-base leading-snug text-ink-soft sm:mt-4 sm:text-lg sm:leading-relaxed">먹은 컵라면을 고르면, 남은 하루 영양을 보고 다음 한 끼를 골라 드려요.</p>
             )}
+            <FindingTeaser pairs={pairs} />
             {arrived && (!arrived.id || arrived.id === ramenId) && (
-              <p id="arrived" role="status" className="mt-5 max-w-xl rounded-2xl bg-ink p-4 font-bold text-surface" data-testid="arrived">
+              <p id="arrived" role="status" className="mt-2 max-w-xl rounded-2xl bg-ink p-3 font-bold text-surface sm:mt-5 sm:p-4" data-testid="arrived">
                 {arrived.id && ramen ? `「${displayName(ramen.name)}」${objectJosa(displayName(ramen.name))} 골라 두었어요. 나이대와 성별을 고르면 결과가 나와요.` : "찾는 컵라면이 지금 목록에 없어요. 아래에서 먹은 컵라면을 골라 주세요."}
               </p>
             )}
-            <SizeFinding data={data} pairs={pairs} low={low} />
-            {data.insight && <AiInsight insight={data.insight} data={data} />}
-            <p className="mt-5 flex items-center gap-3 text-sm font-bold text-ramen-deep" aria-label={`3개 중 ${done}개 골랐어요`}>
+          </header>
+          <div className="relative">
+            {/* 진행 표시: 나이대 제목과 같은 줄 오른쪽 */}
+            <p className="absolute right-0 top-0 flex items-center gap-2 text-sm font-bold text-ramen-deep" aria-label={`3개 중 ${done}개 골랐어요`}>
               <span className="flex gap-1.5" aria-hidden="true">
                 {[0, 1, 2].map((i) => (
-                  <span key={i} className={`h-2.5 w-8 rounded-full ${i < done ? "bg-ramen" : "bg-paper-deep"}`} />
+                  <span key={i} className={`h-2.5 w-6 rounded-full transition-colors duration-300 sm:w-8 ${i < done ? "bg-ramen" : "bg-paper-deep"}`} />
                 ))}
               </span>
               {done}/3
             </p>
-          </header>
           <fieldset>
-            <legend className="mb-2 font-bold">나이대</legend>
-            <div className="flex flex-wrap gap-2">
+            <legend className="mb-1.5 font-bold sm:mb-2">나이대</legend>
+            <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
               {AGE_GROUPS.map((x) => (
                 <Chip key={x} on={age === x} onClick={() => { closeIf(x !== age); onAge(x); }}>
                   {AGE_LABEL[x]}
@@ -251,9 +254,10 @@ function SetupStep({
               ))}
             </div>
           </fieldset>
+          </div>
           <fieldset>
-            <legend className="mb-2 font-bold">영양 기준 성별</legend>
-            <div className="flex flex-wrap gap-2">
+            <legend className="mb-1.5 font-bold sm:mb-2">영양 기준 성별</legend>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {(["female", "male"] as const).map((x) => (
                 <Chip key={x} on={sex === x} onClick={() => { closeIf(x !== sex); onSex(x); }}>
                   {SEX_LABEL[x]}
@@ -262,21 +266,29 @@ function SetupStep({
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-3 flex w-full items-center gap-3 font-bold">
+            <legend className="mb-2 flex w-full items-center gap-3 font-bold">
               오늘 어떤 뚜껑을 열었나요?
               <span className="h-px flex-1 bg-line/40" aria-hidden="true" />
             </legend>
-            <div className="space-y-6" data-testid="ramen-list">
+            {/* 긴 목록에서 먹은 컵 크기로 바로 간다 */}
+            <nav aria-label="컵 크기로 바로 가기" className="mb-2 grid grid-cols-2 gap-2 sm:hidden">
+              {CUP_GROUPS.map((g) => (
+                <a key={g.size} href={`#cup-${g.size}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-paper-deep text-sm font-bold">
+                  {g.size} {data.ramen.filter((id) => data.products[id].cupSize === g.size).length}종 <span aria-hidden="true">↓</span>
+                </a>
+              ))}
+            </nav>
+            <div className="space-y-3 sm:space-y-6" data-testid="ramen-list">
               {CUP_GROUPS.map((g) => {
                 const ids = data.ramen.filter((id) => data.products[id].cupSize === g.size);
                 if (!ids.length) return null;
                 return (
-                  <section key={g.size} aria-labelledby={`cup-${g.size}`} className={`rounded-3xl p-4 ${g.size === "큰컵" ? "bg-[#f6e3c4]" : "bg-paper-deep/60"}`}>
-                    <h2 id={`cup-${g.size}`} className="mb-3 flex items-baseline gap-2">
+                  <section key={g.size} aria-labelledby={`cup-${g.size}`} className={`rounded-3xl p-2.5 sm:p-4 ${g.size === "큰컵" ? "bg-[#f6e3c4]" : "bg-paper-deep/60"}`}>
+                    <h2 id={`cup-${g.size}`} className="mb-2 flex items-baseline gap-2 px-1 sm:mb-3">
                       <span className="text-lg font-black">{g.size}</span>
                       <span className="text-sm text-ink-soft">{g.hint} · {ids.length}종</span>
                     </h2>
-                    <ul className={`grid gap-x-2 gap-y-4 ${g.size === "큰컵" ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" : "grid-cols-3 sm:grid-cols-4 xl:grid-cols-5"}`}>
+                    <ul className={`grid gap-x-1 gap-y-1.5 sm:gap-x-2 sm:gap-y-4 ${g.size === "큰컵" ? "grid-cols-3 xl:grid-cols-4" : "grid-cols-3 min-[360px]:grid-cols-4 xl:grid-cols-5"}`}>
                       {ids.map((id) => {
                         const i = data.ramen.indexOf(id);
                         const p = data.products[id];
@@ -288,14 +300,14 @@ function SetupStep({
                               type="button"
                               aria-pressed={on}
                               onClick={() => { closeIf(id !== ramenId); onRamen(id); }}
-                              className={`group flex w-full flex-col items-center gap-1 rounded-2xl p-1 text-center transition ${on ? "bg-sun-soft ring-4 ring-ramen" : "hover:bg-white/50"}`}
+                              className={`group flex w-full min-w-0 flex-col items-center gap-0.5 rounded-2xl p-1 text-center sm:gap-1 transition ${on ? "bg-sun-soft ring-4 ring-ramen" : "hover:bg-white/50"}`}
                             >
-                              <span className={`flex items-center justify-center transition ${g.size === "큰컵" ? "h-[100px]" : "h-[68px]"} ${on ? "-rotate-12 scale-105" : "group-hover:-rotate-6"}`}>
-                                <Lid color={lidColor(i)} main={n.main} sub={n.sub} size={g.lid} />
+                              <span className={`flex items-center justify-center transition ${g.size === "큰컵" ? "h-[76px] [&>svg]:size-[72px] sm:h-[100px] sm:[&>svg]:size-24" : "h-14 [&>svg]:size-[52px] sm:h-[68px] sm:[&>svg]:size-16"} ${on ? "-rotate-12 scale-105" : "group-hover:-rotate-6"}`}>
+                                <Lid color={lidColor(i)} main={n.main} sub={n.sub} />
                               </span>
-                              <span className={`font-bold leading-tight ${g.size === "큰컵" ? "text-base" : "text-sm"}`}>{displayName(p.name)}</span>
-                              <span className="text-xs text-ink-soft">
-                                {p.nutrition?.packageAmount}g · 나트륨 {mg(p.nutrition?.perPackage?.sodiumMg)}
+                              <span className={`max-w-full font-bold leading-tight [overflow-wrap:anywhere] ${g.size === "큰컵" ? "text-sm sm:text-base" : "text-[0.8rem] sm:text-sm"}`}>{displayName(p.name)}</span>
+                              <span className="text-xs leading-tight text-ink-soft">
+                                <span className="max-sm:block">{p.nutrition?.packageAmount}g<span className="max-sm:hidden"> ·</span></span> <span className="inline-block">나트륨 {mg(p.nutrition?.perPackage?.sodiumMg)}</span>
                               </span>
                             </button>
                           </li>
@@ -306,7 +318,7 @@ function SetupStep({
                 );
               })}
             </div>
-            <p className="mt-2 text-sm text-ink-soft" data-testid="ramen-questions">
+            <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm" data-testid="ramen-questions">
               GenRank {data.weekStart} 주 질문{" "}
               {ramenQuestions.map((s, i) => (
                 <span key={s}>
@@ -320,12 +332,12 @@ function SetupStep({
         </div>
         {/* 오른쪽 컵 영역: 큰 화면에서 스크롤을 따라온다 */}
         <div>
-        <div className="relative flex flex-col justify-center gap-5 overflow-hidden noodle-bg rounded-[2rem] px-6 py-10 sm:px-10 lg:sticky lg:top-24 lg:min-h-[calc(100svh-8rem)] lg:px-12">
+        <div className="relative flex flex-col justify-center gap-3 overflow-hidden noodle-bg rounded-[2rem] px-4 py-6 sm:gap-5 sm:px-10 sm:py-10 lg:sticky lg:top-24 lg:min-h-[calc(100svh-8rem)] lg:px-12">
           <div className={`relative text-center transition-opacity duration-300 ${opening ? "opacity-0" : ""}`}>
             <p className="text-sm font-bold text-ramen-deep">나만의 컵라면 패키지</p>
             <p className="text-2xl font-black text-ramen-deep">{ready ? "나의 컵이 완성됐어요" : "나의 컵을 완성해요"}</p>
           </div>
-          <div ref={cupRef} className="relative mx-auto w-full max-w-sm" data-testid="my-cup" data-opening={opening}>
+          <div ref={cupRef} className="relative mx-auto w-full max-w-64 sm:max-w-sm" data-testid="my-cup" data-opening={opening}>
           <Cup
             className="w-full"
             opening={opening}
@@ -351,6 +363,7 @@ function SetupStep({
           {ramen && <CupNote cup={ramen} pairs={pairs} low={low} />}
           </div>
           <button
+            ref={doneRef}
             type="button"
             disabled={!ready}
             onClick={showResult}
@@ -362,22 +375,13 @@ function SetupStep({
           {!ready && <p className="relative text-center text-sm text-[#3d2410]">나이대, 성별, 컵라면을 골라 주세요.</p>}
         </div>
         </div>
-      {/* 모바일: 화면 아래에 붙는 진행 막대 + 버튼(결과 구역이 보이면 숨김) */}
-      {!hideBar && (
-      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t-2 border-ramen-deep/20 bg-paper/95 px-4 py-3 backdrop-blur lg:hidden">
-        <p className="min-w-0 flex-1 truncate text-sm">
-          {ramen ? <strong>{displayName(ramen.name)}</strong> : <span className="text-ink-soft">{3 - done}개 더 골라 주세요</span>}
-        </p>
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={showResult}
-          className="shrink-0 rounded-xl bg-ramen px-4 py-3 font-black text-on-ramen disabled:bg-[#e9c79a] disabled:text-[#5c3b1e]"
-          data-testid="profile-done-mobile"
-        >
-          결과 보기 ↓
-        </button>
-      </div>
+      {inView.pick && !inView.done && (
+        <CupBar
+          age={age && AGE_LABEL[age]}
+          sex={sex && SEX_LABEL[sex]}
+          cup={ramen && { name: displayName(ramen.name), color: lidColor(ramenIndex) }}
+          onDone={showResult}
+        />
       )}
     </section>
   );
@@ -431,11 +435,11 @@ function StepTitle({ children, focusKey }: { children: React.ReactNode; focusKey
 /** AI 답변을 읽고 센 것. 질문이 다음 끼니를 묻지 않았으므로 접어 둔 참고로만 보여 준다 */
 function AiInsight({ insight, data }: { insight: NonNullable<AppData["insight"]>; data: AppData }) {
   return (
-    <details className="mt-3 max-w-xl text-sm" data-testid="ai-insight">
+    <details className="rounded-2xl border-2 border-line/30 px-4 py-1 text-sm" data-testid="ai-insight">
       <summary className="cursor-pointer font-bold">
         라면을 추천한 AI 답 {insight.answers}개 중 다음 끼니까지 말한 답은 {insight.nextMealAnswers}개
       </summary>
-      <div className="mt-2 space-y-2">
+      <div className="space-y-2 pb-3">
         <p>
           아래 질문에 대한 AI 답변을 모두 읽고, 라면을 먹은 뒤 다음 끼니에 무엇을 먹을지 말한 답을 셌어요. 국물을 남기거나 달걀을 곁들이라는 말은 세지 않았어요. 질문이 다음 끼니를 묻지 않았기 때문에, AI가 몰라서 말하지 않았다는 뜻은 아니에요.
         </p>
@@ -449,6 +453,33 @@ function AiInsight({ insight, data }: { insight: NonNullable<AppData["insight"]>
         <p>출처: GenRank.com, {data.weekStart} 주 측정</p>
       </div>
     </details>
+  );
+}
+
+/** 두 데이터를 이어 찾은 사실과 첫 화면 숫자의 근거. 첫 화면의 한 줄(FindingTeaser)이 여기로 잇는다 */
+function Findings({ data, pairs, low }: { data: AppData; pairs: SizePair[]; low: LowCalorieFinding | null }) {
+  const example = useMemo(() => heroExampleOf(data), [data]);
+  return (
+    <section id={FINDING_ID} tabIndex={-1} aria-labelledby="finding-title" className="mx-auto max-w-7xl space-y-4 px-4 pb-8 outline-none sm:px-6 lg:px-10" data-testid="findings">
+      <h2 id="finding-title" className="text-2xl font-black">AI 추천과 영양값을 이어 보니</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+        <SizeFinding data={data} pairs={pairs} low={low} />
+        <div className="space-y-4">
+          {data.insight && <AiInsight insight={data.insight} data={data} />}
+          {example && (
+            <p className="text-sm text-ink-soft" data-testid="hero-basis">
+              첫 화면의 {example.share}%: {example.name} 1개 나트륨 {mg(example.sodiumMg)} ÷ 19~29세 여성 하루 기준 {mg(example.targetMg)} · 식약처 영양DB ·{" "}
+              {example.genrank.map((g) => (
+                <GenRankLink key={g.slug} href={genrankEntityUrl(g.slug)}>
+                  GenRank {g.name}
+                </GenRankLink>
+              ))}{" "}
+              {data.weekStart} 주
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -516,18 +547,19 @@ export function Planner({ data }: { data: AppData }) {
   useEffect(() => {
     const read = () => {
       const from = cupFromHash(data, window.location.hash);
-      if (!from) return;
+      if (!from) return false;
       window.history.replaceState(window.history.state, "", window.location.pathname);
       setArrived(from);
       // 이미 고른 컵이면 지금 식단과 장보기 목록을 그대로 둔다
-      if (!from.id || from.id === ramenId) return;
+      if (!from.id || from.id === ramenId) return true;
       setRamenId(from.id);
       setPicks({});
       setRecent([]);
+      return true;
     };
     // 첫 화면에서 소식의 컵을 누르면 펼친 소식 아래에 안내가 나오므로 그 자리로 옮긴다
     const again = () => {
-      read();
+      if (!read()) return; // 「발견 보기」 같은 다른 이동은 그대로 둔다
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("arrived")?.scrollIntoView({ block: "center" })));
     };
     const frame = requestAnimationFrame(read);
@@ -602,18 +634,25 @@ export function Planner({ data }: { data: AppData }) {
     document.getElementById(`meal-style-${s}`)?.focus();
   };
 
-  // 결과 구역이 화면에 들어오면 모바일 하단 막대를 숨긴다
-  const resultRef = useRef<HTMLElement>(null);
   const mealAreaRef = useRef<HTMLDivElement>(null);
-  const [resultInView, setResultInView] = useState(false);
-  useEffect(() => {
-    const el = resultRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setResultInView(e.isIntersecting), { threshold: 0.05 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const onReroll = options && plan && meal && reroll(options, plan, meal) ? rerollMeal : null;
+  // 장보기 목록을 체크하는 중: 들고 다니다 흔들려 메뉴가 바뀌지 않게 멈춘다
+  const shakePaused = shopping !== null && checkedCount(shopping, checked) > 0;
+  const shake = useShake(mealAreaRef, shakePaused ? null : onReroll, Boolean(meal));
 
+  /** 방식을 누른 뒤: 식판이 화면 밖이면 보일 만큼만 내린다. 누른 버튼이 화면 위로 사라지지 않는 데까지만 움직인다 */
+  const revealTray = () =>
+    requestAnimationFrame(() => {
+      const area = mealAreaRef.current;
+      const tray = area?.querySelector("[data-tray]")?.getBoundingClientRect();
+      const choices = area?.previousElementSibling?.getBoundingClientRect();
+      if (!tray || !choices || window.matchMedia("(min-width: 1024px)").matches) return;
+      const by = Math.min(tray.bottom + 16 - window.innerHeight, choices.top - 72);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (by > 0) window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+    });
+
+  const growing = age === "12-14" || age === "15-18";
   const missing = [!age && "나이대", !sex && "성별", !ramen && "컵라면"].filter(Boolean) as string[];
 
   const status = result && targets && result.ramen.nutrition?.perPackage ? nutrientStatus(result.ramen.nutrition.perPackage, targets) : null;
@@ -622,11 +661,9 @@ export function Planner({ data }: { data: AppData }) {
     const ref = targets.sodiumMgMax;
     const eatenPct = Math.round((result.eaten.sodiumMg / ref) * 100);
     const over = result.eaten.sodiumMg - ref;
-    const mealNa = meal ? mealTotal(meal).sodiumMg : 0;
-    const mealPct = Math.round((mealNa / ref) * 100);
     summary = (
       <>
-        <p className="text-lg" data-testid="eaten-summary">
+        <p className="sm:text-lg" data-testid="eaten-summary">
           {displayName(result.ramen.name)}{withJosa(displayName(result.ramen.name))} 하루 열량은{" "}
           <strong>{pct(status?.limits.find((l) => l.key === "energyKcal")?.used)}</strong>, 나트륨은 <strong>{eatenPct}%</strong>({mg(result.eaten.sodiumMg)} / {mg(ref)})를 먹었어요.
           {over > 0 && <strong> 나트륨은 참고 기준보다 {mg(over)} 많아요.</strong>}
@@ -638,18 +675,6 @@ export function Planner({ data }: { data: AppData }) {
             <> 단백질은 하루 권장량 이상이에요.</>
           ) : null}
         </p>
-        <p className="text-sm font-bold">나트륨</p>
-        <div className="h-6 w-full overflow-hidden rounded-full border-2 border-ink bg-surface" role="img" aria-label={`나트륨: 라면 ${eatenPct}%, ${meal ? `고른 한 끼 ${mealPct}%, ` : ""}하루 참고 기준 ${nf.format(ref)}mg 대비`}>
-          <div className="flex h-full">
-            <div className="h-full bg-ramen" style={{ width: `${Math.min(100, eatenPct)}%` }} />
-            <div className="h-full bg-sun" style={{ width: `${Math.max(0, Math.min(100 - eatenPct, mealPct))}%` }} />
-          </div>
-        </div>
-        <p className="flex flex-wrap gap-4 text-sm">
-          <span><span className="mr-1 inline-block h-3 w-3 rounded-sm bg-ramen align-middle" />먹은 라면</span>
-          {meal && <span><span className="mr-1 inline-block h-3 w-3 rounded-sm bg-sun align-middle" />고른 한 끼</span>}
-        </p>
-        <RamenSources p={result.ramen} data={data} />
       </>
     );
   }
@@ -678,12 +703,11 @@ export function Planner({ data }: { data: AppData }) {
         }}
         arrived={arrived}
         onDone={() => setOpened((n) => n + 1)}
-        hideBar={resultInView}
       />
-      <section ref={resultRef} className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 sm:py-14 lg:px-10" aria-label="남은 하루 결과" data-testid="result">
+      <section className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-14 lg:px-10" aria-label="남은 하루 결과" data-testid="result">
         <hr className="border-t-2 border-dashed border-ramen-deep/25" />
-        <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,15rem)_1fr]">
-          <div className="noodle-bg rounded-3xl p-3">
+        <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,15rem)_1fr] sm:gap-6">
+          <div className="noodle-bg rounded-3xl p-2 sm:row-span-2 sm:p-3">
             <Cup
               className="w-full"
               title={ramen ? lidName(displayName(ramen.name)).main : "오늘의 컵"}
@@ -694,10 +718,10 @@ export function Planner({ data }: { data: AppData }) {
               lid={null}
               soup={result && targets ? result.eaten.sodiumMg / targets.sodiumMgMax : null}
             />
-            <p className="text-center text-sm font-bold text-[#3d2410]">{result ? "국물 높이 = 하루 나트륨 참고 기준 중 먹은 양" : "다 고르면 국물이 차올라요"}</p>
+            <p className="text-center text-xs font-bold leading-snug text-[#3d2410] sm:text-sm">{result ? "국물 높이 = 하루 나트륨 참고 기준 중 먹은 양" : "다 고르면 국물이 차올라요"}</p>
           </div>
-          <div className="space-y-3">
-            <p className="text-ink-soft">
+          <div className="space-y-1 sm:space-y-3 sm:self-end">
+            <p className="text-sm text-ink-soft sm:text-base">
               {ramen ? displayName(ramen.name) : "컵라면 선택 전"} · {age && sex ? `${AGE_LABEL[age]} ${SEX_LABEL[sex]} 기준` : "나이대·성별 선택 전"}
             </p>
             <StepTitle focusKey={String(opened)}>
@@ -707,82 +731,93 @@ export function Planner({ data }: { data: AppData }) {
                 <>{status?.headline}</>
               )}
             </StepTitle>
+          </div>
+          <div className="col-span-2 sm:col-span-1 sm:col-start-2 sm:self-start">
             {summary ?? (
-              <p className="text-lg text-ink-soft" data-testid="result-guide">
+              <p className="text-ink-soft sm:text-lg" data-testid="result-guide">
                 위에서 <strong className="text-ink">{missing.join(", ")}</strong>{objectJosa(missing[missing.length - 1] ?? "")} 고르면 남은 양과 추천이 채워져요.
               </p>
             )}
           </div>
         </div>
 
-        <MealChoices style={style} onStyle={changeStyle} />
-        {/* 고르기 바로 아래에 차트. 넓은 화면은 차트와 한 끼를 나란히 */}
-        <div ref={mealAreaRef} className="grid items-start gap-6 lg:grid-cols-2">
-          <div className="min-w-0">
-            <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
-            {result && (age === "12-14" || age === "15-18") && (
-              <p className="mt-3 rounded-2xl bg-surface p-4 text-sm" data-testid="teen-note">
-                성장기에는 키, 활동량, 자라는 속도에 따라 필요한 양이 많이 달라요. 이 숫자는 {AGE_LABEL[age]} {sex && SEX_LABEL[sex]} 집단의 참고값과 견준 것이에요. <strong>먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요.</strong>
-              </p>
-            )}
-          </div>
-          <div className="min-w-0">
-            {meal && fit && options && plan && state && state !== "no-data" && result && targets ? (
+        <MealChoices
+          style={style}
+          onStyle={(s) => {
+            changeStyle(s);
+            revealTray();
+          }}
+        />
+        {/* 휴대폰: 식판 → 차트 → 표 → 챙기기 → 출처 차례로. 넓은 화면: 왼쪽 차트·표, 오른쪽 식판·챙기기·출처 */}
+        <div ref={mealAreaRef} className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr]" data-testid={meal && fit && state !== "no-data" ? "meal-tray" : undefined}>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+            {meal && fit && state && state !== "no-data" && result && targets ? (
               <MealTray
-                data={data}
                 ramen={result.ramen}
                 targets={targets}
                 meal={meal}
                 fit={fit}
                 state={state}
-                growing={age === "12-14" || age === "15-18"}
+                growing={growing}
                 mainCount={withinStyles.find((s) => s.key === style)?.count ?? 0}
                 within={withinStyles}
                 onStyle={changeStyleFromNotice}
                 onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
-                onReroll={reroll(options, plan, meal) && rerollMeal}
-                shakeArea={mealAreaRef}
-                shakePaused={shopping !== null && checkedCount(shopping, checked) > 0}
-                kit={(shakeOn) =>
-                  shopping && (
-                    <MealKit
-                      data={data}
-                      items={mealItems(meal)}
-                      list={shopping}
-                      card={mealCard({ ramen: result.ramen, meal, fit, weekStart: data.weekStart, label: (slot) => slotLabel(slot, meal[slot]!) })}
-                      shakeOn={shakeOn}
-                      checked={checked}
-                      onCheck={(l) =>
-                        setChecked((c) => {
-                          const next = { ...c };
-                          if (l.key in next) delete next[l.key];
-                          else next[l.key] = amountOf(l);
-                          return next;
-                        })
-                      }
-                    />
-                  )
-                }
+                onReroll={onReroll}
+                shake={shake}
+                shakePaused={shakePaused}
               />
             ) : style && result ? (
-              <NoMeal
-                others={styleCounts(Infinity)}
-                onStyle={changeStyleFromNotice}
-              />
+              <NoMeal others={styleCounts(Infinity)} onStyle={changeStyleFromNotice} />
             ) : (
-              <div className="rounded-3xl border-2 border-dashed border-line/40 p-6 text-center text-ink-soft" data-testid="rec-placeholder">
-                {result ? "먹는 방식을 고르면 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 맞춘 한 끼가 여기에 나와요."}
+              <div className="rounded-3xl border-2 border-dashed border-line/40 p-4 text-center text-ink-soft sm:p-6" data-testid="rec-placeholder">
+                {result ? "먹는 방식을 고르면 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요."}
               </div>
             )}
           </div>
+          <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+            <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
+            {result && growing && age && (
+              <p className="rounded-2xl bg-surface p-4 text-sm" data-testid="teen-note">
+                성장기에는 키, 활동량, 자라는 속도에 따라 필요한 양이 많이 달라요. 이 숫자는 {AGE_LABEL[age]} {sex && SEX_LABEL[sex]} 집단의 참고값과 견준 것이에요. <strong>먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요.</strong>
+              </p>
+            )}
+            <details className="rounded-2xl border-2 border-line/30 px-4 py-1">
+              <summary className="cursor-pointer font-bold">표로 자세히 보기 (하루 기준에서 라면을 뺀 양)</summary>
+              <div className="pb-3">
+                <RemainingTable p={ramen} t={targets} fiberAiG={sex && age ? (dailyReference(sex, age).fiberG?.value ?? null) : null} />
+              </div>
+            </details>
+          </div>
+          {meal && fit && shopping && state !== "no-data" && result && (
+            <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+              <MealKit
+                data={data}
+                items={mealItems(meal)}
+                list={shopping}
+                card={mealCard({ ramen: result.ramen, meal, fit, weekStart: data.weekStart, label: (slot) => slotLabel(slot, meal[slot]!) })}
+                shakeOn={shake.available && shake.on && Boolean(onReroll)}
+                checked={checked}
+                onCheck={(l) =>
+                  setChecked((c) => {
+                    const next = { ...c };
+                    if (l.key in next) delete next[l.key];
+                    else next[l.key] = amountOf(l);
+                    return next;
+                  })
+                }
+              />
+            </div>
+          )}
+          {result && (
+            <div className="min-w-0 lg:col-start-2 lg:row-start-3">
+              <MealSources data={data} meal={state !== "no-data" ? meal : null} state={state}>
+                <RamenSources p={result.ramen} data={data} />
+              </MealSources>
+            </div>
+          )}
         </div>
         {ramen && ctx && <CupCompare key={ramen.id} data={data} cup={ramen} pairs={pairs} low={low} reference={ctx.reference} meal={meal} />}
-        <details className="rounded-2xl border-2 border-line/30 p-4">
-          <summary className="cursor-pointer font-bold">표로 자세히 보기 (하루 기준에서 라면을 뺀 양)</summary>
-          <div className="mt-3">
-            <RemainingTable p={ramen} t={targets} fiberAiG={sex && age ? (dailyReference(sex, age).fiberG?.value ?? null) : null} />
-          </div>
-        </details>
 
         {result && ramenId && ramen && (
           <TryAnother
@@ -802,6 +837,7 @@ export function Planner({ data }: { data: AppData }) {
           />
         )}
       </section>
+      <Findings data={data} pairs={pairs} low={low} />
     </>
   );
 }

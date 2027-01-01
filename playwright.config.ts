@@ -15,9 +15,9 @@ export default defineConfig({
   use: { locale: "ko-KR" },
   projects: [
     { name: "desktop-chromium", testMatch: ["flow.spec.ts", "kit.spec.ts"], use: { ...desktop, baseURL: FIXTURE } },
-    { name: "mobile-chromium", testMatch: ["flow.spec.ts", "kit.spec.ts"], use: { ...mobile, baseURL: FIXTURE } },
+    { name: "mobile-chromium", testMatch: ["flow.spec.ts", "kit.spec.ts", "mobile.spec.ts"], use: { ...mobile, baseURL: FIXTURE } },
     { name: "live-desktop", testMatch: "pages.spec.ts", use: { ...desktop, baseURL: LIVE } },
-    { name: "live-mobile", testMatch: "pages.spec.ts", use: { ...mobile, baseURL: LIVE } },
+    { name: "live-mobile", testMatch: ["pages.spec.ts", "mobile.spec.ts"], use: { ...mobile, baseURL: LIVE } },
   ],
   webServer: [
     { command: "npm run start -- -p 3218", url: FIXTURE, env: { APP_FIXTURE: "1" }, reuseExistingServer: false, timeout: 120_000 },

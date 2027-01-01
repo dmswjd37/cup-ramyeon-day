@@ -42,6 +42,33 @@ export function Lid({ color, main, sub, size = 92 }: { color: string; main: stri
   );
 }
 
+/** 하단 막대의 작은 컵: 고른 나이대·성별 스티커와 뚜껑만 크게 그린다 */
+export function MiniCup({ age, sex, lid, className }: { age: string | null; sex: string | null; lid: string | null; className?: string }) {
+  const sticker = (x: number, w: number, label: string | null) => (
+    <g>
+      <rect x={x} y="52" width={w} height="24" rx="5" fill={label ? "#ffb300" : "#fff8e6"} stroke="#8c1d17" strokeWidth="1.5" strokeDasharray={label ? undefined : "4 3"} />
+      <text x={x + w / 2} y="69" textAnchor="middle" fontSize="15" fontWeight="800" fill="#3d2410">
+        {label ?? "?"}
+      </text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 130 112" className={className} aria-hidden="true">
+      <path d="M12 26 H118 L106 102 Q65 110 24 102 Z" fill="#c2321f" />
+      <path d="M22 90 q8 -7 16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="#f5d27a" strokeWidth="3" />
+      {sticker(20, 50, age)}
+      {sticker(73, 38, sex)}
+      <ellipse cx="65" cy="26" rx="56" ry="13" fill="#e9dcc2" stroke="#8c1d17" strokeWidth="3" />
+      {lid && (
+        <g>
+          <ellipse cx="65" cy="20" rx="55" ry="12" fill={lid} stroke="#fff8e6" strokeWidth="2" />
+          <path d="M112 18 l13 -5 a4 4 0 0 1 2 7 l-13 5 z" fill="#f5e6c8" stroke="#00000033" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 const STRANDS = Array.from({ length: 13 }, (_, i) => 90 + i * 10);
 /** 위에서 아래로 구불구불 이어지는 면 한 가닥 */
 const strand = (x: number, i: number) => `M${x} 0 ${Array.from({ length: 16 }, (_, n) => `q${(n + i) % 2 ? 7 : -7} 20 0 40`).join(" ")}`;

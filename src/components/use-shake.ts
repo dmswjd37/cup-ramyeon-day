@@ -18,8 +18,8 @@ export interface Shake {
   toggle: () => void;
 }
 
-/** 휴대폰을 흔들면 onShake. area가 화면에 보일 때만 반응한다. 센서 값은 이 자리에서만 쓰고 저장하거나 보내지 않는다 */
-export function useShake(area: RefObject<HTMLElement | null>, onShake: (() => void) | null): Shake {
+/** 휴대폰을 흔들면 onShake. area가 화면에 보일 때만 반응하고, enabled가 false면 센서를 읽지 않는다. 센서 값은 이 자리에서만 쓰고 저장하거나 보내지 않는다 */
+export function useShake(area: RefObject<HTMLElement | null>, onShake: (() => void) | null, enabled: boolean): Shake {
   const touch = useSyncExternalStore(never, readTouch, () => false);
   const [choice, setChoice] = useState<boolean | null>(null);
   const [denied, setDenied] = useState(false);
@@ -33,7 +33,7 @@ export function useShake(area: RefObject<HTMLElement | null>, onShake: (() => vo
   });
 
   useEffect(() => {
-    if (!touch || choice === false) return;
+    if (!enabled || !touch || choice === false) return;
     const isShake = createShakeDetector();
     const withoutGravity = createGravityFilter();
     const onMotion = (e: DeviceMotionEvent) => {
@@ -49,7 +49,7 @@ export function useShake(area: RefObject<HTMLElement | null>, onShake: (() => vo
     };
     window.addEventListener("devicemotion", onMotion);
     return () => window.removeEventListener("devicemotion", onMotion);
-  }, [touch, choice, area]);
+  }, [enabled, touch, choice, area]);
 
   const toggle = async () => {
     if (on) return setChoice(false);

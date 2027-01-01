@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /** 누른 버튼의 색이 바뀌는 중에 대비를 재지 않도록, 전환이 끝난 뒤 검사한다 */
@@ -26,6 +26,17 @@ async function setup(page: Page) {
   // 컵이 열리는 장면이 끝나면 결과 제목으로 내려간다
   await expect(resultTitle(page)).toBeFocused();
 }
+
+/** 식판 칸의 위치. 화면이 부드럽게 움직이는 중에도 어긋나지 않게 한 번에 잰다 */
+const slotBoxes = (tray: Locator, slots: string[]) =>
+  tray.evaluate(
+    (el, slots) =>
+      slots.map((s) => {
+        const { x, y, width, height } = el.querySelector(`[data-testid="slot-${s}"]`)!.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    slots,
+  );
 
 test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고르면 채워진다", async ({
   page,
@@ -284,9 +295,7 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   await expect(tray.getByTestId("info-main")).toContainText("식약처 레시피");
   await expect(tray.getByTestId("slot-side")).toBeVisible();
   // 식판: 메인이 위, 밥은 아래 왼쪽, 국은 아래 오른쪽
-  const [main, base, side] = await Promise.all(
-    ["main", "base", "side"].map(async (s) => (await tray.getByTestId(`slot-${s}`).boundingBox())!),
-  );
+  const [main, base, side] = await slotBoxes(tray, ["main", "base", "side"]);
   expect(base.y).toBeGreaterThanOrEqual(main.y + main.height);
   expect(Math.abs(base.y - side.y)).toBeLessThan(2);
   expect(side.x).toBeGreaterThanOrEqual(base.x + base.width);
@@ -324,9 +333,7 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   await expect(tray.getByTestId("slot-main")).toContainText("밥 + 메인");
   await expect(tray.getByTestId("slot-base")).toHaveCount(0);
   // 밥이 든 메인이면 2칸 식판: 왼쪽 메인, 오른쪽 곁들임
-  const [bowl, extra] = await Promise.all(
-    ["main", "side"].map(async (s) => (await tray.getByTestId(`slot-${s}`).boundingBox())!),
-  );
+  const [bowl, extra] = await slotBoxes(tray, ["main", "side"]);
   expect(Math.abs(bowl.y - extra.y)).toBeLessThan(2);
   expect(extra.x).toBeGreaterThanOrEqual(bowl.x + bowl.width);
   await expect(tray.getByTestId("info-main")).toContainText("AI 답변");
@@ -337,8 +344,9 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   ).toBe(true);
 });
 
-test("한 끼를 고르면 바로 아래 차트에 더해지고, 고르기와 차트가 한 화면에 보인다", async ({
+test("한 끼를 고르면 차트에 더해지고, 고르기와 차트(휴대폰은 식판)가 한 화면에 보인다", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/");
   await setup(page);
@@ -362,6 +370,11 @@ test("한 끼를 고르면 바로 아래 차트에 더해지고, 고르기와 �
     .getByTestId("meal-choices")
     .evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
   await expect(simple).toBeInViewport({ ratio: 1 });
+  if (isMobile) {
+    // 휴대폰: 고르기 바로 아래가 식판이고, 차트는 식판 다음이다
+    await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.8 });
+    await row("나트륨").scrollIntoViewIfNeeded();
+  }
   await expect(row("나트륨")).toBeInViewport({ ratio: 1 });
   await expect(row("열량")).toBeInViewport({ ratio: 1 });
   // 다시 뽑으면 차트의 음식 이름도 바뀐다
@@ -375,13 +388,13 @@ test("한 끼를 고르면 바로 아래 차트에 더해지고, 고르기와 �
   expect(await violations(page)).toEqual([]);
 });
 
-test("스크롤하거나 다시 뽑아도 차트는 제자리에 있다", async ({ page }) => {
+test("스크롤하거나 다시 뽑아도 차트는 제자리에 있다(휴대폰은 식판이 제자리)", async ({ page, isMobile }) => {
   await page.goto("/");
   await setup(page);
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
   const top = () =>
     page
-      .getByTestId("nutrient-chart")
+      .getByTestId(isMobile ? "tray" : "nutrient-chart")
       .evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
   const before = await top();
   await page.getByTestId("meal-total").scrollIntoViewIfNeeded();
@@ -573,6 +586,15 @@ test("식이섬유: DB에 값이 있는 컵라면은 차트에 나오고, 한 �
 test("첫 화면의 발견: 같은 추천 이름의 큰컵·작은컵과 근거 링크", async ({ page }) => {
   await page.goto("/");
   const box = page.getByTestId("size-finding");
+  // 예시 숫자에는 누구의 기준인지 함께 적는다
+  await expect(page.getByTestId("profile-step")).toContainText("신라면 큰사발 하나면 19~29세 여성 하루 나트륨 참고 기준의 67%예요");
+  // 첫 화면에는 한 줄로 나오고, 누르면 근거로 간다
+  const teaser = page.getByTestId("finding-teaser");
+  await expect(teaser).toContainText("작은컵은 무게 57%, 나트륨은 83%");
+  await expect(teaser).toBeInViewport({ ratio: 1 });
+  await teaser.click();
+  await expect(box).toBeInViewport();
+  await expect(page.getByTestId("hero-basis")).toContainText("1,550mg ÷ 19~29세 여성 하루 기준 2,300mg");
   await expect(box).toContainText("「농심 신라면」 하나");
   await expect(box).toContainText("무게가 큰컵의 57%인데 나트륨은 83%");
   await expect(box).toContainText("큰컵 뒤 5개, 작은컵 뒤 29개");

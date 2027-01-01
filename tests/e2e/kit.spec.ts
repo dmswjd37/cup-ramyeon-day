@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import jsQR from "jsqr";
+import { HOME_URL } from "@/lib/plan/meal-card";
 
 type Shared = { files: { name: string; type: string; size: number }[]; keys: string[] };
 declare global {
@@ -156,13 +158,24 @@ test("식판 이미지 저장: 지금 식판으로 PNG를 내려받고, 메뉴�
   expect(file.suggestedFilename()).toBe("컵라면먹은날-한끼식판.png");
   const png = readFileSync(await file.path());
   expect(png.subarray(1, 4).toString()).toBe("PNG");
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1400]);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1560]);
   expect(png.length).toBeGreaterThan(50_000);
   expect(sent).toEqual([]);
   await expect(page.getByTestId("card-message")).toContainText("내려받기를 시작했어요");
   const preview = page.getByTestId("card-preview");
   await expect(preview).toHaveAttribute("alt", new RegExp((await nameOf(page, "main")).replace(/[()&!+]/g, ".")));
   await expect(preview).not.toHaveAttribute("alt", /여성|19~29/);
+
+  // 그림 속 QR 코드를 실제로 읽으면 공개 첫 화면 주소만 나온다
+  const size = 260;
+  const pixels = await preview.evaluate(async (img: HTMLImageElement, size) => {
+    await img.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
+    const paint = canvas.getContext("2d")!;
+    paint.drawImage(img, 1080 - size, 1560 - size, size, size, 0, 0, size, size);
+    return [...paint.getImageData(0, 0, size, size).data];
+  }, size);
+  expect(jsQR(new Uint8ClampedArray(pixels), size, size)?.data).toBe(HOME_URL);
 
   await page.getByTestId("slot-main").getByRole("button", { name: /다른 것/ }).click();
   await expect(preview).toHaveCount(0);

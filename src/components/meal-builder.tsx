@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode } from "react";
 import { MEAL_STYLES, SLOT_LABEL, mealTotal, type Meal, type MealFit, type MealState } from "@/lib/plan/meal";
 import { NUTRIENT_LABEL } from "@/lib/nutrition/types";
 import type { DailyTargets } from "@/lib/plan/kdri";
@@ -9,7 +9,7 @@ import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { foodLook } from "@/lib/plan/food-look";
 import { FoodArt } from "./food-art";
 import { GenRankLink } from "./genrank-link";
-import { useShake } from "./use-shake";
+import type { Shake } from "./use-shake";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 
@@ -22,10 +22,10 @@ export function MealChoices({
   onStyle: (s: MealStyle) => void;
 }) {
   return (
-    <div className="space-y-6 rounded-3xl bg-paper-deep/60 p-5 sm:p-7" data-testid="meal-choices">
+    <div className="rounded-3xl bg-paper-deep/60 p-3 sm:p-7" data-testid="meal-choices">
       <fieldset>
-        <legend className="text-2xl font-black">다음 끼니, 어떻게 먹을래요?</legend>
-        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <legend className="text-xl font-black sm:text-2xl">다음 끼니, 어떻게 먹을래요?</legend>
+        <div className="mt-2 grid gap-2 sm:mt-4 sm:grid-cols-3 sm:gap-3">
           {MEAL_STYLES.map((s) => {
             const on = style === s.key;
             return (
@@ -35,10 +35,10 @@ export function MealChoices({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onStyle(s.key)}
-                className={`rounded-2xl border-2 px-2 py-3 text-center transition max-[359px]:px-1 max-[359px]:text-sm sm:px-5 sm:py-4 sm:text-left ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
+                className={`rounded-2xl border-2 px-3.5 py-2 text-left leading-snug transition sm:px-5 sm:py-4 sm:leading-normal ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
               >
                 <span className="block font-black [word-break:keep-all] sm:text-lg">{s.label}</span>
-                <span className={`hidden text-sm sm:block ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
+                <span className={`block text-sm ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
               </button>
             );
           })}
@@ -77,17 +77,17 @@ function TrayWell({ slot, item, onSwap, labelAbove = false, className = "" }: { 
   const label = slotLabel(slot, item);
   const wide = slot === "main";
   return (
-    <li className={`${WELL} flex min-w-0 flex-col items-center gap-2 rounded-2xl p-3 text-center sm:p-4 ${className}`} data-testid={`slot-${slot}`}>
+    <li className={`${WELL} flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 text-center max-[359px]:px-1.5 sm:p-4 ${className}`} data-testid={`slot-${slot}`}>
       <p className={`text-sm font-bold text-ramen-deep ${labelAbove ? "" : "self-start"}`}>{label}</p>
       <div key={item.id} className={`food-in ${labelAbove ? "" : "-mt-5"}`}>
         <FoodArt look={foodLook(item)} className={wide ? "h-24 sm:h-28" : "h-16 sm:h-20"} />
       </div>
-      <p className={`font-black leading-snug ${wide ? "text-xl" : ""}`}>{name}</p>
+      <p className={`max-w-full font-black leading-snug [overflow-wrap:anywhere] max-sm:min-h-[2lh] ${wide ? "text-lg max-[359px]:text-base sm:text-xl" : "text-[0.95rem] sm:text-base"} ${labelAbove && !wide ? "max-sm:min-h-[3lh]" : ""}`}>{name}</p>
       <p className="flex flex-wrap justify-center gap-x-2.5 text-sm text-ink-soft">
         <span>{nf.format(item.values.energyKcal!)}kcal</span> <span>단백질 {nf.format(item.values.proteinG!)}g</span> <span>나트륨 {nf.format(item.values.sodiumMg!)}mg</span>
       </p>
       {onSwap && (
-        <button type="button" onClick={onSwap} className="mt-auto rounded-full border-2 border-ink bg-surface px-3 py-1 text-sm font-bold hover:bg-paper-deep">
+        <button type="button" onClick={onSwap} className="mt-auto min-h-11 whitespace-nowrap rounded-full border-2 border-ink bg-surface px-4 text-sm font-bold hover:bg-paper-deep max-[359px]:px-2.5">
           <span className="sr-only">{label} </span>
           다른 것
           <span className="sr-only">, 지금 {name}</span>
@@ -143,9 +143,8 @@ function StyleButtons({ styles, onStyle }: { styles: StyleCount[]; onStyle: (s: 
   );
 }
 
-/** 고른 한 끼: 자리별 음식 + 라면과 합친 양 */
+/** 고른 한 끼: 자리별 음식 + 라면과 합친 양. 식판이 먼저 나오고 안내는 그 아래라, 안내 길이가 바뀌어도 식판 자리가 그대로다 */
 export function MealTray({
-  data,
   ramen,
   targets,
   meal,
@@ -157,11 +156,9 @@ export function MealTray({
   onStyle,
   onSwap,
   onReroll,
-  shakeArea,
+  shake,
   shakePaused,
-  kit,
 }: {
-  data: AppData;
   ramen: AppProduct;
   targets: DailyTargets;
   meal: Meal;
@@ -177,14 +174,10 @@ export function MealTray({
   onStyle: (s: MealStyle) => void;
   onSwap: Record<MealSlot, (() => void) | null>;
   onReroll: (() => void) | null;
-  /** 이 구역이 화면에 보일 때만 흔들기에 반응한다 */
-  shakeArea: RefObject<HTMLElement | null>;
-  /** 장보기 목록을 체크하는 중: 들고 다니다 흔들려 메뉴가 바뀌지 않게 멈춘다 */
+  shake: Shake;
+  /** 장보기 목록을 체크해 둬서 흔들기를 멈춘 상태 */
   shakePaused: boolean;
-  /** 식판과 합계 바로 아래: 오늘의 한 끼 챙기기 */
-  kit: (shakeOn: boolean) => ReactNode;
 }) {
-  const shake = useShake(shakeArea, shakePaused ? null : onReroll);
   const total = mealTotal(meal);
   const eaten = ramen.nutrition!.perPackage!;
   const over = fit.sodiumExcessMg;
@@ -195,34 +188,26 @@ export function MealTray({
     { label: "나트륨", unit: "mg", before: eaten.sodiumMg, add: total.sodiumMg, target: targets.sodiumMgMax },
   ];
   return (
-    <section className="space-y-5 rounded-3xl border-2 border-ink bg-sun-soft p-5 sm:p-7" aria-labelledby="meal-title" data-testid="meal-tray">
+    <section className="space-y-3 rounded-3xl border-2 border-ink bg-sun-soft p-3 sm:space-y-5 sm:p-7" aria-labelledby="meal-title">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="meal-title" className="text-xl font-black sm:text-2xl">
+        <h3 id="meal-title" className="text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
           {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
         </h3>
-        {onReroll && <button type="button" onClick={onReroll} className="shrink-0 rounded-xl bg-ramen px-3.5 py-2 sm:px-5 sm:py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
+        {onReroll && <button type="button" onClick={onReroll} className="min-h-11 shrink-0 rounded-xl bg-ramen px-3.5 py-2 sm:px-5 sm:py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
           다시 뽑기
         </button>}
       </div>
-      {onReroll && shake.available && (
-        <div>
-          <button type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
-            <span>
-              <span className="block font-bold">휴대폰 흔들어서 다시 뽑기</span>
-              <span className="block text-sm text-ink-soft">{shake.on && shakePaused ? "장보기 목록을 체크해 둬서 흔들어도 바뀌지 않아요" : shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
-            </span>
-            <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition ${shake.on ? "justify-end bg-ramen" : "justify-start bg-line"}`}>
-              <span className="h-5 w-5 rounded-full bg-surface" />
-            </span>
-          </button>
-          {shake.denied && (
-            <p role="status" className="mt-2 text-sm">
-              움직임 센서가 허용되지 않아 켤 수 없어요. 「다시 뽑기」 버튼은 그대로 쓸 수 있어요.
-            </p>
-          )}
-        </div>
-      )}
-      <div role="status" className={`space-y-3 rounded-2xl bg-surface p-4 ${fit.ok ? "" : "border-2 border-ink"}`} data-testid="meal-state" data-state={state} data-fit={fit.ok ? "ok" : "compare"}>
+      {/* 밥이 따로면 3칸(위 메인, 아래 밥·국), 밥이 든 메인이면 2칸(왼쪽 메인, 오른쪽 곁들임) */}
+      <div data-tray className={`relative border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-2 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
+        {/* 안내는 식판 아래에 있으므로, 비교용이면 식판에도 바로 붙인다(자리를 차지하지 않는다) */}
+        {!fit.ok && <span aria-hidden="true" className="absolute -top-2.5 left-6 z-[1] rounded-full bg-ink px-3 text-sm font-bold text-surface">비교용 한 끼</span>}
+        <ul className={`grid gap-2.5 sm:gap-3 ${meal.base ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`} aria-label="고른 한 끼 식판">
+          {meal.main && <TrayWell slot="main" item={meal.main} onSwap={onSwap.main} labelAbove={!meal.base} className={meal.base ? "col-span-2" : "rounded-l-[2rem]"} />}
+          {meal.base && <TrayWell slot="base" item={meal.base} onSwap={onSwap.base} />}
+          {meal.side && <TrayWell slot="side" item={meal.side} onSwap={onSwap.side} labelAbove={!meal.base} className={meal.base ? "" : "rounded-r-[2rem]"} />}
+        </ul>
+      </div>
+      <div role="status" className={`space-y-2 rounded-2xl bg-surface p-3 max-sm:text-[0.95rem] max-sm:leading-relaxed sm:space-y-3 sm:p-4 ${fit.ok ? "" : "border-2 border-ink"}`} data-testid="meal-state" data-state={state} data-fit={fit.ok ? "ok" : "compare"}>
         {!fit.ok && <p className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm font-bold text-surface">비교용 한 끼</p>}
         {over <= 0 ? (
           <p>기록된 컵라면과 이 한 끼를 합한 나트륨이 하루 참고 기준 이내예요.</p>
@@ -264,35 +249,22 @@ export function MealTray({
           </p>
         )}
       </div>
-      {/* 밥이 따로면 3칸(위 메인, 아래 밥·국), 밥이 든 메인이면 2칸(왼쪽 메인, 오른쪽 곁들임) */}
-      <div className={`border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-3 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
-        <ul className={`grid gap-2.5 sm:gap-3 ${meal.base ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`} aria-label="고른 한 끼 식판">
-          {meal.main && <TrayWell slot="main" item={meal.main} onSwap={onSwap.main} labelAbove={!meal.base} className={meal.base ? "col-span-2" : "rounded-l-[2rem]"} />}
-          {meal.base && <TrayWell slot="base" item={meal.base} onSwap={onSwap.base} />}
-          {meal.side && <TrayWell slot="side" item={meal.side} onSwap={onSwap.side} labelAbove={!meal.base} className={meal.base ? "" : "rounded-r-[2rem]"} />}
-        </ul>
-      </div>
       <div aria-live="polite" data-testid="meal-total">
-        <p className="font-bold">컵라면과 이 한 끼를 합치면</p>
-        <dl className="mt-2 grid gap-3 sm:grid-cols-3">
+        <p className="text-sm font-bold sm:text-base">컵라면과 이 한 끼를 합치면</p>
+        <dl className="mt-1 grid grid-cols-3 gap-2 sm:mt-2 sm:gap-3">
           {rows.map((r) => (
-            <div key={r.label}>
+            <div key={r.label} className="min-w-0">
               <dt className="text-sm text-ink-soft">{r.label}</dt>
               <dd>
                 {r.before === null ? (
                   "정보 없음"
                 ) : (
                   <>
-                    <strong className="text-xl">
+                    <strong className="block text-lg leading-tight sm:text-xl">
                       {nf.format(r.before + r.add)}
                       {r.unit}
                     </strong>{" "}
-                    <span className="text-sm">
-                      하루 기준의 {Math.round(((r.before + r.add) / r.target) * 100)}% (라면만 {Math.round((r.before / r.target) * 100)}%)
-                    </span>
-                    <span className="block text-sm text-ink-soft">
-                      라면 {nf.format(r.before)} + 한 끼 {nf.format(r.add)}
-                    </span>
+                    <span className="block text-sm leading-snug">하루 기준의 {Math.round(((r.before + r.add) / r.target) * 100)}%</span>
                   </>
                 )}
               </dd>
@@ -300,22 +272,50 @@ export function MealTray({
           ))}
         </dl>
       </div>
-      {kit(shake.available && shake.on && Boolean(onReroll))}
-      <div className="rounded-2xl bg-surface px-4 py-3">
-        <p className="font-bold">이 메뉴는 어디서 왔나요?</p>
-        <ul className="divide-y divide-line/25">
-          {SLOTS.map((slot) => {
-            const item = meal[slot];
-            return item && <SlotInfo key={slot} slot={slot} item={item} data={data} />;
-          })}
-        </ul>
-      </div>
-      <p className="text-xs text-ink-soft">
-        {state === "within"
-          ? "나트륨이 기준 이내인 조합 중에서, 열량·포화지방·당류처럼 값을 아는 다른 항목도 하루 기준을 넘지 않고 탄수화물·단백질·지방 비율이 고른 쪽을 먼저 골라 랜덤으로 뽑아요."
-          : "이 방식 조합을 열량이 적은 절반과 많은 절반으로 나눠 각각 나트륨이 적은 쪽 10%에서, 다른 영양 항목과 탄수화물·단백질·지방 비율도 함께 보고 랜덤으로 뽑아요. 10%는 랜덤으로 뽑을 후보를 추리는 범위로, 건강 기준이 아니에요."}{" "}
-        다른 끼니는 계산에 들어 있지 않아요. 「다른 것」은 그 칸만 바꾸고 식판 전체를 다시 계산해요. 그림은 메뉴 이름을 보고 그린 것으로, 실제 모습과 달라요.
-      </p>
+      {onReroll && shake.available && (
+        <div>
+          <button type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
+            <span>
+              <span className="block font-bold">휴대폰 흔들어서 다시 뽑기</span>
+              <span className="block text-sm text-ink-soft">{shake.on && shakePaused ? "장보기 목록을 체크해 둬서 흔들어도 바뀌지 않아요" : shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
+            </span>
+            <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition ${shake.on ? "justify-end bg-ramen" : "justify-start bg-line"}`}>
+              <span className="h-5 w-5 rounded-full bg-surface" />
+            </span>
+          </button>
+          {shake.denied && (
+            <p role="status" className="mt-2 text-sm">
+              움직임 센서가 허용되지 않아 켤 수 없어요. 「다시 뽑기」 버튼은 그대로 쓸 수 있어요.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** 결과의 출처: 컵라면(children)과 메뉴가 어디서 왔는지, 어떻게 골랐는지 */
+export function MealSources({ data, meal, state, children }: { data: AppData; meal: Meal | null; state: MealState | null; children: ReactNode }) {
+  return (
+    <section className="space-y-2 rounded-2xl bg-surface px-4 py-3" aria-labelledby="sources-title" data-testid="sources">
+      <h3 id="sources-title" className="font-bold">{meal ? "이 컵라면과 메뉴는 어디서 왔나요?" : "이 컵라면은 어디서 왔나요?"}</h3>
+      {children}
+      {meal && (
+        <>
+          <ul className="divide-y divide-line/25 border-t border-line/25">
+            {SLOTS.map((slot) => {
+              const item = meal[slot];
+              return item && <SlotInfo key={slot} slot={slot} item={item} data={data} />;
+            })}
+          </ul>
+          <p className="text-xs text-ink-soft">
+            {state === "within"
+              ? "나트륨이 기준 이내인 조합 중에서, 열량·포화지방·당류처럼 값을 아는 다른 항목도 하루 기준을 넘지 않고 탄수화물·단백질·지방 비율이 고른 쪽을 먼저 골라 랜덤으로 뽑아요."
+              : "이 방식 조합을 열량이 적은 절반과 많은 절반으로 나눠 각각 나트륨이 적은 쪽 10%에서, 다른 영양 항목과 탄수화물·단백질·지방 비율도 함께 보고 랜덤으로 뽑아요. 10%는 랜덤으로 뽑을 후보를 추리는 범위로, 건강 기준이 아니에요."}{" "}
+            다른 끼니는 계산에 들어 있지 않아요. 합계는 소수점까지 더한 뒤 반올림해서, 화면의 숫자를 더한 값과 1 정도 다를 수 있어요. 「다른 것」은 그 칸만 바꾸고 식판 전체를 다시 계산해요. 그림은 메뉴 이름을 보고 그린 것으로, 실제 모습과 달라요.
+          </p>
+        </>
+      )}
     </section>
   );
 }

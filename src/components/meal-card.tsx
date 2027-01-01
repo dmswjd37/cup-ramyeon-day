@@ -1,9 +1,9 @@
 /** 저장·공유하는 식판 그림(SVG). 화면의 식판·음식 그림을 그대로 쓴다. 그림 파일 안에서는 CSS가 없으므로 색을 직접 적는다 */
-import { amountText, plus, textWidth, wrap, type MealCardData } from "@/lib/plan/meal-card";
+import { HOME_QR, HOME_URL, amountText, plus, textWidth, wrap, type MealCardData } from "@/lib/plan/meal-card";
 import { Lid, lidName } from "./cup-art";
 import { FoodArt } from "./food-art";
 
-export const CARD = { width: 1080, height: 1400 };
+export const CARD = { width: 1080, height: 1560 };
 const INK = "#1a1410";
 const SOFT = "#4a3f36";
 const DEEP = "#8c1d17";
@@ -17,6 +17,18 @@ function Lines({ lines, x, y, size, color = INK, weight = 800, anchor = "middle"
         </tspan>
       ))}
     </text>
+  );
+}
+
+/** 서비스 첫 화면 주소의 QR 코드. 읽히도록 둘레에 흰 여백 4칸을 둔다 */
+function HomeQr({ x, y, size }: { x: number; y: number; size: number }) {
+  const n = HOME_QR.length + 8;
+  const cells = HOME_QR.flatMap((row, r) => [...row].map((c, i) => (c === "1" ? `M${i + 4} ${r + 4}h1v1h-1z` : ""))).join("");
+  return (
+    <svg x={x} y={y} width={size} height={size} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges">
+      <rect width={n} height={n} fill="#ffffff" />
+      <path d={cells} fill="#000000" />
+    </svg>
   );
 }
 
@@ -106,7 +118,12 @@ export function MealCard({ card }: { card: MealCardData }) {
           <Lines lines={wrap(`비교용이에요. ${card.compare}`, 940 / 28, 2)} x={540} y={textWidth(`비교용이에요. ${card.compare}`) * 28 > 940 ? 1225 : 1244} size={28} />
         </g>
       )}
-      <Lines lines={card.sources} x={540} y={1326} size={24} color={SOFT} weight={600} />
+      {/* 서비스 주소와 출처 */}
+      <path d="M40 1312 H1040" stroke={DEEP} strokeOpacity="0.35" strokeWidth="3" strokeDasharray="12 10" />
+      <Lines lines={["나도 해 보기"]} x={56} y={1376} size={28} color={DEEP} anchor="start" />
+      <Lines lines={[HOME_URL.replace(/^https:\/\/|\/$/g, "")]} x={56} y={1426} size={42} weight={900} anchor="start" />
+      <Lines lines={card.rounding ? [...card.sources, card.rounding] : card.sources} x={56} y={1478} size={22} color={SOFT} weight={600} anchor="start" />
+      <HomeQr x={839} y={1338} size={185} />
     </svg>
   );
 }

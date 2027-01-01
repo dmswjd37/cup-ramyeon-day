@@ -79,8 +79,8 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
   const added = ready && meal ? [meal.base, meal.main, meal.side].flatMap((i) => (i ? [displayName(i.name)] : [])) : null;
 
   return (
-    <section className="rounded-3xl border border-line/25 bg-surface p-5 sm:p-7" aria-labelledby="chart-title" data-testid="nutrient-chart">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+    <section className="rounded-3xl border border-line/25 bg-surface p-4 sm:p-7" aria-labelledby="chart-title" data-testid="nutrient-chart">
+      <div className="mb-3 flex sm:mb-5 flex-wrap items-baseline justify-between gap-2">
         <h3 id="chart-title" className="text-xl font-black">
           {added ? "컵라면에 이 한 끼를 더하면" : "컵라면 먹은 뒤 하루 영양"}
         </h3>
@@ -94,7 +94,7 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
         )}
         {added && <p className="w-full font-bold" data-testid="chart-meal">{added.join(" + ")}</p>}
       </div>
-      <ul className="space-y-4">
+      <ul className="space-y-3 sm:space-y-4">
         {CHART_KEYS.map((key) => {
           const r = rows.find((x) => x.key === key)!;
           // 한 끼에 값이 없는 항목은 라면만 그리고, 모른다고 적는다
@@ -138,7 +138,7 @@ export function NutrientChart({ ramen, sex, age, meal }: { ramen: AppProduct | n
                   <span className="text-lg font-black tabular-nums">{!ready || shown === null ? "—" : valueText(shown)}</span>
                 </p>
               </div>
-              <p className="mb-1.5 text-sm text-ink-soft">
+              <p className="mb-1 text-sm leading-snug text-ink-soft sm:mb-1.5">
                 {detail}
                 {ready && r.recorded !== null && r.reference && !range && <span className="text-xs"> ({TYPE_LABEL[r.reference.type]})</span>}
                 {excess > 0 && <strong className="text-ramen-deep"> · {num(excess, key)} 더 많음</strong>}

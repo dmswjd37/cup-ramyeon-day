@@ -27,12 +27,14 @@
   --color-on-ramen: var(--on-ramen);
   --color-sun: var(--sun);
   --color-sun-soft: var(--sun-soft);
-  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-sans: var(--font-cup), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
 }
 
 html {
   /* 고정 머리글(높이 4rem)에 제목이 가리지 않게 */
   scroll-padding-top: 5rem;
+  /* 휴대폰 하단 막대에 가리지 않게 */
+  scroll-padding-bottom: 6rem;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -42,6 +44,13 @@ body {
   font-size: 1.0625rem;
   line-height: 1.7;
   word-break: keep-all;
+}
+
+/* 펼치기 줄: 손가락으로 누르기 쉬운 높이(44px 이상) */
+@layer base {
+  summary {
+    padding-block: 0.75rem;
+  }
 }
 
 :focus-visible {
@@ -56,6 +65,16 @@ body {
 @keyframes food-in {
   from {
     transform: translateY(-10px) scale(0.9);
+  }
+}
+
+/* 하나 고를 때마다 하단 막대의 작은 컵이 통 튄다 */
+.cup-pop {
+  animation: cup-pop 380ms ease-out;
+}
+@keyframes cup-pop {
+  40% {
+    transform: translateY(-6px) rotate(-4deg) scale(1.1);
   }
 }
 

@@ -12,11 +12,11 @@ import { CATEGORY_LABEL, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/ge
 
 export const metadata = {
   ...pageMeta({
-    title: `${SITE_NAME}: 국물까지 마셨는데, 저녁 먹어도 돼?`,
-    description: "국물까지 마셨는데, 저녁 먹어도 돼? 먹은 컵라면과 나이대·성별로 남은 하루 영양을 계산하고 AI가 추천한 먹을거리를 골라 드려요.",
+    title: `${SITE_NAME}: 국물까지 마셨는데, 다음 끼니는 뭐 먹지?`,
+    description: "국물까지 마셨는데, 다음 끼니는 뭐 먹지? 먹은 컵라면과 나이대·성별로 남은 하루 영양을 계산하고 AI가 추천한 먹을거리를 골라 드려요.",
     path: "/",
   }),
-  title: { absolute: `${SITE_NAME}: 국물까지 마셨는데, 저녁 먹어도 돼?` },
+  title: { absolute: `${SITE_NAME}: 국물까지 마셨는데, 다음 끼니는 뭐 먹지?` },
 };
 
 const pages = [

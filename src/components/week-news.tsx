@@ -151,14 +151,18 @@ export function WeekNews({ data }: { data: AppData }) {
     <aside className={SHELF} aria-label="컵라면 소식" data-testid="week-news">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {news && hasNews(news) ? (
-          <details>
-            <summary className="cursor-pointer py-3">
-              <strong className="text-ramen-deep">이번 주 컵라면 소식</strong> {newsHeadline(news)}
+          <details className="group">
+            <summary className="cursor-pointer max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-2 max-sm:py-1.5 max-sm:text-sm max-sm:leading-snug">
+              {/* 소식이 길어도 휴대폰에서는 두 줄까지만. 펼치면 모두 나온다 */}
+              <span className="max-sm:line-clamp-2 max-sm:group-open:line-clamp-none">
+                <strong className="text-ramen-deep">이번 주 컵라면 소식</strong> {newsHeadline(news)}
+              </span>
+              <span aria-hidden="true" className="ml-auto shrink-0 font-bold transition group-open:rotate-180 sm:hidden">▾</span>
             </summary>
             <Details data={data} news={news} />
           </details>
         ) : (
-          <p className="py-3 text-sm">
+          <p className="py-2 text-xs sm:py-3 sm:text-sm">
             {news ? (
               <>{news.weekStart} 주 추천을 확인했어요. {news.previousWeek} 주와 달라진 컵라면과 메뉴가 없어요.</>
             ) : (

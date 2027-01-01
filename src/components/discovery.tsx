@@ -47,7 +47,22 @@ const Limits = () => (
   </p>
 );
 
-/** 첫 화면: 같은 추천 이름인데 컵 크기에 따라 다음 끼니가 달라진다. 이번 주 추천이 가장 많은 짝을 보여 준다 */
+export const FINDING_ID = "finding";
+
+/** 첫 화면의 한 줄: 대표 발견. 누르면 계산 방법과 근거로 간다 */
+export function FindingTeaser({ pairs }: { pairs: SizePair[] }) {
+  const pair = pairs[0];
+  if (!pair) return null;
+  return (
+    <a href={`#${FINDING_ID}`} className="mt-1 flex min-h-11 max-w-xl items-center gap-2 text-sm leading-snug sm:mt-3 sm:text-base" data-testid="finding-teaser">
+      <span>
+        같은 「{nameOf(pair)}」도 작은컵은 무게 {pct(pair.weight)}, 나트륨은 <strong className="text-ramen-deep">{pct(pair.sodium)}</strong>. <span className="whitespace-nowrap font-bold underline underline-offset-2">근거 보기 ↓</span>
+      </span>
+    </a>
+  );
+}
+
+/** 대표 발견: 같은 추천 이름인데 컵 크기에 따라 다음 끼니가 달라진다. 이번 주 추천이 가장 많은 짝을 보여 준다 */
 export function SizeFinding({ data, pairs, low }: { data: AppData; pairs: SizePair[]; low: LowCalorieFinding | null }) {
   const rows = useMemo(() => {
     const reference = dailyReference("female", "19-29");
@@ -58,7 +73,7 @@ export function SizeFinding({ data, pairs, low }: { data: AppData; pairs: SizePa
   const { gap } = rows[0];
   const paired = new Set(pairs.flatMap((p) => [p.large.id, p.small.id])).size;
   return (
-    <div className="mt-5 max-w-xl rounded-2xl border-2 border-ink bg-sun-soft p-4" data-testid="size-finding">
+    <div className="rounded-2xl border-2 border-ink bg-sun-soft p-4" data-testid="size-finding">
       <p className="text-lg">
         AI가 추천한 이름은 「{nameOf(pair)}」 하나. 그런데 작은컵은 무게가 큰컵의 {pct(pair.weight)}인데 나트륨은{" "}
         <strong className="text-2xl font-black text-ramen-deep">{pct(pair.sodium)}</strong>예요.

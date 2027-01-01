@@ -222,7 +222,7 @@ export function MealKit({ data, items, list, card, checked, onCheck, shakeOn }: 
   const count = linesOf(list).length;
   const ready = checkedCount(list, checked);
   return (
-    <section className="space-y-4 rounded-2xl border-2 border-dashed border-ramen-deep/50 p-4" aria-labelledby={`${panel}-title`} data-testid="meal-kit">
+    <section className="space-y-4 rounded-3xl border-2 border-dashed border-ramen-deep/50 bg-sun-soft p-4 sm:p-5" aria-labelledby={`${panel}-title`} data-testid="meal-kit">
       <h4 id={`${panel}-title`} className="text-lg font-black">
         오늘의 한 끼 챙기기
       </h4>

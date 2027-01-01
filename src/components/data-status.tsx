@@ -13,7 +13,7 @@ interface Props {
 export function DataFailure({ data, status }: Props) {
   if (!status.failure) return null;
   return (
-    <p className="border-b-2 border-ink bg-sun-soft px-4 py-3 text-center" data-testid="data-failure">
+    <p className="border-b-2 border-ink bg-sun-soft px-4 py-2 text-center text-sm leading-snug sm:py-3 sm:text-base sm:leading-normal" data-testid="data-failure">
       <strong>새로운 자료를 가져오지 못해 마지막으로 확인된 데이터를 표시하고 있어요.</strong>{" "}
       <span className="inline-block">마지막 성공: {kst(data.collectedAt)}</span>
     </p>
