@@ -23,7 +23,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6 lg:px-10">
         {/* 같은 주소(/)에서도 고르기 화면부터 다시 시작하도록 새로 불러온다. next/link는 같은 주소면 화면 상태를 유지한다 */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="flex items-center gap-2 rounded-xl px-1 py-1" aria-label="컵라면 먹은 날 첫 화면">
+        <a href="/" data-reload className="flex items-center gap-2 rounded-xl px-1 py-1" aria-label="컵라면 먹은 날 첫 화면">
           <CupLogo />
           <span className="text-xl font-black tracking-tight text-ramen-deep">컵라면 먹은 날</span>
         </a>

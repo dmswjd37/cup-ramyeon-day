@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayName, eatRamen } from "@/lib/plan/recommend";
 import { MEAL_STYLES, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, pickMeal, planMeals, reroll, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
@@ -20,7 +21,9 @@ import type { Drawn } from "./tray-draw";
 import { GenRankLink } from "./genrank-link";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { dailyReference } from "@/lib/nutrition/reference";
-import { cupFromHash } from "@/lib/pages/catalog";
+import { cupFromHash, pagePath } from "@/lib/pages/catalog";
+import { ReadyNotice } from "./ready-notice";
+import { SafeArea } from "./safe-area";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const mg = (v: number | null | undefined) => (v === null || v === undefined ? "정보 없음" : `${nf.format(v)}mg`);
@@ -267,19 +270,28 @@ function SetupStep({
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-2 flex w-full items-center gap-3 font-bold">
+            <legend id="cup-list" tabIndex={-1} className="mb-2 flex w-full items-center gap-3 font-bold outline-none">
               오늘 어떤 뚜껑을 열었나요?
               <span className="h-px flex-1 bg-line/40" aria-hidden="true" />
             </legend>
             {/* 긴 목록에서 먹은 컵 크기로 바로 간다 */}
             <nav aria-label="컵 크기로 바로 가기" className="mb-2 grid grid-cols-2 gap-2 sm:hidden">
-              {CUP_GROUPS.map((g) => (
+              {CUP_GROUPS.filter((g) => data.ramen.some((id) => data.products[id].cupSize === g.size)).map((g) => (
                 <a key={g.size} href={`#cup-${g.size}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-paper-deep text-sm font-bold">
                   {g.size} {data.ramen.filter((id) => data.products[id].cupSize === g.size).length}종 <span aria-hidden="true">↓</span>
                 </a>
               ))}
             </nav>
             <div className="space-y-3 sm:space-y-6" data-testid="ramen-list">
+              {data.ramen.length === 0 && (
+                <div role="status" className="space-y-2 rounded-3xl border-2 border-ink bg-sun-soft p-4" data-testid="no-cups">
+                  <p className="font-black">이번 주에는 고를 수 있는 컵라면이 없어요.</p>
+                  <p>{data.weekStart} 주 추천에서 영양값까지 확인된 컵 제품이 없었어요. 오류가 아니라 자료가 없는 거예요.</p>
+                  <p>
+                    <Link href={pagePath.cups()} className="font-bold underline underline-offset-2">컵라면 영양정보 보기</Link>
+                  </p>
+                </div>
+              )}
               {CUP_GROUPS.map((g) => {
                 const ids = data.ramen.filter((id) => data.products[id].cupSize === g.size);
                 if (!ids.length) return null;
@@ -308,7 +320,7 @@ function SetupStep({
                               </span>
                               <span className={`max-w-full font-bold leading-tight [overflow-wrap:anywhere] ${g.size === "큰컵" ? "text-sm sm:text-base" : "text-[0.8rem] sm:text-sm"}`}>{displayName(p.name)}</span>
                               <span className="text-xs leading-tight text-ink-soft">
-                                <span className="max-sm:block">{p.nutrition?.packageAmount}g<span className="max-sm:hidden"> ·</span></span> <span className="inline-block">나트륨 {mg(p.nutrition?.perPackage?.sodiumMg)}</span>
+                                <span className="max-sm:block">{p.nutrition?.packageAmount ? `${p.nutrition.packageAmount}g` : "무게 정보 없음"}<span className="max-sm:hidden"> ·</span></span> <span className="inline-block">나트륨 {mg(p.nutrition?.perPackage?.sodiumMg)}</span>
                               </span>
                             </button>
                           </li>
@@ -319,6 +331,7 @@ function SetupStep({
                 );
               })}
             </div>
+            {data.ramen.length > 0 && (
             <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm" data-testid="ramen-questions">
               GenRank {data.weekStart} 주 질문{" "}
               {ramenQuestions.map((s, i) => (
@@ -329,6 +342,25 @@ function SetupStep({
               ))}
               에서 AI가 추천한 라면의 컵 제품 {data.ramen.length}개예요. 영양 정보는 식약처 DB의 컵 제품 값이에요.
             </p>
+            )}
+            <details className="text-sm" data-testid="not-listed">
+              <summary className="cursor-pointer font-bold">먹은 컵라면이 여기에 없나요?</summary>
+              <div className="space-y-2 pb-2">
+                <p>이번 주 AI 추천에 나오고 식약처 영양값까지 확인된 컵라면만 고를 수 있어요. 다른 제품의 값으로 대신 계산하지 않아요.</p>
+                {data.resting.length > 0 && (
+                  <p>
+                    이번 주 추천에는 없지만 영양값을 볼 수 있는 컵라면:{" "}
+                    {data.resting.map((id, i) => (
+                      <span key={id}>
+                        {i > 0 && ", "}
+                        <Link href={pagePath.cup(data.products[id])} className="font-bold underline underline-offset-2">{displayName(data.products[id].name)}</Link>
+                      </span>
+                    ))}
+                  </p>
+                )}
+                <p>목록에 없는 컵라면은 포장에 적힌 나트륨과 열량을 확인해 주세요. 목록은 새 측정 주가 나오면 바뀌어요.</p>
+              </div>
+            </details>
           </fieldset>
         </div>
         {/* 오른쪽 컵 영역: 큰 화면에서 스크롤을 따라온다 */}
@@ -528,7 +560,27 @@ const objectJosa = (word: string) => {
   return c >= 0 && c <= 11171 && c % 28 !== 0 ? "을" : "를";
 };
 
+/** 고르기부터 결과까지. 그리다 오류가 나도 소식, 영양정보 링크, 출처는 그대로 남는다 */
 export function Planner({ data }: { data: AppData }) {
+  return (
+    <SafeArea
+      heading="h1"
+      className="mx-auto max-w-3xl px-4 py-8 sm:px-6"
+      title="고르기 화면을 보여 드리지 못했어요"
+      note={
+        <>
+          <p>화면을 그리다 문제가 생겼어요. 컵라면과 영양 자료는 그대로 있고, 아래의 영양정보 페이지도 볼 수 있어요.</p>
+          <p>다시 시도하면 나이대, 성별, 컵라면을 처음부터 골라 주세요.</p>
+        </>
+      }
+      actions={<Link href={pagePath.cups()} className="inline-flex min-h-11 items-center font-bold underline underline-offset-2">컵라면 영양정보 보기</Link>}
+    >
+      <PlannerScreen data={data} />
+    </SafeArea>
+  );
+}
+
+function PlannerScreen({ data }: { data: AppData }) {
   const pairs = useMemo(() => sizePairs(data), [data]);
   const low = useMemo(() => lowCalorieFinding(data), [data]);
   // 나이대·성별은 어디에도 저장하지 않는다. 새로고침하면 처음부터 고른다
@@ -583,12 +635,14 @@ export function Planner({ data }: { data: AppData }) {
     setRecent([]);
     setDrawn(null);
   };
-  const result = useMemo(() => (ramenId && targets ? eatRamen(data, ramenId, targets.sodiumMgMax) : null), [data, ramenId, targets]);
   const ramen = ramenId ? data.products[ramenId] : null;
+  // 나트륨 값이 없는 컵은 0으로 치지 않고 계산하지 않는다
+  const noValues = ramen !== null && ramen.nutrition?.perPackage?.sodiumMg == null;
+  const result = useMemo(() => (ramenId && targets && !noValues ? eatRamen(data, ramenId, targets.sodiumMgMax) : null), [data, ramenId, targets, noValues]);
   const options = useMemo(() => (style ? mealOptions(data, style, seed) : null), [data, style, seed]);
   const ctx = useMemo<MealContext | null>(
-    () => (ramen?.nutrition?.perPackage && sex && age ? { eaten: ramen.nutrition.perPackage, reference: dailyReference(sex, age) } : null),
-    [ramen, sex, age],
+    () => (ramen?.nutrition?.perPackage && !noValues && sex && age ? { eaten: ramen.nutrition.perPackage, reference: dailyReference(sex, age) } : null),
+    [ramen, noValues, sex, age],
   );
   // 추천 후보는 조건(라면·나이대·성별·방식)으로만 정해진다. 다시 뽑아도 다시 계산하지 않는다
   const plan = useMemo(() => (style && ctx ? planMeals(mealOptions(data, style, 0), ctx) : null), [data, style, ctx]);
@@ -596,6 +650,7 @@ export function Planner({ data }: { data: AppData }) {
     if (!options || !plan) return null;
     return (picks.main ? chooseMeal(options, picks, Infinity) : null) ?? pickMeal(options, plan);
   }, [options, picks, plan]);
+  const mealKey = [style, meal?.main?.id, meal?.base?.id, meal?.side?.id].join("/");
   /** 방식별 메인 수: 기준 이내로 맞출 수 있는 것(left) 또는 조합을 만들 수 있는 것(Infinity) */
   const styleCounts = (leftMg: number) =>
     MEAL_STYLES.map((s) => ({ key: s.key, count: countWithin(mealOptions(data, s.key, 0), leftMg) })).filter((s) => s.count > 0);
@@ -693,6 +748,7 @@ export function Planner({ data }: { data: AppData }) {
 
   return (
     <>
+      <ReadyNotice />
       <SetupStep
         data={data}
         pairs={pairs}
@@ -730,14 +786,16 @@ export function Planner({ data }: { data: AppData }) {
               lid={null}
               soup={result && targets ? result.eaten.sodiumMg / targets.sodiumMgMax : null}
             />
-            <p className="text-center text-xs font-bold leading-snug text-[#3d2410] sm:text-sm">{result ? "국물 높이 = 하루 나트륨 참고 기준 중 먹은 양" : "다 고르면 국물이 차올라요"}</p>
+            <p className="text-center text-xs font-bold leading-snug text-[#3d2410] sm:text-sm">{result ? "국물 높이 = 하루 나트륨 참고 기준 중 먹은 양" : noValues ? "나트륨 정보 없음" : "다 고르면 국물이 차올라요"}</p>
           </div>
           <div className="space-y-1 sm:space-y-3 sm:self-end">
             <p className="text-sm text-ink-soft sm:text-base">
               {ramen ? displayName(ramen.name) : "컵라면 선택 전"} · {age && sex ? `${AGE_LABEL[age]} ${SEX_LABEL[sex]} 기준` : "나이대·성별 선택 전"}
             </p>
             <StepTitle focusKey={String(opened)}>
-              {!result ? (
+              {noValues ? (
+                <>이 컵라면은 계산할 수 없어요</>
+              ) : !result ? (
                 <>남은 하루, 여기에 채워져요</>
               ) : (
                 <>{status?.headline}</>
@@ -745,7 +803,24 @@ export function Planner({ data }: { data: AppData }) {
             </StepTitle>
           </div>
           <div className="col-span-2 sm:col-span-1 sm:col-start-2 sm:self-start">
-            {summary ?? (
+            {noValues && ramen ? (
+              <div role="status" className="space-y-3 rounded-2xl border-2 border-ink bg-sun-soft p-4" data-testid="no-values">
+                <p>
+                  식약처 DB에 「{displayName(ramen.name)}」의 나트륨 값이 없어요. 없는 값을 0으로 치면 남은 하루가 틀리게 나와서 계산과 추천을 하지 않았어요.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRamenId(null);
+                    clearMeal();
+                    document.getElementById("cup-list")?.focus();
+                  }}
+                  className="min-h-11 rounded-xl bg-ramen px-5 py-2.5 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]"
+                >
+                  다른 컵라면 고르기 ↑
+                </button>
+              </div>
+            ) : summary ?? (
               <p className="text-ink-soft sm:text-lg" data-testid="result-guide">
                 위에서 <strong className="text-ink">{missing.join(", ")}</strong>{objectJosa(missing[missing.length - 1] ?? "")} 고르면 남은 양과 추천이 채워져요.
               </p>
@@ -764,6 +839,7 @@ export function Planner({ data }: { data: AppData }) {
         <div ref={mealAreaRef} className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr]" data-testid={meal && fit && state !== "no-data" ? "meal-tray" : undefined}>
           <div className="min-w-0 lg:col-start-2 lg:row-start-1">
             {meal && fit && state && state !== "no-data" && result && targets ? (
+              <SafeArea title="식판을 보여 드리지 못했어요" note={<p>고른 것은 그대로예요. 다시 시도하거나 위에서 다른 먹는 방식을 골라 주세요.</p>} watch={`${ramenId}/${sex}/${age}/${mealKey}`}>
               <MealTray
                 ramen={result.ramen}
                 targets={targets}
@@ -780,16 +856,19 @@ export function Planner({ data }: { data: AppData }) {
                 shake={shake}
                 shakePaused={shakePaused}
               />
+              </SafeArea>
             ) : style && result ? (
               <NoMeal others={styleCounts(Infinity)} onStyle={changeStyleFromNotice} />
             ) : (
               <div className="rounded-3xl border-2 border-dashed border-line/40 p-4 text-center text-ink-soft sm:p-6" data-testid="rec-placeholder">
-                {result ? "먹는 방식을 고르면 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요."}
+                {noValues ? "영양값이 확인된 컵라면을 고르면 한 끼가 여기에 나와요." : result ? "먹는 방식을 고르면 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요." : "나이대·성별·컵라면과 먹는 방식을 고르면, 밥·메인·곁들임을 갖춘 한 끼가 여기에 나와요. 하루 참고 기준을 넘으면 비교용이라고 알려 줘요."}
               </div>
             )}
           </div>
           <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-span-3 lg:row-start-1">
-            <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
+            <SafeArea title="영양 차트를 보여 드리지 못했어요" note={<p>고른 것과 식판은 그대로예요. 아래 표에서도 남은 양을 볼 수 있어요.</p>} watch={`${ramenId}/${sex}/${age}/${mealKey}`}>
+              <NutrientChart ramen={ramen} sex={sex} age={age} meal={meal} />
+            </SafeArea>
             {result && growing && age && (
               <p className="rounded-2xl bg-surface p-4 text-sm" data-testid="teen-note">
                 성장기에는 키, 활동량, 자라는 속도에 따라 필요한 양이 많이 달라요. 이 숫자는 {AGE_LABEL[age]} {sex && SEX_LABEL[sex]} 집단의 참고값과 견준 것이에요. <strong>먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요.</strong>
@@ -804,6 +883,7 @@ export function Planner({ data }: { data: AppData }) {
           </div>
           {meal && fit && shopping && state !== "no-data" && result && (
             <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+              <SafeArea title="장보기와 그림 저장을 보여 드리지 못했어요" note={<p>식판은 그대로 볼 수 있어요.</p>} watch={mealKey}>
               <MealKit
                 data={data}
                 items={mealItems(meal)}
@@ -820,6 +900,7 @@ export function Planner({ data }: { data: AppData }) {
                   })
                 }
               />
+              </SafeArea>
             </div>
           )}
           {result && (

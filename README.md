@@ -38,6 +38,7 @@
 - **출처를 볼 수 있어요.** 추천 제품마다 어떤 질문에서 AI 몇 곳이 추천했는지, 언제 측정했는지 보여 줘요.
 - **모르는 값은 모른다고 해요.** 영양 정보가 없으면 0이 아니라 "정보 없음"으로 표시해요.
 - **소수점까지 더해요.** 합계는 반올림하기 전 값으로 계산해요. 화면의 숫자를 더한 값과 1 정도 다르면 저장한 그림에 이유를 적어요.
+- **늦거나 실패해도 알려요.** 준비 중, 느린 이동, 네트워크 끊김, 화면 오류, 빈 결과를 구분해 알리고 다시 시도할 수 있게 해요. [상황별 화면과 테스트](reports/stability.md)
 - **가입 없이 써요.** 나이대와 성별은 어디에도 저장하지 않아요.
 
 ## 영양정보 모아 보기
@@ -136,6 +137,6 @@ npm run refresh:data -- collect --out=.refresh --check-only  # 새 측정 주가
 
 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL OFL 1.1)에서 이 서비스가 쓰는 글자만 추렸어요. 이름이 예약된 글꼴이라 추린 파일은 「Cup Ramyeon Sans」로 부르고, 라이선스는 `src/assets/fonts/LICENSE.txt`에 있어요. 추리지 않은 글자는 기기 글꼴로 나와요. 다시 만들 때는 `python scripts/build-fonts.py`를 실행해요.
 
-화면, 배포, 링크를 확인한 기록은 [reports/verification.md](reports/verification.md)에 있어요.
+화면, 배포, 링크를 확인한 기록은 [reports/verification.md](reports/verification.md)에, 느린 응답과 실패를 확인한 기록은 [reports/stability.md](reports/stability.md)에 있어요.
 
 나이대와 성별 평균을 기준으로 계산한 참고 정보이며, 의학적 조언이 아닙니다.

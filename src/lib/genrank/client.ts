@@ -206,6 +206,7 @@ export class GenRankClient {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), this.timeoutMs);
       let res: Response;
+      let text: string;
       this.lastCallAt = this.now();
       this.callCount++;
       try {
@@ -217,6 +218,8 @@ export class GenRankClient {
           },
           signal: controller.signal,
         });
+        // 머리글만 오고 본문이 멈추는 일도 있어, 본문을 다 받을 때까지 시간을 잰다
+        text = await res.text();
       } catch (err) {
         clearTimeout(timer);
         const isTimeout = err instanceof Error && err.name === "AbortError";
@@ -235,7 +238,6 @@ export class GenRankClient {
       this.updateRate(res.headers);
 
       let body: unknown = null;
-      const text = await res.text();
       try {
         body = text ? JSON.parse(text) : null;
       } catch {

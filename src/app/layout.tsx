@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Suspense } from "react";
+import { PageStatus } from "@/components/page-status";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_NAME, siteUrl } from "@/lib/pages/site";
 
@@ -33,6 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SiteHeader />
         {children}
+        <Suspense fallback={null}>
+          <PageStatus />
+        </Suspense>
       </body>
     </html>
   );

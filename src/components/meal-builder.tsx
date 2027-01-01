@@ -338,11 +338,13 @@ export function NoMeal({ others, onStyle }: { others: StyleCount[]; onStyle: (s:
     <div role="status" className="space-y-4 rounded-3xl border-2 border-ink bg-sun-soft p-5 sm:p-7" data-testid="no-meal">
       <p className="text-xl font-black">이 방식은 지금 영양 정보가 있는 메뉴가 모자라서 한 끼를 만들 수 없어요.</p>
       <p>나트륨 기준을 넘어서가 아니라, 확인된 데이터가 없어서예요.</p>
-      {others.length > 0 && (
+      {others.length > 0 ? (
         <>
           <p>이 방식은 고를 수 있어요.</p>
           <StyleButtons styles={others} onStyle={onStyle} />
         </>
+      ) : (
+        <p>다른 방식도 지금은 만들 수 없고, 다른 컵라면을 골라도 마찬가지예요. 남은 하루와 차트는 그대로 볼 수 있고, 메뉴는 자료가 새로 확인되면 다시 나와요.</p>
       )}
     </div>
   );

@@ -5,10 +5,16 @@ import { menuText, type MealCardData } from "@/lib/plan/meal-card";
 import { NOTE_TEXT, amountOf, checkedCount, ingredientGroups, linesOf, shoppingText, type Checked, type ShoppingLine, type ShoppingList } from "@/lib/plan/shopping";
 import { genrankQuestionUrl } from "@/lib/genrank/links";
 import type { AppData, MealItem } from "@/lib/plan/types";
+import { TimeoutError, withTimeout } from "@/lib/with-timeout";
 import { CARD_FILE, canShareImage, cardImage } from "./card-image";
 import { GenRankLink } from "./genrank-link";
 
 const SUB = "min-h-12 rounded-xl border-2 border-ink bg-surface px-2 py-2.5 text-sm font-bold sm:text-base hover:bg-paper-deep aria-disabled:opacity-60";
+
+/** 보통 1초 안에 끝난다. 넘기면 멈춘 것으로 보고 다시 시도하거나 글로 복사하게 한다 */
+const COPY_LIMIT_MS = 5_000;
+const IMAGE_LIMIT_MS = 15_000;
+const IMAGE_SLOW_MS = 3_000;
 
 /** 복사가 막힌 기기: 직접 길게 눌러 복사할 수 있게 글을 보여 준다 */
 function ManualCopy({ text }: { text: string }) {
@@ -29,18 +35,20 @@ export function CopyButton({ text, label, done, className }: { text: string; lab
   // 복사한 글과 지금 글이 다르면(메뉴·체크가 바뀌면) 안내를 지운다
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
   const now = result?.text === text ? result : null;
+  const [busy, setBusy] = useState(false);
   const copy = async () => {
-    const ok = await Promise.resolve()
-      .then(() => navigator.clipboard.writeText(text))
-      .then(
-        () => true,
-        () => false,
-      );
+    if (busy) return;
+    setBusy(true);
+    const ok = await withTimeout(Promise.resolve().then(() => navigator.clipboard.writeText(text)), COPY_LIMIT_MS).then(
+      () => true,
+      () => false,
+    );
     setResult({ text, ok });
+    setBusy(false);
   };
   return (
     <div className="space-y-2">
-      <button type="button" onClick={copy} className={className}>
+      <button type="button" onClick={copy} aria-disabled={busy} className={className}>
         {label}
       </button>
       <p role="status" className="text-sm font-bold empty:hidden">
@@ -134,32 +142,53 @@ function Receipt({ list, items, data, checked, onCheck, shakeOn }: { shakeOn: bo
 
 /** 식판 그림 저장·공유. 메뉴가 바뀌면 통째로 새로 만들어 지난 식판의 그림과 안내가 남지 않는다 */
 function CardActions({ card }: { card: MealCardData }) {
-  const [busy, setBusy] = useState(false);
+  const [job, setJob] = useState<"save" | "share" | null>(null);
+  const [slow, setSlow] = useState(false);
   const [message, setMessage] = useState("");
+  /** 실패해서 다시 시도할 수 있는 일 */
+  const [failed, setFailed] = useState<"save" | "share" | null>(null);
   const [needText, setNeedText] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const file = useRef<File | null>(null);
   const [shareable] = useState(canShareImage);
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+  const busy = job !== null;
 
-  const run = async (then: (f: File) => Promise<void> | void) => {
+  /** 그림을 만들고 then을 한다. 늦거나 실패해도 버튼은 다시 누를 수 있게 돌아온다 */
+  const run = async (kind: "save" | "share", then: (f: File) => Promise<void> | void) => {
     if (busy) return;
-    setBusy(true);
+    setJob(kind);
     setMessage("");
+    setFailed(null);
     setNeedText(false);
+    const timer = setTimeout(() => setSlow(true), IMAGE_SLOW_MS);
+    const made = () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
     try {
-      file.current ??= await cardImage(card);
-    } catch {
-      setMessage("이 기기에서 그림을 만들지 못했어요. 대신 메뉴를 글로 복사할 수 있어요.");
+      file.current ??= await withTimeout(cardImage(card), IMAGE_LIMIT_MS);
+    } catch (e) {
+      made();
+      setMessage(`${e instanceof TimeoutError ? "시간이 너무 오래 걸려" : "이 기기에서"} 그림을 만들지 못했어요. 식판은 그대로 있어요. 다시 시도하거나 메뉴를 글로 복사할 수 있어요.`);
+      setFailed(kind);
       setNeedText(true);
-      setBusy(false);
+      setJob(null);
       return;
     }
-    await then(file.current);
-    setBusy(false);
+    made();
+    // 공유 창은 사용자가 닫을 때까지 열려 있다. 그동안 버튼을 잠그지 않는다
+    setJob(null);
+    try {
+      await then(file.current);
+    } catch {
+      setMessage("그림은 만들었지만 내려받지 못했어요. 다시 시도하거나 메뉴를 글로 복사해 주세요.");
+      setFailed(kind);
+      setNeedText(true);
+    }
   };
   const save = () =>
-    run((f) => {
+    run("save", (f) => {
       const url = URL.createObjectURL(f);
       const a = document.createElement("a");
       a.href = url;
@@ -172,13 +201,15 @@ function CardActions({ card }: { card: MealCardData }) {
       setMessage("내려받기를 시작했어요. 받은 파일이 없으면 아래 그림을 길게 눌러 저장해 주세요.");
     });
   const share = () =>
-    run(async (f) => {
+    run("share", async (f) => {
       try {
         await navigator.share({ files: [f], title: "컵라면 먹은 날" });
         setMessage("고른 앱으로 식판 그림을 넘겼어요.");
       } catch (e) {
         const name = e instanceof Error ? e.name : "";
         if (name === "AbortError") return setMessage("공유를 취소했어요.");
+        // 공유 창이 이미 열려 있는데 또 누른 경우
+        if (name === "InvalidStateError") return setMessage("공유 창이 이미 열려 있어요.");
         // 그림을 만드는 동안 누른 효력이 끝난 경우. 그림은 준비돼 있어 다시 누르면 바로 열린다
         if (name === "NotAllowedError") return setMessage("공유 창을 열지 못했어요. 「공유하기」를 한 번 더 눌러 주세요.");
         setMessage("공유하지 못했어요. 그림으로 저장하거나 메뉴를 글로 복사해 주세요.");
@@ -190,19 +221,24 @@ function CardActions({ card }: { card: MealCardData }) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 items-start gap-2 sm:gap-3">
         <button type="button" onClick={save} aria-disabled={busy} className={SUB}>
-          식판 이미지 저장
+          {job === "save" ? "그림 만드는 중…" : "식판 이미지 저장"}
         </button>
         {shareable ? (
           <button type="button" onClick={share} aria-disabled={busy} className={SUB}>
-            공유하기
+            {job === "share" ? "그림 만드는 중…" : "공유하기"}
           </button>
         ) : (
           copy
         )}
       </div>
       <p role="status" className="text-sm font-bold empty:hidden" data-testid="card-message">
-        {busy ? "그림을 만들고 있어요." : message}
+        {busy ? (slow ? "그림을 만드는 데 평소보다 오래 걸리고 있어요. 식판은 계속 볼 수 있어요." : "그림을 만들고 있어요.") : message}
       </p>
+      {failed && !busy && (
+        <button type="button" onClick={failed === "save" ? save : share} className={`w-full ${SUB}`}>
+          다시 시도
+        </button>
+      )}
       {needText && shareable && copy}
       {preview && (
         // eslint-disable-next-line @next/next/no-img-element -- 이 기기에서 방금 만든 그림이라 최적화할 원본 주소가 없다
