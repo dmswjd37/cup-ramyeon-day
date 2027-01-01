@@ -1,4 +1,5 @@
 import type { AppData } from "../plan/types";
+import type { WeekSummary } from "./week";
 
 export type FailureKind =
   | "genrank-auth"
@@ -73,6 +74,9 @@ export interface RefreshLog {
   seen: string[];
   /** 사람이 확인할 새 이름. 자동으로 넣지 않는다 */
   review: { week: string; name: string; slug: string; answers: number; reason: string; candidates: string[] }[];
+  /** 지금 공개 중인 주와 그 전에 공개한 주의 요약. 다음 주와 견주는 데 쓴다 */
+  current: WeekSummary | null;
+  previous: WeekSummary | null;
   runs: { at: string; outcome: string; weekStart: string; calls: Calls }[];
 }
 

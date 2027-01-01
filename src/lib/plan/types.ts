@@ -1,3 +1,5 @@
+import type { WeekNews } from "./news";
+
 /** 화면용 데이터(scripts/build-app-data.ts가 만드는 src/data/app-data.json) 형식 */
 export interface NutritionValues {
   energyKcal: number | null;
@@ -106,4 +108,6 @@ export interface AppData {
   brands: { name: string; slug: string; mentions: ProductMention[] }[];
   products: Record<string, AppProduct>;
   meal: { items: MealItem[] };
+  /** 직전 측정 주와 달라진 점. 견줄 이전 주가 없으면 null */
+  news: WeekNews | null;
 }

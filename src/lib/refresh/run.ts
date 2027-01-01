@@ -20,6 +20,7 @@ import { dueTargets, recheck } from "./recheck";
 import { compareRecipes, fetchRecipes } from "./recipes";
 import { RefreshError, type FailureKind, type Outcome, type RefreshLog, type RefreshStatus } from "./types";
 import { validateAppData } from "./validate";
+import { withNews } from "./week";
 
 export interface RefreshSettings {
   genrank: { maxCalls: number; reserveDaily: number; reserveMonthly: number };
@@ -170,10 +171,14 @@ async function refresh(deps: RefreshDeps, notes: string[]): Promise<Outcome> {
     // 이번 주에 추천됐는데 영양값을 확인하지 못한 제품이 있으면 완전한 데이터가 아니다
     throw new RefreshError(foodKind(e), `새로 필요한 영양값을 받지 못함: ${e instanceof Error ? e.message : String(e)}`);
   }
-  const { data, misses } = build(fetched, (m) => notes.push(m));
+  const { data: built, misses } = build(fetched, (m) => notes.push(m));
   const still = new Set(misses.map((m) => m.key));
   for (const k of Object.keys(missing)) if (missing[k] === today && !still.has(k)) delete missing[k];
-  for (const c of [...new Set(Object.values(data.questions).flatMap((q) => q.categories))]) if (!CATEGORY_LABEL[c]) notes.push(`새 카테고리 ${c}: 이름(src/lib/genrank/links.ts)을 넣기 전에는 페이지를 만들지 않음`);
+  for (const c of [...new Set(Object.values(built.questions).flatMap((q) => q.categories))]) if (!CATEGORY_LABEL[c]) notes.push(`새 카테고리 ${c}: 이름(src/lib/genrank/links.ts)을 넣기 전에는 페이지를 만들지 않음`);
+
+  // 이전 주와 견주기. 결과가 데이터와 맞지 않으면 비교만 빼고 새 데이터는 그대로 공개한다
+  const { data, current, previous, problem } = withNews(built, snap, deps.config, prior.log);
+  notes.push(problem ? `달라진 점을 싣지 않음: ${problem}` : previous ? `${previous.weekStart} 주와 견줌` : "견줄 이전 주가 없어 달라진 점을 만들지 않음");
 
   const review = await newNames(deps, snapshots, week, search, notes);
 
@@ -195,7 +200,7 @@ async function refresh(deps: RefreshDeps, notes: string[]): Promise<Outcome> {
     failure: null,
   };
   const seen = [...new Set([...prior.log.seen, ...snapshots.flatMap((q) => q.products.map((p) => nameHash(p.slug)))])].sort();
-  return { outcome: "updated", data, status, log: { foods, missing, held, seen, review: [...review, ...prior.log.review].slice(0, 60), runs: prior.log.runs }, notes };
+  return { outcome: "updated", data, status, log: { foods, missing, held, seen, review: [...review, ...prior.log.review].slice(0, 60), current, previous, runs: prior.log.runs }, notes };
 }
 
 async function retry<T>(run: () => Promise<T>, sleep: (ms: number) => Promise<void>): Promise<T> {

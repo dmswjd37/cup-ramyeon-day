@@ -13,7 +13,9 @@ import type { AppData, MealItem } from "../src/lib/plan/types";
 import { buildAppData } from "../src/lib/refresh/build";
 import { loadBuildConfig, readJson } from "../src/lib/refresh/config";
 import { cacheLookup } from "../src/lib/refresh/lookup";
+import type { RefreshLog } from "../src/lib/refresh/types";
 import { validateAppData } from "../src/lib/refresh/validate";
+import { withNews } from "../src/lib/refresh/week";
 
 const root = path.resolve(__dirname, "..");
 const read = <T>(p: string) => readJson<T>(root, p);
@@ -33,10 +35,14 @@ async function main() {
       if (item) recipes.set(item.id, item);
     }
   const foods = cacheLookup(await loadFoodCache(path.join(root, "data/food/private/cache")), links.products);
-  const data = buildAppData({ snap, foods, recipes: [...recipes.values()], config, prior, log: console.log });
+  const log = await read<RefreshLog>("data/refresh-log.json");
+  const { data, current, previous, problem } = withNews(buildAppData({ snap, foods, recipes: [...recipes.values()], config, prior, log: console.log }), snap, config, log);
+  if (problem) throw new Error(`저장하지 않습니다: ${problem}`);
+  console.log(previous ? `${previous.weekStart} 주와 견줌` : "견줄 이전 주가 없어 달라진 점을 만들지 않음");
   const { errors } = validateAppData(data, prior);
   if (errors.length) throw new Error(`저장하지 않습니다:\n${errors.join("\n")}`);
   await writeFile(path.join(root, "src/data/app-data.json"), JSON.stringify(data) + "\n");
+  await writeFile(path.join(root, "data/refresh-log.json"), JSON.stringify({ ...log, current, previous }, null, 1) + "\n");
 }
 
 main().catch((e) => {

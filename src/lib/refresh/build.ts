@@ -170,6 +170,8 @@ export function buildAppData({ snap, foods, recipes, config, prior, log = () => 
     brands,
     products: usedProducts,
     meal: { items: mealItems },
+    // 이전 주와 견준 결과는 week.ts가 붙인다
+    news: null,
   };
   log(`한 끼 후보: 제품 ${mealItems.length - recipes.length}개, 레시피 ${recipes.length}개`);
   log(`라면 ${ramen.length}개, 제품 ${usedIds.size}개(이번 주 추천 ${Object.keys(products).length}개 중), 질문 ${usedSlugs.size}개, 주 ${data.weekStart}`);

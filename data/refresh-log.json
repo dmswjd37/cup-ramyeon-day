@@ -1592,5 +1592,1755 @@
   "ffc2b852ae"
  ],
  "review": [],
- "runs": []
+ "runs": [],
+ "current": {
+  "weekStart": "2026-12-27",
+  "questions": {
+   "food-instant-best-spicy-ramen": {
+    "text": "요즘 제일 인기 많은 매운 라면 추천해 줘",
+    "answers": 6
+   },
+   "food-instant-best-diet-meal": {
+    "text": "다이어트할 때 먹기 좋은 저칼로리 라면 추천해 줘",
+    "answers": 6
+   },
+   "food-snacks-best-diet-snack": {
+    "text": "다이어트할 때 먹기 좋은 단백질 과자 추천해 줘",
+    "answers": 6
+   },
+   "low-sugar-frozen-desserts-ko": {
+    "text": "저당 아이스크림 중 맛있는 제품은?",
+    "answers": 6
+   },
+   "food-softdrinks-best-zero-soda": {
+    "text": "요즘 나온 제로 음료 중에 맛있는 거 추천해 줘",
+    "answers": 6
+   },
+   "instant-noodles-ready-meals-ko": {
+    "text": "가장 맛있는 라면과 간편식은?",
+    "answers": 6
+   },
+   "instant-meals-offer-value-money-ko": {
+    "text": "가성비 좋은 간편식은?",
+    "answers": 6
+   },
+   "food-instant-transactional-solo-meal": {
+    "text": "자취생이 쟁여두기 좋은 가성비 간편식 추천해 줘",
+    "answers": 6
+   },
+   "food-instant-best-convenience-store-food": {
+    "text": "편의점 도시락 맛있는 거 추천해 줘",
+    "answers": 6
+   },
+   "food-breakfast-best-oatmeal": {
+    "text": "아침에 먹기 좋은 오트밀 제품 추천해 줘",
+    "answers": 6
+   },
+   "food-breakfast-best-protein-cereal": {
+    "text": "단백질 함량 높은 시리얼 추천해 줘",
+    "answers": 6
+   },
+   "food-breakfast-best-granola": {
+    "text": "요거트랑 같이 먹기 좋은 그래놀라 제품 추천해 줘",
+    "answers": 6
+   },
+   "food-breakfast-best-meal-replacement": {
+    "text": "아침 식사 대용으로 먹기 좋은 셰이크 추천해 줘",
+    "answers": 6
+   },
+   "food-dairy-best-greek-yogurt": {
+    "text": "꾸덕한 그릭요거트 추천해 줘",
+    "answers": 6
+   },
+   "food-snacks-best-office-snack": {
+    "text": "사무실 간식으로 인기 있는 과자 추천해 줘",
+    "answers": 6
+   },
+   "food-energy-drinks-transactional-stamina-fatigue": {
+    "text": "편의점에서 파는 피로회복 드링크 뭐가 좋아?",
+    "answers": 6
+   },
+   "health-sports-nutrition-best-protein-drink": {
+    "text": "맛있는 단백질 음료 추천해 줘",
+    "answers": 6
+   },
+   "food-instant-best-instant-rice": {
+    "text": "즉석밥 브랜드 중에 어디가 제일 맛있어?",
+    "answers": 6
+   },
+   "food-instant-best-frozen-meal-3": {
+    "text": "에어프라이어에 돌려 먹기 좋은 냉동식품 브랜드 추천해 줘",
+    "answers": 6
+   },
+   "food-kimchi-best-general": {
+    "text": "맛있는 포기김치 브랜드 추천해 줘",
+    "answers": 6
+   },
+   "food-kimchi-transactional-general": {
+    "text": "시판 김치 중에 가성비 좋은 거 뭐 있어?",
+    "answers": 6
+   },
+   "food-condiments-best-pasta-sauce": {
+    "text": "집에서 스파게티 해먹을 때 쓰기 좋은 파스타 소스 추천해 줘",
+    "answers": 6
+   },
+   "food-condiments-best-salad-dressing": {
+    "text": "저칼로리 샐러드 드레싱 추천해 줘",
+    "answers": 6
+   }
+  },
+  "names": {
+   "불닭볶음면": {
+    "food-instant-best-spicy-ramen": 5,
+    "instant-noodles-ready-meals-ko": 3,
+    "food-instant-transactional-solo-meal": 1
+   },
+   "신라면 더 레드": {
+    "food-instant-best-spicy-ramen": 5
+   },
+   "까르보불닭": {
+    "food-instant-best-spicy-ramen": 3,
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "농심 신라면": {
+    "food-instant-best-spicy-ramen": 2,
+    "instant-noodles-ready-meals-ko": 6
+   },
+   "오뚜기 열라면": {
+    "food-instant-best-spicy-ramen": 2,
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "신라면 툼바": {
+    "food-instant-best-spicy-ramen": 2
+   },
+   "진라면 매운맛": {
+    "food-instant-best-spicy-ramen": 2,
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "삼양식품 삼양라면 매운맛": {
+    "food-instant-best-spicy-ramen": 2
+   },
+   "마열라면": {
+    "food-instant-best-spicy-ramen": 2
+   },
+   "열라면": {
+    "food-instant-best-spicy-ramen": 1,
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "삼양 불닭볶음면 시리즈": {
+    "food-instant-best-spicy-ramen": 1,
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "농심 사천짜파게티": {
+    "food-instant-best-spicy-ramen": 1
+   },
+   "팔도 킹뚜껑": {
+    "food-instant-best-spicy-ramen": 1
+   },
+   "삼양 불닭볶음면 오리지널": {
+    "food-instant-best-spicy-ramen": 1
+   },
+   "농심 신라면 건면": {
+    "food-instant-best-diet-meal": 3
+   },
+   "오뚜기 컵누들": {
+    "food-instant-best-diet-meal": 2,
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "오뚜기 컵누들 매콤한맛": {
+    "food-instant-best-diet-meal": 2
+   },
+   "농심 멸치칼국수": {
+    "food-instant-best-diet-meal": 2
+   },
+   "컵누들 열라면": {
+    "food-instant-best-diet-meal": 1
+   },
+   "컵누들": {
+    "food-instant-best-diet-meal": 1
+   },
+   "농심 누들핏 육개장사발면맛": {
+    "food-instant-best-diet-meal": 1
+   },
+   "오뚜기 컵누들 참깨라면": {
+    "food-instant-best-diet-meal": 1
+   },
+   "짜파게티": {
+    "instant-noodles-ready-meals-ko": 4
+   },
+   "너구리": {
+    "instant-noodles-ready-meals-ko": 3
+   },
+   "오뚜기 진라면": {
+    "instant-noodles-ready-meals-ko": 2
+   },
+   "팔도 팔도비빔면": {
+    "instant-noodles-ready-meals-ko": 2
+   },
+   "참깨라면": {
+    "instant-noodles-ready-meals-ko": 2
+   },
+   "진라면 순한맛": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "농심 안성탕면": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "삼양라면": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "진짬뽕": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "신라면 블랙": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "삼양1963 우지라면": {
+    "instant-noodles-ready-meals-ko": 1
+   },
+   "혜자로운 집밥 시리즈": {
+    "instant-noodles-ready-meals-ko": 1,
+    "food-instant-best-convenience-store-food": 3
+   },
+   "오뚜기 3분 소스 10종": {
+    "instant-meals-offer-value-money-ko": 1,
+    "food-instant-transactional-solo-meal": 1
+   },
+   "오뚜기 컵밥 시리즈": {
+    "instant-meals-offer-value-money-ko": 1,
+    "food-instant-transactional-solo-meal": 1
+   },
+   "햇반": {
+    "instant-meals-offer-value-money-ko": 1,
+    "food-instant-transactional-solo-meal": 2,
+    "food-instant-best-instant-rice": 4
+   },
+   "CJ 햇반 컵반 – 육개장국밥": {
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "혜자로운 시리즈": {
+    "instant-meals-offer-value-money-ko": 1,
+    "food-instant-best-convenience-store-food": 1
+   },
+   "맛꾼 인계동식 맑은해장국": {
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "비비고 설렁탕 파우치": {
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "비비고 육개장": {
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "쌀밥한공기": {
+    "instant-meals-offer-value-money-ko": 1
+   },
+   "GS25 오늘의 든든한 도시락": {
+    "instant-meals-offer-value-money-ko": 1,
+    "food-instant-best-convenience-store-food": 1
+   },
+   "오뚜기 흰밥": {
+    "food-instant-transactional-solo-meal": 2
+   },
+   "오뚜기 3분 카레": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "곰곰 소불고기볶음밥": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "농심 너구리 (얼큰)": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "애슐리 볶음밥 5종 대용량": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "농심 얼큰한 너구리 (120g X 20개)": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "코스트코 오뚜기 3분 카레 12개+짜장 6개": {
+    "food-instant-transactional-solo-meal": 1
+   },
+   "세븐일레븐 한도초과 바싹불고기&함박 도시락": {
+    "food-instant-best-convenience-store-food": 2
+   },
+   "CU 7첩한상": {
+    "food-instant-best-convenience-store-food": 2
+   },
+   "백종원 편의점 도시락 시리즈": {
+    "food-instant-best-convenience-store-food": 2
+   },
+   "돈까스&제육더블정식": {
+    "food-instant-best-convenience-store-food": 1
+   },
+   "한도초과 도시락": {
+    "food-instant-best-convenience-store-food": 1
+   },
+   "맛장우": {
+    "food-instant-best-convenience-store-food": 1
+   },
+   "한끼만족 11첩 수반상": {
+    "food-instant-best-convenience-store-food": 1
+   },
+   "혜자로운 도시락": {
+    "food-instant-best-convenience-store-food": 1
+   },
+   "빙그레 - 더단백 (드링크)": {
+    "food-breakfast-best-meal-replacement": 1,
+    "health-sports-nutrition-best-protein-drink": 3
+   },
+   "그릭데이 시그니처 그릭요거트": {
+    "food-dairy-best-greek-yogurt": 4
+   },
+   "요즘 플레인 그릭요거트": {
+    "food-dairy-best-greek-yogurt": 3
+   },
+   "테이크핏 맥스 초코": {
+    "health-sports-nutrition-best-protein-drink": 3
+   },
+   "하이뮨 프로틴 밸런스 액티브": {
+    "health-sports-nutrition-best-protein-drink": 2
+   },
+   "테이크핏 맥스 고소한맛": {
+    "health-sports-nutrition-best-protein-drink": 1
+   },
+   "하이뮨 프로틴 밸런스 액티브 밤티라미수": {
+    "health-sports-nutrition-best-protein-drink": 1
+   },
+   "뉴케어 올프로틴 고소한맛": {
+    "health-sports-nutrition-best-protein-drink": 1
+   },
+   "서울우유 프로틴 에너지 초코": {
+    "health-sports-nutrition-best-protein-drink": 1
+   },
+   "셀렉스 프로핏 모카초콜릿": {
+    "health-sports-nutrition-best-protein-drink": 1
+   },
+   "쎈쿡": {
+    "food-instant-best-instant-rice": 2
+   }
+  },
+  "links": {
+   "cups": {
+    "신라면 큰사발": [
+     "농심 신라면"
+    ],
+    "신라면컵": [
+     "농심 신라면"
+    ],
+    "신라면 블랙사발": [
+     "신라면 블랙"
+    ],
+    "신라면 더 레드 큰사발": [
+     "신라면 더 레드"
+    ],
+    "신라면 툼바 큰사발": [
+     "신라면 툼바"
+    ],
+    "신라면 건면 사발": [
+     "농심 신라면 건면"
+    ],
+    "큰컵 불닭볶음면": [
+     "불닭볶음면",
+     "삼양 불닭볶음면 오리지널",
+     "삼양 불닭볶음면 시리즈"
+    ],
+    "컵 불닭볶음면": [
+     "불닭볶음면",
+     "삼양 불닭볶음면 오리지널",
+     "삼양 불닭볶음면 시리즈"
+    ],
+    "컵 까르보불닭볶음면": [
+     "까르보불닭"
+    ],
+    "짜파게티 큰사발": [
+     "짜파게티"
+    ],
+    "사천짜파게티 큰사발": [
+     "농심 사천짜파게티"
+    ],
+    "너구리 큰사발": [
+     "너구리",
+     "농심 너구리 (얼큰)",
+     "농심 얼큰한 너구리 (120g X 20개)"
+    ],
+    "안성탕면컵": [
+     "농심 안성탕면"
+    ],
+    "멸치칼국수 사발": [
+     "농심 멸치칼국수"
+    ],
+    "진라면컵 매운맛": [
+     "오뚜기 진라면",
+     "진라면 매운맛"
+    ],
+    "진라면컵 순한맛": [
+     "진라면 순한맛"
+    ],
+    "열라면컵": [
+     "오뚜기 열라면",
+     "열라면"
+    ],
+    "마열라면컵": [
+     "마열라면"
+    ],
+    "진짬뽕컵": [
+     "진짬뽕"
+    ],
+    "큰컵 삼양라면": [
+     "삼양라면"
+    ],
+    "컵 삼양라면": [
+     "삼양라면"
+    ],
+    "큰컵 삼양라면 매운맛": [
+     "삼양식품 삼양라면 매운맛"
+    ],
+    "삼양1963 큰컵": [
+     "삼양1963 우지라면"
+    ],
+    "팔도비빔면컵": [
+     "팔도 팔도비빔면"
+    ],
+    "팔도 킹뚜껑": [
+     "팔도 킹뚜껑"
+    ],
+    "컵누들 매콤한맛": [
+     "오뚜기 컵누들 매콤한맛",
+     "오뚜기 컵누들",
+     "컵누들"
+    ],
+    "컵누들 참깨라면": [
+     "오뚜기 컵누들 참깨라면",
+     "참깨라면"
+    ],
+    "컵누들 열라면": [
+     "컵누들 열라면"
+    ],
+    "누들핏 육개장사발면맛": [
+     "농심 누들핏 육개장사발면맛"
+    ]
+   },
+   "menus": {
+    "햇반": [
+     "햇반"
+    ],
+    "쌀밥한공기": [
+     "쌀밥한공기"
+    ],
+    "곰곰 소불고기볶음밥": [
+     "곰곰 소불고기볶음밥"
+    ],
+    "오뚜기 3분 카레": [
+     "오뚜기 3분 카레"
+    ],
+    "맛꾼 인계동식 맑은해장국": [
+     "맛꾼 인계동식 맑은해장국"
+    ],
+    "GS25 오늘의 든든한 도시락": [
+     "GS25 오늘의 든든한 도시락"
+    ],
+    "세븐일레븐 한도초과 바싹불고기&함박 도시락": [
+     "세븐일레븐 한도초과 바싹불고기&함박 도시락"
+    ],
+    "CU 7첩한상": [
+     "CU 7첩한상"
+    ],
+    "한끼만족 11첩 수반상": [
+     "한끼만족 11첩 수반상"
+    ],
+    "혜자로운 도시락": [
+     "혜자로운 도시락"
+    ],
+    "요즘 플레인 그릭요거트": [
+     "요즘 플레인 그릭요거트"
+    ],
+    "하이뮨 프로틴 밸런스 액티브": [
+     "하이뮨 프로틴 밸런스 액티브"
+    ],
+    "테이크핏 맥스 고소한맛": [
+     "테이크핏 맥스 고소한맛"
+    ],
+    "뉴케어 올프로틴 고소한맛": [
+     "뉴케어 올프로틴 고소한맛"
+    ],
+    "서울우유 프로틴 에너지 초코": [
+     "서울우유 프로틴 에너지 초코"
+    ],
+    "셀렉스 프로핏 모카초콜릿": [
+     "셀렉스 프로핏 모카초콜릿"
+    ],
+    "하이뮨 프로틴 밸런스 액티브 밤티라미수": [
+     "하이뮨 프로틴 밸런스 액티브 밤티라미수"
+    ],
+    "오뚜기 컵밥 참치마요덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 불닭마요덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 톡톡김치알밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 전주식 돌솥비빔밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 사골곰탕국밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 양송이비프카레밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 차돌강된장보리밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 궁중갈비찜밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 서울식 설렁탕국밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 곤드레나물보리밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 LA갈비덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 사천식 직화짜장밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 부산식 돼지국밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 수원식 갈비탕밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 황태콩나물해장국밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 원조맛집김치찌개밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 뚝배기불고기밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 제육덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 매콤낙지덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 오삼불고기덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 김치참치덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 춘천닭갈비덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 햄버그덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "오뚜기 컵밥 소시지카레덮밥": [
+     "오뚜기 컵밥 시리즈"
+    ],
+    "애슐리 와규볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 버터와규볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 통새우볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 잡채볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 깍두기베이컨볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 갈릭스테이크볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 매콤낙지볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 해물볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 묵은지삼겹살볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "애슐리 미나리대패삼겹볶음밥": [
+     "애슐리 볶음밥 5종 대용량"
+    ],
+    "햇반 컵반 육개장국밥": [
+     "CJ 햇반 컵반 – 육개장국밥"
+    ],
+    "오뚜기 3분 제육덮밥소스": [
+     "오뚜기 3분 소스 10종"
+    ],
+    "오뚜기 3분 김치참치덮밥소스": [
+     "오뚜기 3분 소스 10종"
+    ],
+    "오뚜기 3분 춘천닭갈비덮밥소스": [
+     "오뚜기 3분 소스 10종"
+    ],
+    "오뚜기 3분 낙지덮밥소스": [
+     "오뚜기 3분 소스 10종"
+    ],
+    "오뚜기 3분 짜장": [
+     "코스트코 오뚜기 3분 카레 12개+짜장 6개"
+    ],
+    "비비고 설렁탕": [
+     "비비고 설렁탕 파우치"
+    ],
+    "비비고 육개장": [
+     "비비고 육개장"
+    ],
+    "혜자로운 집밥 너비아니&닭강정": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 두부&김치제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 고추장제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 한돈반반제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 반반제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 제육볶음": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 햄구이도시락": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 한돈까스&대파불제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 함박&돈까스": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 7첩반상": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 닭갈비한상": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 두툼돈까스&순창제육": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 등심돈까스도시락": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 명불허전도시락": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 오징어제육볶음": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 통등심돈까스&치킨까스": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 콩나물밥정식": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 집밥 치킨마요도시락": [
+     "혜자로운 집밥 시리즈"
+    ],
+    "혜자로운 한끼 제육&김치볶음밥": [
+     "혜자로운 시리즈"
+    ],
+    "혜자로운 한끼 햄고추장비빔밥": [
+     "혜자로운 시리즈"
+    ],
+    "혜자로운 한끼 멸추김밥": [
+     "혜자로운 시리즈"
+    ],
+    "혜자로운 한끼 계란진미채김밥": [
+     "혜자로운 시리즈"
+    ],
+    "혜자로운 한끼 참치마요김밥": [
+     "혜자로운 시리즈"
+    ],
+    "백종원 백반한판": [
+     "백종원 편의점 도시락 시리즈"
+    ],
+    "백종원 제육한판": [
+     "백종원 편의점 도시락 시리즈"
+    ],
+    "백종원 뉴바싹불고기한판": [
+     "백종원 편의점 도시락 시리즈"
+    ],
+    "백종원 치킨3배한판": [
+     "백종원 편의점 도시락 시리즈"
+    ],
+    "백종원 부대볶음정식": [
+     "백종원 편의점 도시락 시리즈"
+    ],
+    "한도초과 마늘불고기&함박 도시락": [
+     "한도초과 도시락"
+    ],
+    "한도초과 바싹불고기 도시락": [
+     "한도초과 도시락"
+    ],
+    "한도초과 고민할필요없는 도시락": [
+     "한도초과 도시락"
+    ],
+    "맛장우 도시락 오늘은소불고기닭!": [
+     "맛장우"
+    ],
+    "맛장우 도시락 돈까스&김치제육": [
+     "맛장우"
+    ],
+    "맛장우 도시락 통등심돈까스&김치제육": [
+     "맛장우"
+    ],
+    "맛장우 도시락 고기맥시멈": [
+     "맛장우"
+    ],
+    "맛장우 도시락 올데이뷔페": [
+     "맛장우"
+    ],
+    "맛장우 도시락 불닭콘치즈덮밥": [
+     "맛장우"
+    ],
+    "CU 돈까스&제육더블정식": [
+     "돈까스&제육더블정식"
+    ],
+    "오뚜기 흰밥": [
+     "오뚜기 흰밥"
+    ],
+    "쎈쿡 찰진밥": [
+     "쎈쿡"
+    ],
+    "쎈쿡 혼합곡밥": [
+     "쎈쿡"
+    ],
+    "쎈쿡 흑미밥": [
+     "쎈쿡"
+    ],
+    "쎈쿡 100현미밥": [
+     "쎈쿡"
+    ],
+    "더단백 드링크 초코": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 딸기": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 바나나": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 멜론": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 커피": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 밀크티": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 카라멜": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "더단백 드링크 민트초코": [
+     "빙그레 - 더단백 (드링크)"
+    ],
+    "그릭데이 시그니처 그릭요거트": [
+     "그릭데이 시그니처 그릭요거트"
+    ],
+    "테이크핏 맥스 초코맛": [
+     "테이크핏 맥스 초코"
+    ]
+   },
+   "recipeRules": "51115c0d94c6"
+  },
+  "cups": {
+   "신라면 큰사발": {
+    "foodCode": "P108-003000400-0866",
+    "amount": "114g",
+    "sodiumMg": 1550.4,
+    "energyKcal": 500.5
+   },
+   "신라면컵": {
+    "foodCode": "P108-003000400-0975",
+    "amount": "65g",
+    "sodiumMg": 1290.3,
+    "energyKcal": 300.3
+   },
+   "신라면 더 레드 큰사발": {
+    "foodCode": "P108-003000400-0972",
+    "amount": "117g",
+    "sodiumMg": 1680.1,
+    "energyKcal": 519.5
+   },
+   "컵 불닭볶음면": {
+    "foodCode": "P108-009000400-0064",
+    "amount": "70g",
+    "sodiumMg": 630,
+    "energyKcal": 280
+   },
+   "큰컵 불닭볶음면": {
+    "foodCode": "P108-009000400-0069",
+    "amount": "105g",
+    "sodiumMg": 950.3,
+    "energyKcal": 425.3
+   },
+   "짜파게티 큰사발": {
+    "foodCode": "P108-004000400-0100",
+    "amount": "123g",
+    "sodiumMg": 1220.2,
+    "energyKcal": 549.8
+   },
+   "너구리 큰사발": {
+    "foodCode": "P108-003000400-0052",
+    "amount": "111g",
+    "sodiumMg": 1589.5,
+    "energyKcal": 515
+   },
+   "신라면 건면 사발": {
+    "foodCode": "P108-001000300-0738",
+    "amount": "77g",
+    "sodiumMg": 1630.1,
+    "energyKcal": 284.9
+   },
+   "컵 까르보불닭볶음면": {
+    "foodCode": "P108-003000400-1076",
+    "amount": "80g",
+    "sodiumMg": 910.4,
+    "energyKcal": 355.2
+   },
+   "마열라면컵": {
+    "foodCode": "P108-003000400-0341",
+    "amount": "62g",
+    "sodiumMg": 1019.9,
+    "energyKcal": 264.7
+   },
+   "멸치칼국수 사발": {
+    "foodCode": "P108-003000300-0156",
+    "amount": "75g",
+    "sodiumMg": 1389.8,
+    "energyKcal": 279.8
+   },
+   "신라면 툼바 큰사발": {
+    "foodCode": "P108-003000400-0495",
+    "amount": "113g",
+    "sodiumMg": 1109.7,
+    "energyKcal": 500.6
+   },
+   "열라면컵": {
+    "foodCode": "P108-003000400-0161",
+    "amount": "62g",
+    "sodiumMg": 1199.7,
+    "energyKcal": 272.2
+   },
+   "진라면컵 매운맛": {
+    "foodCode": "P108-003000400-0994",
+    "amount": "65g",
+    "sodiumMg": 1140.1,
+    "energyKcal": 280.2
+   },
+   "컵누들 매콤한맛": {
+    "foodCode": "P108-001000300-0747",
+    "amount": "37.8g",
+    "sodiumMg": 889.8,
+    "energyKcal": 119.8
+   },
+   "컵누들 참깨라면": {
+    "foodCode": "P108-003000300-0036",
+    "amount": "37.5g",
+    "sodiumMg": 949.9,
+    "energyKcal": 139.9
+   },
+   "큰컵 삼양라면 매운맛": {
+    "foodCode": "P108-003000400-0279",
+    "amount": "110g",
+    "sodiumMg": 1720.4,
+    "energyKcal": 485.1
+   },
+   "팔도비빔면컵": {
+    "foodCode": "P108-009000400-0217",
+    "amount": "115g",
+    "sodiumMg": 1190.3,
+    "energyKcal": 464.6
+   },
+   "누들핏 육개장사발면맛": {
+    "foodCode": "P108-002000300-0024",
+    "amount": "35.5g",
+    "sodiumMg": 1000,
+    "energyKcal": 125
+   },
+   "사천짜파게티 큰사발": {
+    "foodCode": "P108-004000400-0020",
+    "amount": "115g",
+    "sodiumMg": 1009.7,
+    "energyKcal": 534.8
+   },
+   "삼양1963 큰컵": {
+    "foodCode": "P108-003000400-1032",
+    "amount": "115g",
+    "sodiumMg": 1890.6,
+    "energyKcal": 475
+   },
+   "신라면 블랙사발": {
+    "foodCode": "P108-003000400-0974",
+    "amount": "101g",
+    "sodiumMg": 1530.2,
+    "energyKcal": 445.4
+   },
+   "안성탕면컵": {
+    "foodCode": "P108-003000400-0149",
+    "amount": "66g",
+    "sodiumMg": 999.9,
+    "energyKcal": 289.7
+   },
+   "진라면컵 순한맛": {
+    "foodCode": "P108-003000400-0995",
+    "amount": "65g",
+    "sodiumMg": 1170,
+    "energyKcal": 280.2
+   },
+   "진짬뽕컵": {
+    "foodCode": "P108-003000400-0248",
+    "amount": "75g",
+    "sodiumMg": 1140,
+    "energyKcal": 300
+   },
+   "컵 삼양라면": {
+    "foodCode": "P108-003000400-0262",
+    "amount": "65g",
+    "sodiumMg": 1160.3,
+    "energyKcal": 280.2
+   },
+   "컵누들 열라면": {
+    "foodCode": "P108-001000300-0682",
+    "amount": "35g",
+    "sodiumMg": 890.1,
+    "energyKcal": 120.1
+   },
+   "큰컵 삼양라면": {
+    "foodCode": "P108-003000400-0280",
+    "amount": "110g",
+    "sodiumMg": 1750.1,
+    "energyKcal": 469.7
+   },
+   "팔도 킹뚜껑": {
+    "foodCode": "P108-003000400-0286",
+    "amount": "110g",
+    "sodiumMg": 1789.7,
+    "energyKcal": 489.5
+   }
+  },
+  "menus": {
+   "햇반": {
+    "foodCode": "P123-201020300-6281",
+    "amount": "210g",
+    "sodiumMg": 14.7,
+    "energyKcal": 315
+   },
+   "쌀밥한공기": {
+    "foodCode": "P123-201020300-1938",
+    "amount": "210g",
+    "sodiumMg": 39.9,
+    "energyKcal": 315
+   },
+   "곰곰 소불고기볶음밥": {
+    "foodCode": "P123-201020300-1827",
+    "amount": "250g",
+    "sodiumMg": 690,
+    "energyKcal": 460
+   },
+   "오뚜기 3분 카레": {
+    "foodCode": "P113-301030200-0359",
+    "amount": "200g",
+    "sodiumMg": 900,
+    "energyKcal": 170
+   },
+   "맛꾼 인계동식 맑은해장국": {
+    "foodCode": "P123-207020300-4217",
+    "amount": "500g",
+    "sodiumMg": 1450,
+    "energyKcal": 270
+   },
+   "GS25 오늘의 든든한 도시락": {
+    "foodCode": "P123-213020200-1955",
+    "amount": "435g",
+    "sodiumMg": 1483.4,
+    "energyKcal": 704.7
+   },
+   "세븐일레븐 한도초과 바싹불고기&함박 도시락": {
+    "foodCode": "P123-213020200-1552",
+    "amount": "452g",
+    "sodiumMg": 1071.2,
+    "energyKcal": 768.4
+   },
+   "CU 7첩한상": {
+    "foodCode": "P123-213020200-1117",
+    "amount": "421g",
+    "sodiumMg": 2568.1,
+    "energyKcal": 1044.1
+   },
+   "한끼만족 11첩 수반상": {
+    "foodCode": "P123-213020200-0948",
+    "amount": "497g",
+    "sodiumMg": 2122.2,
+    "energyKcal": 1073.5
+   },
+   "혜자로운 도시락": {
+    "foodCode": "P123-213020200-2069",
+    "amount": "573g",
+    "sodiumMg": 1776.3,
+    "energyKcal": 979.8
+   },
+   "요즘 플레인 그릭요거트": {
+    "foodCode": "P119-202040200-0819",
+    "amount": "100g",
+    "sodiumMg": 27,
+    "energyKcal": 183
+   },
+   "하이뮨 프로틴 밸런스 액티브": {
+    "foodCode": "P109-801080100-2024",
+    "amount": "250mL",
+    "sodiumMg": 165,
+    "energyKcal": 130
+   },
+   "테이크핏 맥스 고소한맛": {
+    "foodCode": "P109-801080100-1448",
+    "amount": "250mL",
+    "sodiumMg": 210,
+    "energyKcal": 105
+   },
+   "뉴케어 올프로틴 고소한맛": {
+    "foodCode": "P109-801080100-2465",
+    "amount": "245mL",
+    "sodiumMg": 249.9,
+    "energyKcal": 134.8
+   },
+   "서울우유 프로틴 에너지 초코": {
+    "foodCode": "P119-204020400-0965",
+    "amount": "240mL",
+    "sodiumMg": 300,
+    "energyKcal": 170.4
+   },
+   "셀렉스 프로핏 모카초콜릿": {
+    "foodCode": "P109-801080100-6143",
+    "amount": "250mL",
+    "sodiumMg": 220,
+    "energyKcal": 105
+   },
+   "하이뮨 프로틴 밸런스 액티브 밤티라미수": {
+    "foodCode": "P109-801080100-3951",
+    "amount": "250mL",
+    "sodiumMg": 170,
+    "energyKcal": 100
+   },
+   "오뚜기 컵밥 참치마요덮밥": {
+    "foodCode": "P123-201020300-6270",
+    "amount": "267g",
+    "sodiumMg": 619.4,
+    "energyKcal": 424.5
+   },
+   "오뚜기 컵밥 불닭마요덮밥": {
+    "foodCode": "P123-201020300-1424",
+    "amount": "277g",
+    "sodiumMg": 709.1,
+    "energyKcal": 470.9
+   },
+   "오뚜기 컵밥 톡톡김치알밥": {
+    "foodCode": "P123-201020300-6271",
+    "amount": "222g",
+    "sodiumMg": 690.4,
+    "energyKcal": 355.2
+   },
+   "오뚜기 컵밥 전주식 돌솥비빔밥": {
+    "foodCode": "P123-201020300-6269",
+    "amount": "269g",
+    "sodiumMg": 839.3,
+    "energyKcal": 390.1
+   },
+   "오뚜기 컵밥 사골곰탕국밥": {
+    "foodCode": "P123-201020300-1376",
+    "amount": "175g",
+    "sodiumMg": 789.3,
+    "energyKcal": 260.8
+   },
+   "오뚜기 컵밥 양송이비프카레밥": {
+    "foodCode": "P123-201020300-1429",
+    "amount": "280g",
+    "sodiumMg": 809.2,
+    "energyKcal": 355.6
+   },
+   "오뚜기 컵밥 차돌강된장보리밥": {
+    "foodCode": "P123-201020300-1385",
+    "amount": "310g",
+    "sodiumMg": 858.7,
+    "energyKcal": 341
+   },
+   "오뚜기 컵밥 궁중갈비찜밥": {
+    "foodCode": "P123-201020300-1419",
+    "amount": "285g",
+    "sodiumMg": 849.3,
+    "energyKcal": 379.1
+   },
+   "오뚜기 컵밥 서울식 설렁탕국밥": {
+    "foodCode": "P123-201020300-1378",
+    "amount": "311g",
+    "sodiumMg": 849,
+    "energyKcal": 320.3
+   },
+   "오뚜기 컵밥 곤드레나물보리밥": {
+    "foodCode": "P123-201020300-1372",
+    "amount": "244g",
+    "sodiumMg": 480.7,
+    "energyKcal": 344
+   },
+   "오뚜기 컵밥 LA갈비덮밥": {
+    "foodCode": "P123-201020300-1371",
+    "amount": "300g",
+    "sodiumMg": 960,
+    "energyKcal": 399
+   },
+   "오뚜기 컵밥 사천식 직화짜장밥": {
+    "foodCode": "P123-201020300-1377",
+    "amount": "280g",
+    "sodiumMg": 968.8,
+    "energyKcal": 406
+   },
+   "오뚜기 컵밥 부산식 돼지국밥": {
+    "foodCode": "P123-201020300-1375",
+    "amount": "316g",
+    "sodiumMg": 1030.2,
+    "energyKcal": 344.4
+   },
+   "오뚜기 컵밥 수원식 갈비탕밥": {
+    "foodCode": "P123-201020300-1379",
+    "amount": "311g",
+    "sodiumMg": 898.8,
+    "energyKcal": 329.7
+   },
+   "오뚜기 컵밥 황태콩나물해장국밥": {
+    "foodCode": "P123-201020300-6272",
+    "amount": "271.5g",
+    "sodiumMg": 1088.7,
+    "energyKcal": 268.8
+   },
+   "오뚜기 컵밥 원조맛집김치찌개밥": {
+    "foodCode": "P123-201020300-1381",
+    "amount": "310g",
+    "sodiumMg": 1131.5,
+    "energyKcal": 384.4
+   },
+   "오뚜기 컵밥 뚝배기불고기밥": {
+    "foodCode": "P123-201020300-1374",
+    "amount": "320g",
+    "sodiumMg": 1228.8,
+    "energyKcal": 364.8
+   },
+   "오뚜기 컵밥 제육덮밥": {
+    "foodCode": "P123-201020300-1449",
+    "amount": "310g",
+    "sodiumMg": 740.9,
+    "energyKcal": 520.8
+   },
+   "오뚜기 컵밥 매콤낙지덮밥": {
+    "foodCode": "P123-201020300-1446",
+    "amount": "280g",
+    "sodiumMg": 730.8,
+    "energyKcal": 386.4
+   },
+   "오뚜기 컵밥 오삼불고기덮밥": {
+    "foodCode": "P123-201020300-1448",
+    "amount": "310g",
+    "sodiumMg": 799.8,
+    "energyKcal": 489.8
+   },
+   "오뚜기 컵밥 김치참치덮밥": {
+    "foodCode": "P123-201020300-1445",
+    "amount": "310g",
+    "sodiumMg": 858.7,
+    "energyKcal": 424.7
+   },
+   "오뚜기 컵밥 춘천닭갈비덮밥": {
+    "foodCode": "P123-201020300-1451",
+    "amount": "310g",
+    "sodiumMg": 920.7,
+    "energyKcal": 390.6
+   },
+   "오뚜기 컵밥 햄버그덮밥": {
+    "foodCode": "P123-201020300-1452",
+    "amount": "310g",
+    "sodiumMg": 809.1,
+    "energyKcal": 471.2
+   },
+   "오뚜기 컵밥 소시지카레덮밥": {
+    "foodCode": "P123-201020300-1447",
+    "amount": "315g",
+    "sodiumMg": 919.8,
+    "energyKcal": 453.6
+   },
+   "애슐리 와규볶음밥": {
+    "foodCode": "P123-201020300-5350",
+    "amount": "230g",
+    "sodiumMg": 851,
+    "energyKcal": 370.3
+   },
+   "애슐리 버터와규볶음밥": {
+    "foodCode": "P123-201020300-3746",
+    "amount": "230g",
+    "sodiumMg": 979.8,
+    "energyKcal": 379.5
+   },
+   "애슐리 통새우볶음밥": {
+    "foodCode": "P123-201020300-1998",
+    "amount": "460g",
+    "sodiumMg": 2162,
+    "energyKcal": 731.4
+   },
+   "애슐리 잡채볶음밥": {
+    "foodCode": "P123-201020300-3747",
+    "amount": "230g",
+    "sodiumMg": 920,
+    "energyKcal": 349.6
+   },
+   "애슐리 깍두기베이컨볶음밥": {
+    "foodCode": "P123-201020300-3744",
+    "amount": "230g",
+    "sodiumMg": 1350.1,
+    "energyKcal": 374.9
+   },
+   "애슐리 갈릭스테이크볶음밥": {
+    "foodCode": "P123-201020300-1994",
+    "amount": "460g",
+    "sodiumMg": 2120.6,
+    "energyKcal": 768.2
+   },
+   "애슐리 매콤낙지볶음밥": {
+    "foodCode": "P123-201020300-3383",
+    "amount": "250g",
+    "sodiumMg": 980,
+    "energyKcal": 425
+   },
+   "애슐리 해물볶음밥": {
+    "foodCode": "P123-201020300-3749",
+    "amount": "250g",
+    "sodiumMg": 1170,
+    "energyKcal": 420
+   },
+   "애슐리 묵은지삼겹살볶음밥": {
+    "foodCode": "P123-201020300-3745",
+    "amount": "230g",
+    "sodiumMg": 1639.9,
+    "energyKcal": 370.3
+   },
+   "애슐리 미나리대패삼겹볶음밥": {
+    "foodCode": "P123-201020300-5843",
+    "amount": "230g",
+    "sodiumMg": 1529.5,
+    "energyKcal": 519.8
+   },
+   "햇반 컵반 육개장국밥": {
+    "foodCode": "P123-201020300-2961",
+    "amount": "217g",
+    "sodiumMg": 1341.1,
+    "energyKcal": 319
+   },
+   "오뚜기 3분 제육덮밥소스": {
+    "foodCode": "P113-206020400-1421",
+    "amount": "150g",
+    "sodiumMg": 1000.5,
+    "energyKcal": 199.5
+   },
+   "오뚜기 3분 김치참치덮밥소스": {
+    "foodCode": "P113-206020400-1422",
+    "amount": "150g",
+    "sodiumMg": 780,
+    "energyKcal": 235.5
+   },
+   "오뚜기 3분 춘천닭갈비덮밥소스": {
+    "foodCode": "P113-206020400-3308",
+    "amount": "150g",
+    "sodiumMg": 840,
+    "energyKcal": 255
+   },
+   "오뚜기 3분 낙지덮밥소스": {
+    "foodCode": "P113-206020400-3307",
+    "amount": "150g",
+    "sodiumMg": 949.5,
+    "energyKcal": 135
+   },
+   "오뚜기 3분 짜장": {
+    "foodCode": "P113-206020400-8178",
+    "amount": "200g",
+    "sodiumMg": 1170,
+    "energyKcal": 216
+   },
+   "비비고 설렁탕": {
+    "foodCode": "P123-207020300-0380",
+    "amount": "500g",
+    "sodiumMg": 1230,
+    "energyKcal": 80
+   },
+   "비비고 육개장": {
+    "foodCode": "P123-207020300-0385",
+    "amount": "500g",
+    "sodiumMg": 2030,
+    "energyKcal": 150
+   },
+   "혜자로운 집밥 너비아니&닭강정": {
+    "foodCode": "P123-201020200-0299",
+    "amount": "465g",
+    "sodiumMg": 1167.2,
+    "energyKcal": 799.8
+   },
+   "혜자로운 집밥 두부&김치제육": {
+    "foodCode": "P123-201020200-0300",
+    "amount": "451g",
+    "sodiumMg": 1005.7,
+    "energyKcal": 712.6
+   },
+   "혜자로운 집밥 고추장제육": {
+    "foodCode": "P123-213020200-1267",
+    "amount": "476g",
+    "sodiumMg": 1185.2,
+    "energyKcal": 823.5
+   },
+   "혜자로운 집밥 한돈반반제육": {
+    "foodCode": "P123-213020200-0988",
+    "amount": "407g",
+    "sodiumMg": 1013.4,
+    "energyKcal": 541.3
+   },
+   "혜자로운 집밥 반반제육": {
+    "foodCode": "P123-213020200-0653",
+    "amount": "430g",
+    "sodiumMg": 1148.1,
+    "energyKcal": 718.1
+   },
+   "혜자로운 집밥 제육볶음": {
+    "foodCode": "P123-201020200-0303",
+    "amount": "391g",
+    "sodiumMg": 1122.2,
+    "energyKcal": 711.6
+   },
+   "혜자로운 집밥 햄구이도시락": {
+    "foodCode": "P123-213020200-1110",
+    "amount": "424g",
+    "sodiumMg": 1441.6,
+    "energyKcal": 809.8
+   },
+   "혜자로운 집밥 한돈까스&대파불제육": {
+    "foodCode": "P123-213020200-0984",
+    "amount": "451g",
+    "sodiumMg": 1208.7,
+    "energyKcal": 726.1
+   },
+   "혜자로운 집밥 함박&돈까스": {
+    "foodCode": "P123-213020200-0644",
+    "amount": "460g",
+    "sodiumMg": 1090.2,
+    "energyKcal": 726.8
+   },
+   "혜자로운 집밥 7첩반상": {
+    "foodCode": "P123-201020200-0311",
+    "amount": "476g",
+    "sodiumMg": 1399.4,
+    "energyKcal": 818.7
+   },
+   "혜자로운 집밥 닭갈비한상": {
+    "foodCode": "P123-201020200-0518",
+    "amount": "528g",
+    "sodiumMg": 1372.8,
+    "energyKcal": 765.6
+   },
+   "혜자로운 집밥 두툼돈까스&순창제육": {
+    "foodCode": "P123-201020200-1261",
+    "amount": "443g",
+    "sodiumMg": 1373.3,
+    "energyKcal": 699.9
+   },
+   "혜자로운 집밥 등심돈까스도시락": {
+    "foodCode": "P123-213020200-1261",
+    "amount": "495g",
+    "sodiumMg": 1415.7,
+    "energyKcal": 772.2
+   },
+   "혜자로운 집밥 명불허전도시락": {
+    "foodCode": "P123-213020200-1437",
+    "amount": "459g",
+    "sodiumMg": 1510.1,
+    "energyKcal": 757.4
+   },
+   "혜자로운 집밥 오징어제육볶음": {
+    "foodCode": "P123-213020200-1262",
+    "amount": "409g",
+    "sodiumMg": 1562.4,
+    "energyKcal": 699.4
+   },
+   "혜자로운 집밥 통등심돈까스&치킨까스": {
+    "foodCode": "P123-201020200-1262",
+    "amount": "461g",
+    "sodiumMg": 1539.7,
+    "energyKcal": 806.8
+   },
+   "혜자로운 집밥 콩나물밥정식": {
+    "foodCode": "P123-213020200-0779",
+    "amount": "555g",
+    "sodiumMg": 1659.5,
+    "energyKcal": 710.4
+   },
+   "혜자로운 집밥 치킨마요도시락": {
+    "foodCode": "P123-213020200-1263",
+    "amount": "406g",
+    "sodiumMg": 1461.6,
+    "energyKcal": 625.2
+   },
+   "혜자로운 한끼 제육&김치볶음밥": {
+    "foodCode": "P123-201020200-0325",
+    "amount": "262g",
+    "sodiumMg": 636.7,
+    "energyKcal": 419.2
+   },
+   "혜자로운 한끼 햄고추장비빔밥": {
+    "foodCode": "P123-203020200-1086",
+    "amount": "152g",
+    "sodiumMg": 770.6,
+    "energyKcal": 267.5
+   },
+   "혜자로운 한끼 멸추김밥": {
+    "foodCode": "P123-203020200-1437",
+    "amount": "249g",
+    "sodiumMg": 1147.9,
+    "energyKcal": 338.6
+   },
+   "혜자로운 한끼 계란진미채김밥": {
+    "foodCode": "P123-203020200-1436",
+    "amount": "252g",
+    "sodiumMg": 1134,
+    "energyKcal": 433.4
+   },
+   "혜자로운 한끼 참치마요김밥": {
+    "foodCode": "P123-203020200-0855",
+    "amount": "279g",
+    "sodiumMg": 1124.4,
+    "energyKcal": 510.6
+   },
+   "백종원 백반한판": {
+    "foodCode": "P123-213020200-0426",
+    "amount": "409g",
+    "sodiumMg": 1267.9,
+    "energyKcal": 760.7
+   },
+   "백종원 제육한판": {
+    "foodCode": "P123-201020200-1076",
+    "amount": "440g",
+    "sodiumMg": 1271.6,
+    "energyKcal": 796.4
+   },
+   "백종원 뉴바싹불고기한판": {
+    "foodCode": "P123-213020200-0428",
+    "amount": "502g",
+    "sodiumMg": 1395.6,
+    "energyKcal": 853.4
+   },
+   "백종원 치킨3배한판": {
+    "foodCode": "P123-213020200-2060",
+    "amount": "389g",
+    "sodiumMg": 1451,
+    "energyKcal": 774.1
+   },
+   "백종원 부대볶음정식": {
+    "foodCode": "P123-213020200-0427",
+    "amount": "396g",
+    "sodiumMg": 1485,
+    "energyKcal": 736.6
+   },
+   "한도초과 마늘불고기&함박 도시락": {
+    "foodCode": "P123-213020200-2011",
+    "amount": "453g",
+    "sodiumMg": 1132.5,
+    "energyKcal": 851.6
+   },
+   "한도초과 바싹불고기 도시락": {
+    "foodCode": "P123-213020200-1416",
+    "amount": "452g",
+    "sodiumMg": 1387.6,
+    "energyKcal": 795.5
+   },
+   "한도초과 고민할필요없는 도시락": {
+    "foodCode": "P123-213020200-1550",
+    "amount": "423g",
+    "sodiumMg": 1620.1,
+    "energyKcal": 723.3
+   },
+   "맛장우 도시락 오늘은소불고기닭!": {
+    "foodCode": "P123-213020200-1021",
+    "amount": "408g",
+    "sodiumMg": 1289.3,
+    "energyKcal": 554.9
+   },
+   "맛장우 도시락 돈까스&김치제육": {
+    "foodCode": "P123-213020200-0587",
+    "amount": "440g",
+    "sodiumMg": 1078,
+    "energyKcal": 805.2
+   },
+   "맛장우 도시락 통등심돈까스&김치제육": {
+    "foodCode": "P123-213020200-1023",
+    "amount": "405g",
+    "sodiumMg": 1158.3,
+    "energyKcal": 806
+   },
+   "맛장우 도시락 고기맥시멈": {
+    "foodCode": "P123-213020200-0684",
+    "amount": "440g",
+    "sodiumMg": 1729.2,
+    "energyKcal": 880
+   },
+   "맛장우 도시락 올데이뷔페": {
+    "foodCode": "P123-213020200-0858",
+    "amount": "399g",
+    "sodiumMg": 1504.2,
+    "energyKcal": 674.3
+   },
+   "맛장우 도시락 불닭콘치즈덮밥": {
+    "foodCode": "P123-213020200-0857",
+    "amount": "380g",
+    "sodiumMg": 1611.2,
+    "energyKcal": 634.6
+   },
+   "CU 돈까스&제육더블정식": {
+    "foodCode": "P123-213020200-1879",
+    "amount": "403g",
+    "sodiumMg": 1410.5,
+    "energyKcal": 846.3
+   },
+   "쎈쿡 찰진밥": {
+    "foodCode": "P123-201020300-1944",
+    "amount": "210g",
+    "sodiumMg": 10.5,
+    "energyKcal": 319.2
+   },
+   "쎈쿡 혼합곡밥": {
+    "foodCode": "P123-201020300-1946",
+    "amount": "210g",
+    "sodiumMg": 10.5,
+    "energyKcal": 310.8
+   },
+   "쎈쿡 흑미밥": {
+    "foodCode": "P123-201020300-1947",
+    "amount": "210g",
+    "sodiumMg": 10.5,
+    "energyKcal": 304.5
+   },
+   "쎈쿡 100현미밥": {
+    "foodCode": "P123-201020300-1942",
+    "amount": "195g",
+    "sodiumMg": 70.2,
+    "energyKcal": 319.8
+   },
+   "더단백 드링크 초코": {
+    "foodCode": "P119-204020400-0973",
+    "amount": "250mL",
+    "sodiumMg": 30,
+    "energyKcal": 105
+   },
+   "더단백 드링크 바나나": {
+    "foodCode": "P119-204020400-0978",
+    "amount": "250mL",
+    "sodiumMg": 20,
+    "energyKcal": 105
+   },
+   "더단백 드링크 멜론": {
+    "foodCode": "P119-204020400-0795",
+    "amount": "250mL",
+    "sodiumMg": 22.5,
+    "energyKcal": 110
+   },
+   "더단백 드링크 커피": {
+    "foodCode": "P109-201020000-2118",
+    "amount": "250mL",
+    "sodiumMg": 60,
+    "energyKcal": 110
+   },
+   "더단백 드링크 밀크티": {
+    "foodCode": "P119-204020400-0977",
+    "amount": "250mL",
+    "sodiumMg": 20,
+    "energyKcal": 105
+   },
+   "더단백 드링크 민트초코": {
+    "foodCode": "P119-204020400-0941",
+    "amount": "250mL",
+    "sodiumMg": 30,
+    "energyKcal": 105
+   },
+   "그릭데이 시그니처 그릭요거트": {
+    "foodCode": "P119-202040200-0578",
+    "amount": "100g",
+    "sodiumMg": 30,
+    "energyKcal": 161
+   },
+   "테이크핏 맥스 초코맛": {
+    "foodCode": "P109-801080100-1449",
+    "amount": "250mL",
+    "sodiumMg": 200,
+    "energyKcal": 100
+   }
+  },
+  "recipes": [
+   "recipe:28",
+   "recipe:29",
+   "recipe:33",
+   "recipe:36",
+   "recipe:37",
+   "recipe:38",
+   "recipe:137",
+   "recipe:640",
+   "recipe:641",
+   "recipe:642",
+   "recipe:391",
+   "recipe:392",
+   "recipe:393",
+   "recipe:501",
+   "recipe:503",
+   "recipe:509",
+   "recipe:512",
+   "recipe:674",
+   "recipe:423",
+   "recipe:427",
+   "recipe:578",
+   "recipe:583",
+   "recipe:584",
+   "recipe:325",
+   "recipe:334",
+   "recipe:335",
+   "recipe:339",
+   "recipe:356",
+   "recipe:363",
+   "recipe:366",
+   "recipe:604",
+   "recipe:614",
+   "recipe:77",
+   "recipe:78",
+   "recipe:286",
+   "recipe:315",
+   "recipe:324",
+   "recipe:62",
+   "recipe:140",
+   "recipe:234",
+   "recipe:349",
+   "recipe:649",
+   "recipe:657",
+   "recipe:659",
+   "recipe:402",
+   "recipe:405",
+   "recipe:407",
+   "recipe:520",
+   "recipe:526",
+   "recipe:527",
+   "recipe:554",
+   "recipe:559",
+   "recipe:560",
+   "recipe:564",
+   "recipe:567",
+   "recipe:570",
+   "recipe:430",
+   "recipe:434",
+   "recipe:590",
+   "recipe:602",
+   "recipe:699",
+   "recipe:704",
+   "recipe:706",
+   "recipe:619",
+   "recipe:621",
+   "recipe:628",
+   "recipe:629",
+   "recipe:632",
+   "recipe:633",
+   "recipe:634",
+   "recipe:635",
+   "recipe:709",
+   "recipe:719",
+   "recipe:721",
+   "recipe:371",
+   "recipe:378",
+   "recipe:379",
+   "recipe:383",
+   "recipe:3062",
+   "recipe:3064",
+   "recipe:3299",
+   "recipe:2967",
+   "recipe:3071",
+   "recipe:3081",
+   "recipe:3262",
+   "recipe:3060",
+   "recipe:3065",
+   "recipe:3288",
+   "recipe:3067",
+   "recipe:3268",
+   "recipe:3068",
+   "recipe:3269",
+   "recipe:851",
+   "recipe:3069",
+   "recipe:861",
+   "recipe:863",
+   "recipe:865",
+   "recipe:873",
+   "recipe:875",
+   "recipe:882",
+   "recipe:889",
+   "recipe:3001",
+   "recipe:922",
+   "recipe:3076",
+   "recipe:937",
+   "recipe:3077",
+   "recipe:3079",
+   "recipe:965",
+   "recipe:970",
+   "recipe:2992",
+   "recipe:980",
+   "recipe:1012",
+   "recipe:751",
+   "recipe:753",
+   "recipe:754",
+   "recipe:1021",
+   "recipe:1027",
+   "recipe:762",
+   "recipe:763",
+   "recipe:764",
+   "recipe:1043",
+   "recipe:777",
+   "recipe:799",
+   "recipe:801",
+   "recipe:832",
+   "recipe:834",
+   "recipe:835",
+   "recipe:2952",
+   "recipe:2957",
+   "recipe:2959",
+   "recipe:3094",
+   "recipe:3007",
+   "recipe:3013",
+   "recipe:3096",
+   "recipe:2962",
+   "recipe:3292"
+  ],
+  "size": {
+   "name": "농심 신라면",
+   "large": "신라면 큰사발",
+   "small": "신라면컵",
+   "style": "간단히 차려 먹을래",
+   "largeMenus": 5,
+   "smallMenus": 29
+  },
+  "low": [
+   "신라면 건면 사발",
+   "멸치칼국수 사발"
+  ]
+ },
+ "previous": null
 }
