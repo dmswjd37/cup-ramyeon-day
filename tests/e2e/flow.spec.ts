@@ -163,7 +163,9 @@ test("접근성 자동 검사(axe) — 처음·결과 열림·한 끼", async ({
   expect(await scan()).toEqual([]);
   await expect(page.getByTestId("step-title")).toBeVisible();
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
-  await page.getByText("재료와 만드는 법").first().click();
+  await page.getByText("재료 원문").first().click();
+  await page.getByText(/만드는 순서/).first().click();
+  await page.getByRole("button", { name: /장보기 목록 열기/ }).click();
   expect(await scan()).toEqual([]);
 });
 
@@ -288,9 +290,10 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   expect(base.y).toBeGreaterThanOrEqual(main.y + main.height);
   expect(Math.abs(base.y - side.y)).toBeLessThan(2);
   expect(side.x).toBeGreaterThanOrEqual(base.x + base.width);
-  await tray.getByTestId("info-main").getByText("재료와 만드는 법").click();
+  await tray.getByTestId("info-main").getByText("재료 원문").click();
+  await tray.getByText(/만드는 순서/).first().click();
   await expect(
-    tray.getByTestId("info-main").getByRole("listitem").first(),
+    tray.getByTestId("cook-steps").first().getByRole("listitem").first(),
   ).toBeVisible();
   await expect(page.getByTestId("meal-total")).not.toContainText(
     "기준을 넘어요",

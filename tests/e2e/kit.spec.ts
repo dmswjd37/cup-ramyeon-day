@@ -1,0 +1,246 @@
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+type Shared = { files: { name: string; type: string; size: number }[]; keys: string[] };
+declare global {
+  interface Window {
+    shared: Shared[];
+    copied: string[];
+  }
+}
+
+/** 공유·복사 기능을 흉내 낸다. share: 결과(ok) 또는 오류 이름, null이면 지원하지 않는 기기 */
+async function device(page: Page, { share = null, copy = true }: { share?: string | null; copy?: boolean } = {}) {
+  await page.addInitScript(
+    ({ share, copy }) => {
+      window.shared = [];
+      window.copied = [];
+      const set = (k: string, value: unknown) => Object.defineProperty(navigator, k, { value, configurable: true });
+      set("canShare", share === null ? undefined : () => true);
+      set("share", share === null ? undefined : async (d: ShareData) => {
+        window.shared.push({ files: d.files!.map((f) => ({ name: f.name, type: f.type, size: f.size })), keys: Object.keys(d) });
+        if (share !== "ok") throw new DOMException("", share);
+      });
+      set("clipboard", { writeText: async (t: string) => {
+        if (!copy) throw new DOMException("", "NotAllowedError");
+        window.copied.push(t);
+      } });
+    },
+    { share, copy },
+  );
+}
+
+async function start(page: Page, style: RegExp, cup = 0) {
+  await page.goto("/");
+  const step = page.getByTestId("profile-step");
+  await step.getByRole("button", { name: "19~29세" }).click();
+  await step.getByRole("button", { name: "여성" }).click();
+  await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
+  await page.getByRole("button", { name: style }).first().click();
+  await expect(page.getByTestId("meal-kit")).toBeVisible();
+}
+const open = (page: Page) => page.getByRole("button", { name: /장보기 목록 열기/ }).click();
+const list = (page: Page) => page.getByTestId("shopping-list");
+const nameOf = (page: Page, slot: string) => page.getByTestId(`slot-${slot}`).locator("p.font-black").innerText();
+const COOK = /조금 요리할래/;
+const SIMPLE = /간단히 차려/;
+const BUY = /사서 먹을래/;
+
+test("식사 방식별 목록: 요리는 재료와 순서, 간단히·사서는 고른 제품과 근거", async ({ page }) => {
+  await device(page);
+  await start(page, COOK);
+  await open(page);
+  await expect(list(page).getByRole("heading", { name: `「${await nameOf(page, "main")}」 재료` })).toBeVisible();
+  await expect(list(page)).toContainText(await nameOf(page, "base"));
+  await expect(page.getByTestId("cook-steps").first()).toContainText("만드는 순서");
+
+  await page.getByRole("button", { name: SIMPLE }).first().click();
+  // 열어 둔 목록은 그대로 열려 있고 내용만 바뀐다
+  await expect(list(page)).not.toContainText("레시피 DB");
+  await expect(page.getByTestId("cook-steps")).toHaveCount(0);
+  await expect(page.getByTestId("heat-note")).toContainText("확인된 자료가 없어요");
+
+  await page.getByRole("button", { name: BUY }).first().click();
+  await expect(page.getByTestId("heat-note")).toHaveCount(0);
+  await expect(list(page).getByRole("checkbox")).toHaveCount(2);
+  for (const slot of ["main", "side"]) await expect(list(page)).toContainText(await nameOf(page, slot));
+  await expect(list(page)).toContainText(/AI 답변 \d+개 중 \d+개/);
+  await expect(list(page).getByRole("link").first()).toHaveAttribute("href", /genrank\.com\/ko-kr\/q\//);
+  await expect(list(page)).toContainText("파는 곳, 가격, 재고는 확인된 자료가 없어");
+});
+
+test("메뉴·다시 뽑기·방식·컵이 바뀌면 목록도 바뀌고, 남는 것의 체크는 이어진다", async ({ page }) => {
+  await device(page);
+  await start(page, BUY);
+  await open(page);
+  const [main, side] = [await nameOf(page, "main"), await nameOf(page, "side")];
+  await list(page).getByRole("checkbox", { name: side }).check();
+  await expect(page.getByTestId("shopping-progress")).toContainText("2개 중 1개");
+
+  await page.getByTestId("slot-main").getByRole("button", { name: /다른 것/ }).click();
+  await expect(list(page)).not.toContainText(main);
+  await expect(list(page)).toContainText(await nameOf(page, "main"));
+  await expect(list(page).getByRole("checkbox", { name: side })).toBeChecked();
+
+  const before = await nameOf(page, "main");
+  await page.getByRole("button", { name: "다시 뽑기", exact: true }).click();
+  await expect(list(page)).not.toContainText(before);
+  await expect(list(page)).toContainText(await nameOf(page, "main"));
+
+  await page.getByTestId("ramen-list").getByRole("button").nth(3).click();
+  await expect(list(page)).toContainText(await nameOf(page, "main"));
+  await expect(list(page)).toContainText(await nameOf(page, "side"));
+  await expect(list(page).getByRole("checkbox")).toHaveCount(2);
+
+  // 처음부터 다시 고르면 체크도 비운다. 저장소에는 아무것도 남지 않는다
+  await page.getByRole("button", { name: /다른 컵라면 고르기/ }).click();
+  await expect(page.getByTestId("meal-kit")).toHaveCount(0);
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, location.search + location.hash])).toEqual([0, 0, ""]);
+});
+
+test("흔들어 다시 뽑으면 목록이 바뀌고, 체크한 뒤에는 흔들려도 그대로다", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await device(page);
+  await start(page, COOK);
+  await open(page);
+  const shake = () =>
+    page.evaluate(() => {
+      for (const x of [20, -20, 20, -20]) window.dispatchEvent(new DeviceMotionEvent("devicemotion", { acceleration: { x, y: 0, z: 0 } }));
+    });
+  const first = await nameOf(page, "main");
+  await list(page).scrollIntoViewIfNeeded();
+  await shake();
+  await expect(list(page)).not.toContainText(first);
+  await list(page).getByRole("checkbox").first().check();
+  const kept = await list(page).textContent();
+  await page.waitForTimeout(1300); // 연달아 흔든 것으로 세지 않는 시간
+  await shake();
+  await expect(page.getByTestId("meal-tray")).toContainText("흔들어도 바뀌지 않아요");
+  expect(await list(page).textContent()).toBe(kept);
+});
+
+test("목록 복사: 성공하면 알리고, 체크가 바뀌면 안내를 지운다. 개인정보는 없다", async ({ page }) => {
+  await device(page);
+  await start(page, COOK);
+  await open(page);
+  await list(page).getByRole("checkbox").first().check();
+  await list(page).getByRole("button", { name: "목록 전체 복사" }).click();
+  await expect(list(page)).toContainText("장보기 목록을 복사했어요");
+  const [text] = await page.evaluate(() => window.copied);
+  expect(text).toContain("☑");
+  expect(text.match(/[☑☐]/g)).toHaveLength(await list(page).getByRole("checkbox").count());
+  expect(text).not.toMatch(/여성|19~29|신라면/);
+  await list(page).getByRole("checkbox").first().uncheck();
+  await expect(list(page)).not.toContainText("복사했어요");
+});
+
+test("복사가 막히면 성공이라고 하지 않고 글을 보여 준다", async ({ page }) => {
+  await device(page, { copy: false });
+  await start(page, BUY);
+  await open(page);
+  await list(page).getByRole("button", { name: "목록 전체 복사" }).click();
+  const box = list(page).getByRole("textbox", { name: /직접 골라 복사/ });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue(/장보기 목록/);
+  await expect(list(page)).not.toContainText("복사했어요");
+});
+
+test("식판 이미지 저장: 지금 식판으로 PNG를 내려받고, 메뉴가 바뀌면 지난 그림을 치운다", async ({ page }) => {
+  await device(page);
+  const sent: string[] = [];
+  await start(page, BUY);
+  page.on("request", (r) => void (/^https?:/.test(r.url()) && sent.push(r.url())));
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "식판 이미지 저장" }).click()]);
+  expect(file.suggestedFilename()).toBe("컵라면먹은날-한끼식판.png");
+  const png = readFileSync(await file.path());
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1400]);
+  expect(png.length).toBeGreaterThan(50_000);
+  expect(sent).toEqual([]);
+  await expect(page.getByTestId("card-message")).toContainText("내려받기를 시작했어요");
+  const preview = page.getByTestId("card-preview");
+  await expect(preview).toHaveAttribute("alt", new RegExp((await nameOf(page, "main")).replace(/[()&!+]/g, ".")));
+  await expect(preview).not.toHaveAttribute("alt", /여성|19~29/);
+
+  await page.getByTestId("slot-main").getByRole("button", { name: /다른 것/ }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByTestId("card-message")).toBeEmpty();
+});
+
+test("가상 비교에서 컵을 바꿔도 그림은 실제로 고른 컵이고, 기준을 넘으면 비교용이라고 적는다", async ({ page }) => {
+  await device(page);
+  await start(page, BUY);
+  await page.getByTestId("cup-compare").getByLabel("견줄 컵라면").selectOption({ label: "신라면 건면 사발 (작은컵)" });
+  // 이 컵에 「사서」는 기준 이내 메인이 하나뿐이라, 다른 것으로 바꾸면 기준을 넘는다
+  await page.getByTestId("slot-main").getByRole("button", { name: /다른 것/ }).click();
+  await expect(page.getByTestId("meal-state")).toHaveAttribute("data-fit", "compare");
+  await page.getByRole("button", { name: "메뉴 글로 복사" }).click();
+  await expect(page.getByTestId("meal-kit")).toContainText("메뉴를 글로 복사했어요");
+  const [text] = await page.evaluate(() => window.copied);
+  expect(text).toContain("컵라면: 신라면 큰사발");
+  expect(text).not.toContain("건면");
+  expect(text).toContain("비교용 한 끼");
+  expect(text).toContain("2026-12-27 주");
+  await page.getByRole("button", { name: "식판 이미지 저장" }).click();
+  await expect(page.getByTestId("card-preview")).toHaveAttribute("alt", /비교용 한 끼\. 신라면 큰사발/);
+});
+
+for (const [result, message] of [
+  ["ok", "고른 앱으로 식판 그림을 넘겼어요"],
+  ["AbortError", "공유를 취소했어요"],
+  ["NotAllowedError", "한 번 더 눌러 주세요"],
+  ["DataError", "공유하지 못했어요"],
+] as const)
+  test(`공유(${result}): ${message}`, async ({ page }) => {
+    await device(page, { share: result });
+    await start(page, SIMPLE);
+    expect(await page.evaluate(() => window.shared.length)).toBe(0);
+    await page.getByRole("button", { name: "공유하기" }).click();
+    await expect(page.getByTestId("card-message")).toContainText(message);
+    if (result !== "ok") await expect(page.getByTestId("card-message")).not.toContainText("넘겼어요");
+    // 그림 파일과 서비스 이름만 넘긴다. 주소는 넣지 않는다
+    const [shared] = await page.evaluate(() => window.shared);
+    expect(shared.keys).toEqual(["files", "title"]);
+    expect(shared.files).toMatchObject([{ name: "컵라면먹은날-한끼식판.png", type: "image/png" }]);
+    await expect(page.getByRole("button", { name: "메뉴 글로 복사" })).toHaveCount(result === "DataError" ? 1 : 0);
+  });
+
+test("그림을 만들지 못하면 알리고 글로 복사하게 한다", async ({ page }) => {
+  await device(page, { share: "ok" });
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.toBlob = (done) => done(null);
+  });
+  await start(page, SIMPLE);
+  for (const name of ["식판 이미지 저장", "공유하기"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.getByTestId("card-message")).toContainText("그림을 만들지 못했어요");
+  }
+  await expect(page.getByTestId("card-preview")).toHaveCount(0);
+  await page.getByRole("button", { name: "메뉴 글로 복사" }).click();
+  expect(await page.evaluate(() => window.copied)).toHaveLength(1);
+});
+
+test("키보드와 접근성: 열기·체크·저장을 키보드로 하고 자동 검사를 통과한다", async ({ page }) => {
+  await device(page);
+  await start(page, COOK);
+  const toggle = page.getByRole("button", { name: /장보기 목록/ });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  // 제품 줄에는 근거 링크가 있어 첫 번째가 체크 칸이다
+  await expect(list(page).getByRole("checkbox").first()).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(list(page).getByRole("checkbox").first()).toBeChecked();
+  const save = page.getByRole("button", { name: "식판 이미지 저장" });
+  await save.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("card-preview")).toBeVisible();
+  await expect(save).toBeFocused();
+  await page.waitForTimeout(300);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // 누르는 칸의 높이
+  for (const b of await page.getByTestId("meal-kit").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
