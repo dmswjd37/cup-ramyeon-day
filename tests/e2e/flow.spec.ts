@@ -656,3 +656,65 @@ test("새 자료를 가져오지 못한 것이 확인되면 마지막 성공 날
   await expect(page.getByRole("main").getByTestId("data-failure")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
 });
+
+test.describe("컵 그림·본문·차트의 나트륨 비율이 같다", () => {
+  /** 세 곳의 숫자와 국물 높이. 숫자가 그림 밖으로 나가지 않는지도 잰다 */
+  const read = (page: Page) =>
+    page.getByTestId("result").evaluate((root) => {
+      const svg = root.querySelector(".noodle-bg svg")!;
+      const number = [...svg.querySelectorAll("text")].find((t) => t.textContent!.endsWith("%"))!;
+      const [n, s] = [number.getBoundingClientRect(), svg.getBoundingClientRect()];
+      const row = [...root.querySelectorAll("[data-testid=nutrient-chart] li")].find((li) => li.textContent!.startsWith("나트륨"))!;
+      return {
+        cup: number.textContent,
+        body: root.querySelector("[data-testid=eaten-summary]")!.textContent!.match(/나트륨은 (\d+%)/)![1],
+        chart: row.querySelector(".font-black")!.textContent,
+        soupTop: Number(svg.querySelector('rect[fill="#ffb300"]')!.getAttribute("y")),
+        inside: n.left > s.left && n.right < s.right && n.top > s.top && n.bottom < s.bottom,
+      };
+    });
+  const choose = async (page: Page, age: string, sex: string, cup: RegExp) => {
+    const step = page.getByTestId("profile-step");
+    await step.getByRole("button", { name: age }).click();
+    await step.getByRole("button", { name: sex, exact: true }).click();
+    await page.getByTestId("ramen-list").getByRole("button", { name: cup }).first().click();
+  };
+
+  for (const width of [320, 360, 390, 430, 1280])
+    test(`${width}px: 75세 이상 여성과 삼양1963 큰컵은 세 곳 모두 105%이고, 국물은 100%에서 멈춘다`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await choose(page, "75세 이상", "여성", /삼양1963/);
+      await expect(page.getByTestId("eaten-summary")).toContainText("(1,891mg / 1,800mg)");
+      expect(await read(page)).toEqual({ cup: "105%", body: "105%", chart: "105%", soupTop: 86, inside: true });
+      // 한 끼를 더해도 그림과 본문은 컵라면 1개의 비율이다
+      await page.getByRole("button", { name: /간단히 차려/ }).click();
+      await expect(page.getByTestId("tray")).toBeVisible();
+      expect(await read(page)).toMatchObject({ cup: "105%", body: "105%", soupTop: 86 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+
+  test("모든 나이대·성별에서 세 곳이 같고, 100% 아래에서는 국물이 비율만큼 찬다", async ({ page }) => {
+    await page.goto("/");
+    let [under, over] = [0, 0];
+    for (const age of ["12~14세", "15~18세", "19~29세", "30~49세", "50~64세", "65~74세", "75세 이상"])
+      for (const sex of ["여성", "남성"])
+        for (const cup of [/삼양1963/, /신라면 큰사발/]) {
+          await choose(page, age, sex, cup);
+          const r = await read(page);
+          const label = `${age} ${sex} ${cup}`;
+          expect([r.cup, r.chart], label).toEqual([r.body, r.body]);
+          const percent = parseInt(r.body);
+          if (percent > 100) {
+            over++;
+            expect(r.soupTop, label).toBe(86);
+          } else {
+            under++;
+            // 반올림한 숫자와 견주므로 0.5%(0.77)까지 차이 날 수 있다
+            expect(Math.abs(r.soupTop - (240 - 1.54 * percent)), label).toBeLessThanOrEqual(0.771);
+          }
+        }
+    expect(under).toBeGreaterThan(0);
+    expect(over).toBeGreaterThan(0);
+  });
+});

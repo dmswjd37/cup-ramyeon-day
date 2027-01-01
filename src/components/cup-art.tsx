@@ -98,7 +98,7 @@ function RisingNoodles({ topY }: { topY: number }) {
 }
 
 /**
- * 나의 컵. stickers: 고른 값(나이·성별), lid: 고른 라면 뚜껑, soup: 0~1 국물 높이(결과 화면에서 나트륨 비율), opening: 뚜껑이 열리고 면이 올라간 상태
+ * 나의 컵. stickers: 고른 값(나이·성별), lid: 고른 라면 뚜껑, soup: 하루 기준 대비 나트륨 비율(1 = 100%). 국물은 컵 높이(100%)에서 멈추고 숫자는 실제 비율 그대로 적는다, opening: 뚜껑이 열리고 면이 올라간 상태
  */
 export function Cup({
   title,
@@ -115,7 +115,8 @@ export function Cup({
   opening?: boolean;
   className?: string;
 }) {
-  const level = soup === null || soup === undefined ? null : Math.max(0, Math.min(1, soup));
+  const ratio = soup === null || soup === undefined ? null : Math.max(0, soup);
+  const level = ratio === null ? null : Math.min(1, ratio);
   // 컵 몸통: 위 폭 220, 아래 폭 170, 높이 170 (x 40~260, y 70~240)
   const topY = 78;
   const botY = 240;
@@ -145,10 +146,10 @@ export function Cup({
         <path d={`M40 ${topY} L260 ${topY} L255 104 L45 104 Z`} fill="#8c1d17" opacity="0.35" />
       </g>
       {/* 라벨: 결과 화면(soup 있음)에서는 국물 높이와 비율을 보여 주고 라벨은 숨긴다 */}
-      {level !== null ? (
+      {ratio !== null ? (
         <g>
           <text x="150" y="168" textAnchor="middle" fontSize="44" fontWeight="900" fill="#fff" stroke="#5c1410" strokeWidth="5" paintOrder="stroke">
-            {Math.round(level * 100)}%
+            {Math.round(ratio * 100)}%
           </text>
           <text x="150" y="192" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff" stroke="#5c1410" strokeWidth="3" paintOrder="stroke">
             나트륨 · {title}
