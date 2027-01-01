@@ -34,7 +34,7 @@ export default async function QuestionPageView({ params }: PageProps<"/questions
   const answersOf = (p: AppProduct) => p.mentions.find((m) => m.slug === q.slug)!.answers;
   const cups = [...q.cups].sort((a, b) => answersOf(b) - answersOf(a));
   return (
-    <Page crumbs={[...q.categories.slice(0, 1).map((c) => ({ href: pagePath.category(c), label: CATEGORY_LABEL[c] ?? c })), { href: pagePath.question(q.slug), label: "질문" }]}>
+    <Page crumbs={[...q.categories.filter((c) => CATEGORY_LABEL[c]).slice(0, 1).map((c) => ({ href: pagePath.category(c), label: CATEGORY_LABEL[c] })), { href: pagePath.question(q.slug), label: "질문" }]}>
       <header className="space-y-4">
         <p className="text-sm font-bold text-ramen-deep">AI에게 이렇게 물었어요</p>
         <h1 className="relative rounded-3xl bg-ramen p-5 text-3xl font-black leading-tight text-on-ramen after:absolute after:-bottom-3 after:left-10 after:h-6 after:w-6 after:rotate-45 after:bg-ramen sm:text-4xl">「{q.text}」</h1>

@@ -5,11 +5,11 @@ import { Cup, lidName } from "@/components/cup-art";
 import { GenRankLink } from "@/components/genrank-link";
 import { CupShelf, MentionList, Page, Section, StartButton, cupColor, num } from "@/components/page-parts";
 import { genrankEntityUrl } from "@/lib/genrank/links";
-import { brandPages, cupSlug, cupsWithPage, findCup, pagePath } from "@/lib/pages/catalog";
+import { brandPages, cupSlug, cupsWithPage, findCup, pagePairs, pagePath } from "@/lib/pages/catalog";
 import { data } from "@/lib/pages/data";
 import { pageMeta } from "@/lib/pages/site";
 import { dailyReference } from "@/lib/nutrition/reference";
-import { lowCalorieFinding, menuCounts, pairOf, sizePairs } from "@/lib/plan/discovery";
+import { lowCalorieFinding, menuCounts, pairOf } from "@/lib/plan/discovery";
 import { sodiumByAge } from "@/lib/plan/kdri";
 import { displayName } from "@/lib/plan/recommend";
 import { topicJosa } from "@/lib/plan/status";
@@ -53,7 +53,7 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
   const one = n.perPackage!;
   const name = displayName(p.name);
   const listed = data.ramen.includes(p.id);
-  const pair = pairOf(sizePairs(data), p.id);
+  const pair = pairOf(pagePairs(data), p.id);
   const other = pair && (pair.large.id === p.id ? pair.small : pair.large);
   const low = lowCalorieFinding(data);
   const reversed = low?.reversed.some((x) => x.id === p.id);
@@ -120,7 +120,7 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
           {listed && <p>이번 주 AI가 추천한 이름의 컵라면 {data.ramen.length}개 중 1개 나트륨이 <strong>{rank}번째로 많아요.</strong></p>}
           {pair && other && (
             <p>
-              AI가 추천한 이름은 「{pair.names[0].name}」 하나지만 <Link href={pagePath.cup(other)} className="font-bold underline underline-offset-2">{displayName(other.name)}</Link>도 있어요. 작은컵은 큰컵보다 무게가{" "}
+              {listed ? "AI가 추천한" : "GenRank의"} 이름은 「{pair.names[0].name}」 하나지만 <Link href={pagePath.cup(other)} className="font-bold underline underline-offset-2">{displayName(other.name)}</Link>도 있어요. 작은컵은 큰컵보다 무게가{" "}
               {Math.round((1 - pair.weight) * 100)}% 적고, 나트륨은 <strong>{Math.round((1 - pair.sodium) * 100)}%</strong> 적어요.
             </p>
           )}
@@ -179,7 +179,10 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
             <MentionList mentions={p.mentions} />
           </>
         ) : (
-          <p>{data.weekStart} 주 GenRank 측정에서는 이 이름이 추천되지 않았어요. 영양값만 보여 드려요.</p>
+          <p data-testid="past-cup">
+            {data.weekStart} 주 GenRank 측정에서는 이 이름이 추천되지 않았어요. {p.lastRecommended && <strong>{p.lastRecommended} 주까지의 지난 추천이에요. </strong>}
+            지금은 영양값만 보여 드려요.
+          </p>
         )}
       </Section>
 

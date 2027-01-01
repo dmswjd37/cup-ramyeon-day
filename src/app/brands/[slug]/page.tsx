@@ -39,7 +39,7 @@ export default async function BrandPageView({ params }: PageProps<"/brands/[slug
         <h1 className="text-4xl font-black leading-tight">{heading(b)}</h1>
         {b.pair ? (
           <p className="rounded-2xl border-2 border-ink bg-sun-soft p-4 text-lg" data-testid="page-finding">
-            AI가 추천한 이름은 같아도, 작은컵은 무게가 큰컵의 {pct(b.pair.weight)}이고 나트륨은 <strong className="text-2xl font-black text-ramen-deep">{pct(b.pair.sodium)}</strong>예요. 100{b.pair.large.nutrition!.unit}당 나트륨은 큰컵 {num(b.pair.large.nutrition!.per100.sodiumMg, "mg")}, 작은컵 {num(b.pair.small.nutrition!.per100.sodiumMg, "mg")}이에요.
+            {b.mentions.length ? "AI가 추천한" : "GenRank의"} 이름은 같아도, 작은컵은 무게가 큰컵의 {pct(b.pair.weight)}이고 나트륨은 <strong className="text-2xl font-black text-ramen-deep">{pct(b.pair.sodium)}</strong>예요. 100{b.pair.large.nutrition!.unit}당 나트륨은 큰컵 {num(b.pair.large.nutrition!.per100.sodiumMg, "mg")}, 작은컵 {num(b.pair.small.nutrition!.per100.sodiumMg, "mg")}이에요.
           </p>
         ) : (
           spread && <SpreadNote spread={spread} same={`${b.name} 컵라면`} />

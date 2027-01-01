@@ -2,12 +2,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { genrankQuestionUrl } from "@/lib/genrank/links";
-import { data } from "@/lib/pages/data";
+import { data, status } from "@/lib/pages/data";
 import { pagePath, startWithCup, type Spread } from "@/lib/pages/catalog";
 import { foodLook } from "@/lib/plan/food-look";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppProduct, MealItem, ProductMention } from "@/lib/plan/types";
 import { Lid, lidColor, lidName } from "./cup-art";
+import { DataFailure, DataStatus } from "./data-status";
 import { FoodArt } from "./food-art";
 import { GenRankLink } from "./genrank-link";
 
@@ -18,6 +19,8 @@ export const cupColor = (p: AppProduct) => lidColor(Math.max(0, data.ramen.index
 
 export function Page({ crumbs, children }: { crumbs: { href: string; label: string }[]; children: ReactNode }) {
   return (
+    <>
+    <DataFailure data={data} status={status} />
     <main id="main" className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6">
       <nav aria-label="현재 위치" className="text-sm">
         <ol className="flex flex-wrap gap-x-2">
@@ -31,12 +34,14 @@ export function Page({ crumbs, children }: { crumbs: { href: string; label: stri
       {children}
       <footer className="space-y-2 border-t-2 border-line/30 pt-6 text-sm text-ink-soft">
         <p>출처: GenRank.com 질문별 AI 답변 {data.weekStart} 주 측정, 식품의약품안전처 식품영양성분DB정보(공공데이터포털)</p>
+        <DataStatus data={data} status={status} />
         <p>AI 추천 횟수는 영양이 좋다는 뜻이 아니에요. AI가 말한 이름에는 컵 크기가 없고, 봉지라면을 두고 한 말일 수도 있어요. 나이대 집단의 참고 정보이며 의학적 조언이 아니에요.</p>
         <p>
           <Link href={pagePath.cups()} className="font-bold underline underline-offset-2">컵라면 영양정보 모두 보기</Link>
         </p>
       </footer>
     </main>
+    </>
   );
 }
 
@@ -80,7 +85,7 @@ export function CupShelf({ cups, note }: { cups: AppProduct[]; note?: (p: AppPro
                 {p.nutrition!.packageAmount}
                 {p.nutrition!.unit} · 나트륨 {num(p.nutrition!.perPackage!.sodiumMg, "mg")} · {num(p.nutrition!.perPackage!.energyKcal, "kcal")}
               </span>
-              {note && <span className="text-sm font-bold">{note(p)}</span>}
+              {data.resting.includes(p.id) ? <span className="text-sm font-bold">이번 주 추천에는 없어요</span> : note && <span className="text-sm font-bold">{note(p)}</span>}
             </Link>
           </li>
         );

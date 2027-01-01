@@ -141,7 +141,7 @@ export function ogImage({ kicker, title, facts, cup, lids = [], foods = [] }: Og
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28 }}>
             <span style={{ color: "#b3261e" }}>{SITE_NAME}</span>
-            <span style={{ fontWeight: 500, fontSize: 24, color: "#4a3f36" }}>{`식약처 영양값 · GenRank ${data.weekStart} 주`}</span>
+            <span style={{ fontWeight: 500, fontSize: 24, color: "#4a3f36" }}>{cup && data.resting.includes(cup.id) ? "식약처 영양값" : `식약처 영양값 · GenRank ${data.weekStart} 주`}</span>
           </div>
         </div>
       </div>

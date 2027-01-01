@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Planner } from "@/components/planner";
-import { brandPages, categoryPages, pagePath } from "@/lib/pages/catalog";
-import { data } from "@/lib/pages/data";
+import { brandPages, categoryPages, cupsWithPage, pagePath } from "@/lib/pages/catalog";
+import { data, status } from "@/lib/pages/data";
 import { SITE_NAME, pageMeta } from "@/lib/pages/site";
 import { KDRI_SOURCE } from "@/lib/plan/kdri";
+import { DataFailure, DataStatus } from "@/components/data-status";
 import { GenRankLink } from "@/components/genrank-link";
 import { CATEGORY_LABEL, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 
@@ -17,7 +18,7 @@ export const metadata = {
 };
 
 const pages = [
-  { href: pagePath.cups(), label: `컵라면 ${data.ramen.length}종 영양정보` },
+  { href: pagePath.cups(), label: `컵라면 ${cupsWithPage(data).length}종 영양정보` },
   ...brandPages(data).map((b) => ({ href: pagePath.brand(b.slug), label: b.kind === "brand" ? `${b.name} 컵라면` : `${b.name} 큰컵·작은컵` })),
   ...categoryPages(data).map((c) => ({ href: pagePath.category(c.key), label: c.label })),
 ];
@@ -28,6 +29,7 @@ const categories = [...new Set(questions.flatMap(([, q]) => q.categories))];
 export default function Home() {
   return (
     <main id="main">
+      <DataFailure data={data} status={status} />
       <Planner data={data} />
       <footer className="mx-auto max-w-7xl space-y-2 px-4 pb-28 sm:px-6 lg:px-10 text-sm text-ink-soft lg:pb-10">
         <div className="space-y-2 border-t-2 border-line/30 pt-6">
@@ -41,6 +43,7 @@ export default function Home() {
             ))}
           </ul>
         </nav>
+        <DataStatus data={data} status={status} />
         <div data-testid="genrank-sources">
           <p>출처: GenRank.com, 질문별 AI 답변, {data.weekStart} 주 측정</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">

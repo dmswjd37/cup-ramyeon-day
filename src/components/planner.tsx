@@ -515,7 +515,12 @@ export function Planner({ data }: { data: AppData }) {
       if (from.id) setRamenId(from.id);
     };
     const frame = requestAnimationFrame(read);
-    return () => cancelAnimationFrame(frame);
+    // 첫 화면을 연 채로 주소만 바꾸면 페이지가 새로 열리지 않는다
+    window.addEventListener("hashchange", read);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", read);
+    };
   }, [data]);
   // 랜덤 추천 순서를 정하는 값(0~1). 방식을 고르거나 「다시 뽑기」를 누를 때만 바뀐다
   const [seed, setSeed] = useState(0);

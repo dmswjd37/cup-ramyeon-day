@@ -42,6 +42,9 @@ export const cupsWithPage = (data: AppData): AppProduct[] => [...data.ramen, ...
 
 export const findCup = (data: AppData, slug: string) => cupsWithPage(data).find((p) => cupSlug(p) === readSlug(slug)) ?? null;
 
+/** 큰컵·작은컵 짝. 이번 주에 추천되지 않은 컵도 넣어 페이지 주소를 유지한다 */
+export const pagePairs = (data: AppData): SizePair[] => sizePairs({ ...data, ramen: [...data.ramen, ...data.resting] });
+
 export interface BrandPage {
   slug: string;
   name: string;
@@ -64,15 +67,14 @@ export function brandPages(data: AppData): BrandPage[] {
       names: [{ name: b.name, slug: b.slug }],
       mentions: b.mentions,
       // 제조사는 식약처 DB 값으로 확인한다. 다른 회사가 만든 제품은 GenRank 이름에 브랜드가 적힌 것만
-      cups: data.ramen.flatMap((id): BrandPage["cups"] => {
-        const cup = data.products[id];
+      cups: cupsWithPage(data).flatMap((cup): BrandPage["cups"] => {
         return cup.nutrition?.maker?.includes(b.name) ? [{ cup, basis: "maker" }] : named(cup) ? [{ cup, basis: "name" }] : [];
       }),
       menus: data.meal.items.filter((i) => i.productId && named(data.products[i.productId])),
       pair: null,
     };
   });
-  const families = sizePairs(data).map((pair): BrandPage => ({
+  const families = pagePairs(data).map((pair): BrandPage => ({
     slug: pair.names[0].slug,
     name: pair.names[0].name,
     kind: "family",
@@ -122,11 +124,12 @@ export interface CategoryPage extends Linked {
   questions: QuestionPage[];
 }
 
+/** 화면 이름을 확인해 넣은 카테고리만 페이지를 만든다. 새 카테고리는 갱신 기록에 남는다 */
 export function categoryPages(data: AppData): CategoryPage[] {
   const questions = questionPages(data);
-  return [...new Set(questions.flatMap((q) => q.categories))].map((key) => {
+  return [...new Set(questions.flatMap((q) => q.categories))].filter((key) => CATEGORY_LABEL[key]).map((key) => {
     const qs = questions.filter((q) => q.categories.includes(key));
-    return { key, label: CATEGORY_LABEL[key] ?? key, questions: qs, ...linkedTo(data, qs.map((q) => q.slug)) };
+    return { key, label: CATEGORY_LABEL[key], questions: qs, ...linkedTo(data, qs.map((q) => q.slug)) };
   });
 }
 
