@@ -19,7 +19,7 @@ describe("라면 먹은 뒤", () => {
   });
 });
 
-describe("화면용 데이터", () => {
+describe("고정된 화면용 데이터", () => {
   it("화면에 쓰는 제품과 질문만 담는다", () => {
     const used = new Set([...data.ramen, ...data.resting, ...data.meal.items.flatMap((i) => i.productId ?? [])]);
     expect(new Set(Object.keys(data.products))).toEqual(used);

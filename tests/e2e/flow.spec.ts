@@ -617,3 +617,11 @@ test("컵만 바꿔 보기: 견줄 컵을 바꾸면 다시 계산하고, 먹은 
   await expect(page.getByTestId("cup-note")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("새 자료를 가져오지 못한 것이 확인되면 마지막 성공 날짜와 함께 알린다", async ({ page }) => {
+  await page.goto("/");
+  const notice = page.getByTestId("data-failure");
+  await expect(notice).toContainText("새로운 자료를 가져오지 못해 마지막으로 확인된 데이터를 표시하고 있어요.");
+  await expect(notice).toContainText("마지막 성공: 2026년 12월 30일 16:27");
+  await expect(page.getByTestId("data-overdue")).toHaveCount(0);
+});
