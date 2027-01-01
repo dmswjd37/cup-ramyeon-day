@@ -13,9 +13,9 @@ const box = async (page: Page, id: string) => (await page.getByTestId(id).boundi
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const pick = async (page: Page) => {
   const step = page.getByTestId("profile-step");
+  await page.getByTestId("ramen-list").getByRole("button").first().click();
   await step.getByRole("button", { name: "19~29세" }).click();
   await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("ramen-list").getByRole("button").first().click();
 };
 /** 움직임이 끝난 뒤의 스크롤 위치 */
 async function settled(page: Page) {
@@ -35,26 +35,27 @@ for (const size of SIZES)
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("첫 화면에서 나이대를 바로 고를 수 있고, 고를 때마다 하단의 작은 컵이 채워진다", async ({ page }) => {
+    test("첫 화면에서 컵라면을 바로 고를 수 있고, 누르는 즉시 하단에 제품 정보가 나온다", async ({ page }) => {
       await page.goto("/");
+      // 스크롤하지 않고 첫 줄의 컵라면을 누를 수 있다. 고르기 전에는 막대가 목록을 가리지 않는다
+      await expect(page.getByTestId("ready-notice")).toHaveCount(0);
+      await expect(page.getByTestId("cup-bar")).toHaveCount(0);
+      for (const i of [0, 1, 2]) await expect(page.getByTestId("ramen-list").getByRole("button").nth(i)).toBeInViewport({ ratio: 1 });
+      await page.getByTestId("ramen-list").getByRole("button").first().click();
+      await expect(page.getByTestId("cup-bar")).toContainText("나트륨 1,550mg");
+      await expect(page.getByTestId("cup-bar")).toContainText("열량 501kcal");
       const bar = await box(page, "cup-bar");
-      const age = page.getByRole("group", { name: "나이대" }).getByRole("button");
-      const last = (await age.nth(size.width === 320 ? 3 : 6).boundingBox())!;
-      expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
       // 막대는 화면의 1/7을 넘지 않는다
       expect(bar.height).toBeLessThanOrEqual(size.height / 7);
 
       const cup = page.getByTestId("cup-bar");
-      await expect(page.getByTestId("profile-done-mobile")).toBeDisabled();
-      await pick(page);
-      await expect(cup.locator("svg")).toContainText("19~29");
-      await expect(cup.locator("svg")).toContainText("여성");
       await expect(cup).toContainText("신라면 큰사발");
       await expect(cup).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("profile-done-mobile")).toBeEnabled();
-      // 29종이 모두 있고, 크기 이름으로 바로 간다
+      // 29종이 모두 있고, 크기로 나눠 볼 수 있다
       await expect(page.getByTestId("ramen-list").getByRole("button")).toHaveCount(29);
-      await page.getByRole("navigation", { name: "컵 크기로 바로 가기" }).getByRole("link", { name: /작은컵/ }).click();
+      await page.getByRole("group", { name: "컵 크기" }).getByRole("button", { name: "작은컵" }).click();
+      await expect(page.getByTestId("ramen-list").getByRole("button")).toHaveCount(16);
       await expect(page.getByRole("heading", { name: /작은컵/ })).toBeInViewport();
       // 큰 컵 아래 버튼이 보이면 막대가 그 위를 덮지 않는다
       await page.getByTestId("profile-done").scrollIntoViewIfNeeded();
@@ -65,6 +66,7 @@ for (const size of SIZES)
     test("결과 순서: 요약 → 방식 → 식판 → 차트 → 표 → 챙기기 → 출처 → 발견", async ({ page }) => {
       await page.goto("/");
       await pick(page);
+      await page.getByTestId("ramen-list").getByRole("button").first().scrollIntoViewIfNeeded();
       await page.getByTestId("profile-done-mobile").click();
       await expect(page.getByTestId("step-title")).toBeFocused();
       await settled(page);
