@@ -394,7 +394,7 @@ test("스크롤하거나 다시 뽑아도 차트는 제자리에 있다(휴대�
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
   const top = () =>
     page
-      .getByTestId(isMobile ? "tray" : "nutrient-chart")
+      .getByTestId(isMobile ? "tray-place" : "nutrient-chart")
       .evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
   const before = await top();
   await page.getByTestId("meal-total").scrollIntoViewIfNeeded();

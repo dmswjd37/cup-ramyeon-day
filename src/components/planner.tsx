@@ -16,6 +16,7 @@ import { MealKit } from "./meal-kit";
 import { CupCompare, CupNote, FINDING_ID, FindingTeaser, SizeFinding } from "./discovery";
 import { NutrientChart } from "./nutrient-chart";
 import { useShake } from "./use-shake";
+import type { Drawn } from "./tray-draw";
 import { GenRankLink } from "./genrank-link";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { dailyReference } from "@/lib/nutrition/reference";
@@ -542,6 +543,10 @@ export function Planner({ data }: { data: AppData }) {
   const [picks, setPicks] = useState<MealPicks>({});
   // 이번 조건에서 나온 음식(오래된 것부터). 다시 뽑기와 「다른 것」에서 뒤로 미룬다
   const [recent, setRecent] = useState<string[]>([]);
+  // 마지막으로 다시 뽑아 식판이 바뀐 일(움직임과 알림에 쓴다). 조건이 바뀌면 비운다
+  const [drawn, setDrawn] = useState<Drawn | null>(null);
+  const draws = useRef(0);
+  const mealAreaRef = useRef<HTMLDivElement>(null);
   // 컵라면 상세 페이지에서 넘어온 경우(/#cup=이름): 그 컵을 골라 두고 주소에서는 바로 지운다
   const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
   useEffect(() => {
@@ -555,6 +560,7 @@ export function Planner({ data }: { data: AppData }) {
       setRamenId(from.id);
       setPicks({});
       setRecent([]);
+      setDrawn(null);
       return true;
     };
     // 첫 화면에서 소식의 컵을 누르면 펼친 소식 아래에 안내가 나오므로 그 자리로 옮긴다
@@ -575,6 +581,7 @@ export function Planner({ data }: { data: AppData }) {
   const clearMeal = () => {
     setPicks({});
     setRecent([]);
+    setDrawn(null);
   };
   const result = useMemo(() => (ramenId && targets ? eatRamen(data, ramenId, targets.sodiumMgMax) : null), [data, ramenId, targets]);
   const ramen = ramenId ? data.products[ramenId] : null;
@@ -610,10 +617,11 @@ export function Planner({ data }: { data: AppData }) {
       (() => {
         setRecent(seen());
         setPicks(next);
+        setDrawn(null);
       })
     );
   };
-  const rerollMeal = () => {
+  const rerollMeal = (by: Drawn["by"]) => {
     if (!style || !meal || !plan) return;
     const next = Math.random();
     const picked = reroll(mealOptions(data, style, next), plan, meal, seen());
@@ -621,6 +629,11 @@ export function Planner({ data }: { data: AppData }) {
     setSeed(next);
     setPicks(picked);
     setRecent(seen());
+    // 메뉴가 실제로 달라졌을 때만 알린다
+    if ((["main", "base", "side"] as const).some((s) => picked[s] !== meal[s]?.id)) {
+      const top = mealAreaRef.current?.querySelector("[data-tray]")?.getBoundingClientRect().top ?? 0;
+      setDrawn({ n: ++draws.current, by, inView: top > 90 && top < window.innerHeight - 60 });
+    }
   };
   const changeStyle = (s: MealStyle) => {
     setStyle(s);
@@ -634,11 +647,10 @@ export function Planner({ data }: { data: AppData }) {
     document.getElementById(`meal-style-${s}`)?.focus();
   };
 
-  const mealAreaRef = useRef<HTMLDivElement>(null);
-  const onReroll = options && plan && meal && reroll(options, plan, meal) ? rerollMeal : null;
+  const canReroll = Boolean(options && plan && meal && reroll(options, plan, meal));
   // 장보기 목록을 체크하는 중: 들고 다니다 흔들려 메뉴가 바뀌지 않게 멈춘다
   const shakePaused = shopping !== null && checkedCount(shopping, checked) > 0;
-  const shake = useShake(mealAreaRef, shakePaused ? null : onReroll, Boolean(meal));
+  const shake = useShake(mealAreaRef, canReroll && !shakePaused ? () => rerollMeal("shake") : null, Boolean(meal));
 
   /** 방식을 누른 뒤: 식판이 화면 밖이면 보일 만큼만 내린다. 누른 버튼이 화면 위로 사라지지 않는 데까지만 움직인다 */
   const revealTray = () =>
@@ -763,7 +775,8 @@ export function Planner({ data }: { data: AppData }) {
                 within={withinStyles}
                 onStyle={changeStyleFromNotice}
                 onSwap={{ base: swapTo("base"), main: swapTo("main"), side: swapTo("side") }}
-                onReroll={onReroll}
+                onReroll={canReroll ? () => rerollMeal("button") : null}
+                drawn={drawn}
                 shake={shake}
                 shakePaused={shakePaused}
               />
@@ -796,7 +809,7 @@ export function Planner({ data }: { data: AppData }) {
                 items={mealItems(meal)}
                 list={shopping}
                 card={mealCard({ ramen: result.ramen, meal, fit, weekStart: data.weekStart, label: (slot) => slotLabel(slot, meal[slot]!) })}
-                shakeOn={shake.available && shake.on && Boolean(onReroll)}
+                shakeOn={shake.available && shake.on && canReroll}
                 checked={checked}
                 onCheck={(l) =>
                   setChecked((c) => {

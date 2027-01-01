@@ -67,6 +67,55 @@ body {
     transform: translateY(-10px) scale(0.9);
   }
 }
+/* 메뉴가 바뀔 때: 먼저 있던 음식이 사라진 뒤 새 음식이 놓인다(모두 420ms) */
+.food-out {
+  opacity: 0;
+  animation: food-out 160ms ease-in;
+}
+.food-next {
+  animation: food-next 280ms 140ms ease-out backwards;
+}
+@keyframes food-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes food-next {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.85);
+  }
+}
+
+/* 「새 식판이 나왔어요!」가 한 번 톡 나타난다 */
+.notice-in {
+  animation: notice-in 240ms ease-out;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+}
+
+/* 흔들기 안내가 나올 때 휴대폰 그림이 한 번만 흔들린다 */
+.phone-wiggle {
+  animation: phone-wiggle 600ms ease-out;
+}
+@keyframes phone-wiggle {
+  20%,
+  60% {
+    transform: rotate(-12deg);
+  }
+  40%,
+  80% {
+    transform: rotate(12deg);
+  }
+}
 
 /* 하나 고를 때마다 하단 막대의 작은 컵이 통 튄다 */
 .cup-pop {

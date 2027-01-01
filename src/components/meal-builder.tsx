@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { MEAL_STYLES, SLOT_LABEL, mealTotal, type Meal, type MealFit, type MealState } from "@/lib/plan/meal";
 import { NUTRIENT_LABEL } from "@/lib/nutrition/types";
 import type { DailyTargets } from "@/lib/plan/kdri";
@@ -6,9 +6,8 @@ import { topicJosa } from "@/lib/plan/status";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "@/lib/plan/types";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
-import { foodLook } from "@/lib/plan/food-look";
-import { FoodArt } from "./food-art";
 import { GenRankLink } from "./genrank-link";
+import { DrawHint, DrawNotice, SwapFood, useTrayMove, type Drawn } from "./tray-draw";
 import type { Shake } from "./use-shake";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -79,8 +78,8 @@ function TrayWell({ slot, item, onSwap, labelAbove = false, className = "" }: { 
   return (
     <li className={`${WELL} flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 text-center max-[359px]:px-1.5 sm:p-4 ${className}`} data-testid={`slot-${slot}`}>
       <p className={`text-sm font-bold text-ramen-deep ${labelAbove ? "" : "self-start"}`}>{label}</p>
-      <div key={item.id} className={`food-in ${labelAbove ? "" : "-mt-5"}`}>
-        <FoodArt look={foodLook(item)} className={wide ? "h-24 sm:h-28" : "h-16 sm:h-20"} />
+      <div className={labelAbove ? "" : "-mt-5"}>
+        <SwapFood item={item} className={wide ? "h-24 sm:h-28" : "h-16 sm:h-20"} />
       </div>
       <p className={`max-w-full font-black leading-snug [overflow-wrap:anywhere] max-sm:min-h-[2lh] ${wide ? "text-lg max-[359px]:text-base sm:text-xl" : "text-[0.95rem] sm:text-base"} ${labelAbove && !wide ? "max-sm:min-h-[3lh]" : ""}`}>{name}</p>
       <p className="flex flex-wrap justify-center gap-x-2.5 text-sm text-ink-soft">
@@ -156,6 +155,7 @@ export function MealTray({
   onStyle,
   onSwap,
   onReroll,
+  drawn,
   shake,
   shakePaused,
 }: {
@@ -174,10 +174,14 @@ export function MealTray({
   onStyle: (s: MealStyle) => void;
   onSwap: Record<MealSlot, (() => void) | null>;
   onReroll: (() => void) | null;
+  /** 마지막으로 다시 뽑아 바뀐 일. 방식이나 컵을 바꾸면 null */
+  drawn: Drawn | null;
   shake: Shake;
   /** 장보기 목록을 체크해 둬서 흔들기를 멈춘 상태 */
   shakePaused: boolean;
 }) {
+  const tray = useRef<HTMLDivElement>(null);
+  useTrayMove(tray, drawn);
   const total = mealTotal(meal);
   const eaten = ramen.nutrition!.perPackage!;
   const over = fit.sodiumExcessMg;
@@ -190,15 +194,20 @@ export function MealTray({
   return (
     <section className="space-y-3 rounded-3xl border-2 border-ink bg-sun-soft p-3 sm:space-y-5 sm:p-7" aria-labelledby="meal-title">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="meal-title" className="text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
-          {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
-        </h3>
+        <div className="min-w-0">
+          <h3 id="meal-title" className="text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
+            {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
+          </h3>
+          {onReroll && <DrawHint shake={shake} paused={shakePaused} />}
+        </div>
         {onReroll && <button type="button" onClick={onReroll} className="min-h-11 shrink-0 rounded-xl bg-ramen px-3.5 py-2 sm:px-5 sm:py-3 font-black text-on-ramen shadow-[0_4px_0_var(--ramen-deep)] transition active:translate-y-1 active:shadow-none">
           다시 뽑기
         </button>}
       </div>
       {/* 밥이 따로면 3칸(위 메인, 아래 밥·국), 밥이 든 메인이면 2칸(왼쪽 메인, 오른쪽 곁들임) */}
-      <div data-tray className={`relative border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-2 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
+      <div className="relative" data-testid="tray-place">
+      <DrawNotice drawn={drawn} menu={SLOTS.flatMap((s) => (meal[s] ? [`${slotLabel(s, meal[s])} ${displayName(meal[s].name)}`] : [])).join(", ")} />
+      <div ref={tray} data-tray className={`relative border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-2 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
         {/* 안내는 식판 아래에 있으므로, 비교용이면 식판에도 바로 붙인다(자리를 차지하지 않는다) */}
         {!fit.ok && <span aria-hidden="true" className="absolute -top-2.5 left-6 z-[1] rounded-full bg-ink px-3 text-sm font-bold text-surface">비교용 한 끼</span>}
         <ul className={`grid gap-2.5 sm:gap-3 ${meal.base ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`} aria-label="고른 한 끼 식판">
@@ -206,6 +215,7 @@ export function MealTray({
           {meal.base && <TrayWell slot="base" item={meal.base} onSwap={onSwap.base} />}
           {meal.side && <TrayWell slot="side" item={meal.side} onSwap={onSwap.side} labelAbove={!meal.base} className={meal.base ? "" : "rounded-r-[2rem]"} />}
         </ul>
+      </div>
       </div>
       <div role="status" className={`space-y-2 rounded-2xl bg-surface p-3 max-sm:text-[0.95rem] max-sm:leading-relaxed sm:space-y-3 sm:p-4 ${fit.ok ? "" : "border-2 border-ink"}`} data-testid="meal-state" data-state={state} data-fit={fit.ok ? "ok" : "compare"}>
         {!fit.ok && <p className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm font-bold text-surface">비교용 한 끼</p>}
@@ -274,10 +284,10 @@ export function MealTray({
       </div>
       {onReroll && shake.available && (
         <div>
-          <button type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
+          <button id="shake-switch" type="button" role="switch" aria-checked={shake.on} onClick={shake.toggle} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-left">
             <span>
               <span className="block font-bold">휴대폰 흔들어서 다시 뽑기</span>
-              <span className="block text-sm text-ink-soft">{shake.on && shakePaused ? "장보기 목록을 체크해 둬서 흔들어도 바뀌지 않아요" : shake.on ? "지금 흔들어 보세요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
+              <span className="block text-sm text-ink-soft">{shake.on && shakePaused ? "장보기 목록을 체크해 둬서 흔들어도 바뀌지 않아요" : shake.on ? "좌우로 두세 번 세게 흔들면 새로 뽑아요" : shake.asking ? "허용할지 묻고 있어요" : "켜면 흔들 때마다 새로 뽑아요"}</span>
             </span>
             <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition ${shake.on ? "justify-end bg-ramen" : "justify-start bg-line"}`}>
               <span className="h-5 w-5 rounded-full bg-surface" />

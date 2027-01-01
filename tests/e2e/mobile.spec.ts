@@ -93,12 +93,14 @@ for (const size of SIZES)
         const again = page.getByRole("button", { name: "다시 뽑기", exact: true });
         await again.scrollIntoViewIfNeeded();
         const at = await settled(page);
-        const top = (await box(page, "tray")).y;
+        // 자리는 움직이지 않는 틀(tray-place)로 잰다. 식판은 뽑을 때 한 번 움직였다가 제자리로 돌아온다
+        const top = (await box(page, "tray-place")).y;
         for (let i = 0; i < 4; i++) {
           await again.click();
           expect(await page.evaluate(() => window.scrollY)).toBe(at);
-          expect((await box(page, "tray")).y).toBe(top);
+          expect((await box(page, "tray-place")).y).toBe(top);
         }
+        await expect.poll(async () => (await box(page, "tray")).y).toBe(top);
         // 「다른 것」: 누른 버튼이 손가락 아래에 남는다
         const swap = page.getByTestId("slot-side").getByRole("button", { name: /다른 것/ });
         if (!(await swap.count())) continue;
