@@ -113,6 +113,7 @@ test("흔들어 다시 뽑으면 목록이 바뀌고, 체크한 뒤에는 흔들
   await shake();
   await expect(list(page)).not.toContainText(first);
   await list(page).getByRole("checkbox").first().check();
+  await expect(page.getByTestId("shopping-progress")).toContainText("흔들어도 메뉴가 바뀌지 않아요");
   const kept = await list(page).textContent();
   await page.waitForTimeout(1300); // 연달아 흔든 것으로 세지 않는 시간
   await shake();
@@ -243,4 +244,76 @@ test("키보드와 접근성: 열기·체크·저장을 키보드로 하고 자�
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // 누르는 칸의 높이
   for (const b of await page.getByTestId("meal-kit").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+// 시험용 데이터(tests/fixtures)에는 가상의 이전 주(2026-12-20)와 견준 결과가 들어 있다
+test("컵라면 소식: 접힌 한 줄로 시작하고, 이유별로 나눠 적고, 상세 페이지로 간다", async ({ page }) => {
+  await page.goto("/");
+  const news = page.getByTestId("week-news");
+  await expect(news).toContainText("새로 추천된 컵라면: 진짬뽕컵");
+  const details = page.getByTestId("week-news-details");
+  await expect(details).toBeHidden();
+  // 접혀 있을 때는 첫 화면을 밀어내지 않는다
+  expect((await news.boundingBox())!.height).toBeLessThanOrEqual(90);
+  await news.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details).toBeVisible();
+  const part = (name: string) => details.locator("section").filter({ has: page.getByRole("heading", { name }) });
+  await expect(part("이번에는 추천에 나오지 않았어요")).toContainText("판매나 품질과는 상관없어요");
+  await expect(part("이 서비스가 목록을 고쳤어요")).toContainText("너구리 큰사발");
+  await expect(part("새로 추천된 컵라면")).not.toContainText("너구리");
+  await expect(part("식약처 영양값이 바뀌었어요")).toContainText("신라면컵: 나트륨");
+  await expect(part("추천한 AI 답변 수가 달라졌어요")).toContainText(/답변 6개 중 \d개 → \d개/);
+  await expect(details).toContainText("2026-12-20 주와 2026-12-27 주 측정을 견줬어요");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await part("새로 추천된 컵라면").getByRole("link", { name: "진짬뽕컵", exact: true }).click();
+  await expect(page).toHaveURL(/\/ramen\//);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("진짬뽕컵");
+});
+
+test("소식의 컵을 누르면 그 컵이 골라지고, 바뀐 발견은 가상 비교로 이어진다. 아무것도 남지 않는다", async ({ page }) => {
+  await page.goto("/");
+  const pressed = page.getByTestId("ramen-list").getByRole("button", { pressed: true });
+  await page.getByTestId("week-news").locator("summary").click();
+  await page.getByRole("link", { name: /이 컵 먹었어요 ?: 진짬뽕컵/ }).click();
+  await expect(pressed).toContainText("진짬뽕컵");
+  await expect(page.getByTestId("arrived")).toBeInViewport();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: "신라면 큰사발 골라 두고 비교하기" }).click();
+  await expect(pressed).toContainText("신라면 큰사발");
+  const step = page.getByTestId("profile-step");
+  await step.getByRole("button", { name: "19~29세" }).click();
+  await step.getByRole("button", { name: "여성" }).click();
+  await expect(page.getByTestId("cup-compare").getByLabel("견줄 컵라면")).toHaveValue("cup:P108-003000400-0975");
+  await expect(page.getByTestId("compare-summary")).toContainText("신라면 큰사발 뒤 5개, 신라면컵 뒤 29개");
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
+});
+
+test("서비스 주소 복사: 첫 화면 주소만 담고, 막히면 직접 복사하게 한다", async ({ page }) => {
+  await device(page);
+  await start(page, BUY);
+  await page.getByRole("button", { name: "이 서비스 주소 복사" }).click();
+  await expect(page.getByText("주소를 복사했어요")).toBeVisible();
+  expect(await page.evaluate(() => window.copied)).toEqual([`${new URL(page.url()).origin}/`]);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  await page.reload();
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  await page.getByRole("button", { name: "이 서비스 주소 복사" }).click();
+  await expect(page.getByRole("textbox", { name: /직접 골라 복사/ })).toHaveValue(/^https?:\/\/[^/]+\/$/);
+  await expect(page.getByText("주소를 복사했어요")).toHaveCount(0);
+});
+
+test("소식에서 이미 고른 컵을 다시 눌러도 식판과 체크한 장보기 목록이 그대로다", async ({ page }) => {
+  await start(page, BUY);
+  await page.getByTestId("ramen-list").getByRole("button", { name: /신라면 큰사발/ }).click();
+  await open(page);
+  await list(page).getByRole("checkbox").first().check();
+  await expect(page.getByTestId("shopping-progress")).toContainText("1개 준비했어요");
+  const before = await list(page).textContent();
+  await page.getByTestId("week-news").locator("summary").click();
+  await page.getByRole("link", { name: "신라면 큰사발 골라 두고 비교하기" }).click();
+  await expect(page.getByTestId("arrived")).toBeInViewport();
+  await expect(list(page).getByRole("checkbox").first()).toBeChecked();
+  expect(await list(page).textContent()).toBe(before);
 });

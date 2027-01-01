@@ -8,6 +8,8 @@ import { GenRankClient, GenRankError } from "@/lib/genrank/client";
 import type { QuestionResult } from "@/lib/genrank/schema";
 import { allPaths, brandPages, categoryPages, findCup } from "@/lib/pages/catalog";
 import { lowCalorieFinding, sizePairs } from "@/lib/plan/discovery";
+import { mealCard } from "@/lib/plan/meal-card";
+import { hasNews } from "@/lib/plan/news";
 import type { AppData, AppProduct } from "@/lib/plan/types";
 import type { BuildConfig } from "@/lib/refresh/build";
 import { CallLimitError, countedFetch, newCalls, redactor } from "@/lib/refresh/calls";
@@ -62,7 +64,7 @@ const status: RefreshStatus = { verifiedAt: "2026-12-31T00:00:00Z", foodCheckedA
 /** 모든 식품코드를 방금 확인한 상태. due에 넣은 것만 오래됨 */
 const log = (due: string[] = []): RefreshLog => {
   const codes = [...Object.values(base.products).flatMap((p) => p.nutrition?.foodCode ?? []), ...base.meal.items.filter((i) => i.id.startsWith("food:")).map((i) => i.id.slice(5))];
-  return { foods: Object.fromEntries(codes.map((c) => [c, due.includes(c) ? "2026-11-01" : "2027-01-01"])), missing: { "menu:흰밥": "2027-01-01", "menu:더단백드링크딸기": "2027-01-01", "menu:더단백드링크카라멜": "2027-01-01" }, held: {}, seen: [], review: [], runs: [] };
+  return { foods: Object.fromEntries(codes.map((c) => [c, due.includes(c) ? "2026-11-01" : "2027-01-01"])), missing: { "menu:흰밥": "2027-01-01", "menu:더단백드링크딸기": "2027-01-01", "menu:더단백드링크카라멜": "2027-01-01" }, held: {}, seen: [], review: [], current: null, previous: null, runs: [] };
 };
 
 function setup(answers: Map<string, QuestionResult>, over: Partial<RefreshDeps> & { due?: string[]; food?: RefreshDeps["food"] } = {}) {
@@ -142,6 +144,51 @@ describe("GenRank 실패 구분", () => {
     const q = answers.get(questions.slugs[2])!;
     answers.set(questions.slugs[2], { ...q, question: { ...q.question, status: "retired" } });
     expect(await runRefresh(setup(answers).deps)).toMatchObject({ outcome: "failed", kind: "question-missing" });
+  });
+});
+
+describe("주간 비교와 갱신", () => {
+  const WEEK3 = "2027-01-10";
+  const later = (o: Extract<Outcome, { outcome: "updated" }>, answers: Map<string, QuestionResult>, over: Partial<RefreshDeps> = {}) =>
+    setup(answers, { prior: { data: o.data, status: o.status, log: o.log }, now: () => new Date("2027-01-10T03:00:00Z"), ...over }).deps;
+  const jin = cupNamed(base, "진짬뽕컵").genrank.map((g) => g.name);
+  const noJin = (week: string) => results(week, (_, l) => l.filter((e) => !jin.includes(e.name)));
+
+  it("이전 주 요약이 없으면 달라진 점을 만들지 않고, 다음 주를 위한 요약만 남긴다", async () => {
+    const o = updated(await runRefresh(setup(results(NEW_WEEK)).deps));
+    expect(o.data.news).toBeNull();
+    expect(o.log).toMatchObject({ current: { weekStart: NEW_WEEK }, previous: null });
+    expect(o.notes).toContain("견줄 이전 주가 없어 달라진 점을 만들지 않음");
+    expect(JSON.stringify(o.log)).not.toContain("비공개");
+  });
+  it("두 주가 모이면 견주고, 같은 주를 다시 받아도 그 전 주와 견준다", async () => {
+    const first = updated(await runRefresh(setup(noJin(NEW_WEEK)).deps));
+    const second = updated(await runRefresh(later(first, results(WEEK3))));
+    expect(second.data.news).toMatchObject({ weekStart: WEEK3, previousWeek: NEW_WEEK });
+    expect(second.data.news!.cups).toContainEqual({ name: "진짬뽕컵", change: "in", cause: "genrank" });
+    expect(validateAppData(second.data, first.data).errors).toEqual([]);
+    const again = updated(await runRefresh(later(second, results(WEEK3), { force: true })));
+    expect(again.data.news).toEqual(second.data.news);
+    expect(again.log.previous!.weekStart).toBe(NEW_WEEK);
+  });
+  it("컵이 추천에서 빠지면 지난 추천 페이지와 함께 알린다. 같은 결과면 달라진 점이 없다", async () => {
+    const first = updated(await runRefresh(setup(results(NEW_WEEK)).deps));
+    const gone = updated(await runRefresh(later(first, noJin(WEEK3))));
+    expect(gone.data.news!.cups).toContainEqual({ name: "진짬뽕컵", change: "out", cause: "genrank" });
+    expect(findCup(gone.data, "진짬뽕컵")!.lastRecommended).toBe(NEW_WEEK);
+    const same = updated(await runRefresh(later(first, results(WEEK3))));
+    expect(hasNews(same.data.news!)).toBe(false);
+  });
+  it("실패하거나 새 주가 없으면 결과가 없어 전에 공개한 비교가 그대로 남는다", async () => {
+    const first = updated(await runRefresh(setup(results(NEW_WEEK)).deps));
+    for (const o of [await runRefresh(later(first, results(NEW_WEEK))), await runRefresh(later(first, results(WEEK3), { genrank: { getQuestionResults: async () => { throw new GenRankError("unavailable", "실패"); } } }))]) expect(o).not.toHaveProperty("data");
+  });
+  it("주가 바뀌면 저장하는 식판 그림의 출처도 새 주다", async () => {
+    const o = updated(await runRefresh(setup(results(NEW_WEEK)).deps));
+    const ramen = o.data.products[o.data.ramen[0]];
+    const main = o.data.meal.items.find((i) => i.bowl)!;
+    const fit = { ok: true, sodiumExcessMg: 0, over: [], balanced: 0, unknown: [], portion: [] };
+    expect(mealCard({ ramen, meal: { main, base: null, side: null }, fit, weekStart: o.data.weekStart, label: (s) => s }).sources[0]).toContain(`${NEW_WEEK} 주`);
   });
 });
 

@@ -5,6 +5,7 @@ import { allPaths, brandPages, questionPages } from "@/lib/pages/catalog";
 import type { AppData } from "@/lib/plan/types";
 import type { RefreshLog, RefreshStatus } from "@/lib/refresh/types";
 import { validateAppData } from "@/lib/refresh/validate";
+import { compareWeeks } from "@/lib/refresh/week";
 
 const read = (f: string) => readFileSync(f, "utf8");
 const data = JSON.parse(read("src/data/app-data.json")) as AppData;
@@ -31,6 +32,11 @@ describe("공개 데이터", () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(questionPages(data).length).toBeGreaterThan(0);
     expect(brandPages(data).length).toBeGreaterThan(0);
+  });
+  it("달라진 점은 실제로 견준 두 주가 기록에 있을 때만 있고, 다시 견줘도 같다", () => {
+    expect(log.current?.weekStart).toBe(data.weekStart);
+    if (!log.previous) return expect(data.news).toBeNull();
+    if (data.news) expect(data.news).toEqual(JSON.parse(JSON.stringify(compareWeeks(log.previous, log.current!))));
   });
   it("답변 원문과 원본 응답 항목이 없다", () => {
     for (const f of ["src/data/app-data.json", "src/data/refresh-status.json", "data/refresh-log.json"]) expect(read(f)).not.toMatch(/response_text|"citations"|"cells_4w"|"model_id"|serviceKey|grk_/);

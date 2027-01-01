@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { allPaths, brandPages, categoryPages, cupSlug, cupsWithPage, pagePath, questionPages, startWithCup } from "@/lib/pages/catalog";
+import { hasNews } from "@/lib/plan/news";
 import type { AppData } from "@/lib/plan/types";
 import type { RefreshStatus } from "@/lib/refresh/types";
 
@@ -163,4 +164,12 @@ test("이번 주에 추천되지 않은 컵라면은 지난 추천이라고 적�
   await page.goto(pagePath.cup(data.products[data.resting[0]]));
   await expect(page.getByTestId("past-cup")).toContainText(`${data.weekStart} 주 GenRank 측정에서는 이 이름이 추천되지 않았어요`);
   await expect(page.getByTestId("start-with-cup")).toHaveAttribute("href", "/");
+});
+
+test("컵라면 소식: 견준 두 주가 있을 때만 달라진 점을 적는다", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByTestId("week-news");
+  await expect(box).toContainText(data.news ? "컵라면" : `${data.weekStart} 주 AI 추천이에요. 다음 주 추천이 나오면`);
+  await expect(box.locator("details")).toHaveCount(data.news && hasNews(data.news) ? 1 : 0);
+  if (!data.news) await expect(box).not.toContainText(/새로|달라졌어요/);
 });
