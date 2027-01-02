@@ -130,8 +130,12 @@ describe("저장한 식판과 지금 자료 견주기", () => {
 
 describe("내 컵라면 소식", () => {
   it("추천 답변 수와 영양값은 이전 주와 견준 자료에서만 적는다", () => {
-    expect(cupNews(data, "신라면컵").changes).toEqual([expect.stringMatching(/답변: 6개 중 4개 → 2개$/), "식약처 영양값이 바뀌었어요: 나트륨 1,350mg → 1,290mg"]);
-    expect(cupNews(data, "진짬뽕컵").changes).toEqual(["이번 주 AI 추천에 새로 나왔어요."]);
+    const [answers, value] = cupNews(data, "신라면컵").changes;
+    expect(answers.text).toMatch(/답변: 6개 중 4개 → 2개$/);
+    expect(answers.source).toMatchObject({ name: "농심 신라면" });
+    // 식약처 값의 변화에는 GenRank 출처를 붙이지 않는다
+    expect(value).toEqual({ text: "식약처 영양값이 바뀌었어요: 나트륨 1,350mg → 1,290mg" });
+    expect(cupNews(data, "진짬뽕컵").changes).toEqual([{ text: "이번 주 AI 추천에 새로 나왔어요." }]);
     // 우리가 목록을 고쳐 들어온 것은 AI 추천 변화라고 하지 않는다
     expect(cupNews(data, "너구리 큰사발").changes).toEqual([]);
   });

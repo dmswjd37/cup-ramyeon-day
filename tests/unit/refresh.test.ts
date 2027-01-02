@@ -128,6 +128,20 @@ describe("측정 주 확인", () => {
   });
 });
 
+describe("추천 수의 출처", () => {
+  it("이름이 여럿인 컵은 질문마다 가장 큰 수를 낸 이름을 출처로 적는다", async () => {
+    const cup = cupNamed(base, "진라면컵 매운맛");
+    const [first, second] = cup.genrank;
+    const slug = cup.mentions[0].slug;
+    const made = async (a: number, b: number) => {
+      const next = updated(await runRefresh(setup(results(NEW_WEEK, (s, l) => (s === slug ? [...l.filter((m) => m.slug !== first.slug && m.slug !== second.slug), ...[{ ...first, id: "a", answers: a }, { ...second, id: "b", answers: b }].map((m) => ({ ...m, id: l.find((x) => x.slug === m.slug)?.id ?? m.id }))] : l))).deps));
+      return cupNamed(next.data, cup.name).mentions.find((m) => m.slug === slug);
+    };
+    expect(await made(1, 3)).toMatchObject({ answers: 3, entity: second });
+    expect(await made(4, 3)).toMatchObject({ answers: 4, entity: first });
+  });
+});
+
 describe("GenRank 실패 구분", () => {
   const failing = (kind: GenRankError["kind"], at = 5) => {
     const answers = results(NEW_WEEK);

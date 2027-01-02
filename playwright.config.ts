@@ -14,10 +14,10 @@ export default defineConfig({
   reporter: [["list"]],
   use: { locale: "ko-KR" },
   projects: [
-    { name: "desktop-chromium", testMatch: ["shelf.spec.ts", "flow.spec.ts", "kit.spec.ts", "shake.spec.ts", "stability.spec.ts", "usability.spec.ts", "revisit.spec.ts"], use: { ...desktop, baseURL: FIXTURE } },
-    { name: "mobile-chromium", testMatch: ["flow.spec.ts", "kit.spec.ts", "mobile.spec.ts", "shake.spec.ts", "stability.spec.ts", "usability.spec.ts", "revisit.spec.ts"], use: { ...mobile, baseURL: FIXTURE } },
-    { name: "live-desktop", testMatch: "pages.spec.ts", use: { ...desktop, baseURL: LIVE } },
-    { name: "live-mobile", testMatch: ["pages.spec.ts", "mobile.spec.ts"], use: { ...mobile, baseURL: LIVE } },
+    { name: "desktop-chromium", testMatch: ["shelf.spec.ts", "flow.spec.ts", "kit.spec.ts", "shake.spec.ts", "stability.spec.ts", "usability.spec.ts", "revisit.spec.ts", "genrank-links.spec.ts"], use: { ...desktop, baseURL: FIXTURE } },
+    { name: "mobile-chromium", testMatch: ["flow.spec.ts", "kit.spec.ts", "mobile.spec.ts", "shake.spec.ts", "stability.spec.ts", "usability.spec.ts", "revisit.spec.ts", "genrank-links.spec.ts"], use: { ...mobile, baseURL: FIXTURE } },
+    { name: "live-desktop", testMatch: ["pages.spec.ts", "genrank-links.spec.ts"], use: { ...desktop, baseURL: LIVE } },
+    { name: "live-mobile", testMatch: ["pages.spec.ts", "mobile.spec.ts", "genrank-links.spec.ts"], use: { ...mobile, baseURL: LIVE } },
   ],
   webServer: [
     { command: "npm run start -- -p 3218", url: FIXTURE, env: { APP_FIXTURE: "1" }, reuseExistingServer: false, timeout: 120_000 },

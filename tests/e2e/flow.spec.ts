@@ -102,7 +102,7 @@ test("컵라면을 누르면 식판이, 나이대·성별을 고르면 하루 �
   await expect(src).toContainText("2026-12-27");
   await expect(src).toContainText("컵 크기까지 고른 추천은 아니에요");
   await expect(
-    src.getByRole("link", { name: /농심 신라면 순위/ }),
+    src.locator("[data-mention]").first().getByRole("link", { name: /농심 신라면 순위/ }),
   ).toHaveAttribute(
     "href",
     "https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%8B%A0%EB%9D%BC%EB%A9%B4",
@@ -562,7 +562,7 @@ test("첫 화면의 발견: 같은 추천 이름의 큰컵·작은컵과 근거 
   await expect(box).toBeInViewport();
   await expect(page.getByTestId("hero-basis")).toContainText("신라면 큰사발 하나는 19~29세 여성 하루 나트륨 참고 기준의 67%예요");
   await expect(page.getByTestId("hero-basis")).toContainText("1,550mg ÷ 19~29세 여성 하루 기준 2,300mg");
-  await expect(box).toContainText("「농심 신라면」 하나");
+  await expect(box).toContainText(/「농심 신라면」[^「]*하나/);
   await expect(box).toContainText("무게가 큰컵의 57%인데 나트륨은 83%");
   await expect(box).toContainText("큰컵 뒤 5개, 작은컵 뒤 29개");
   await box.getByText("어떻게 찾았나요?").click();
