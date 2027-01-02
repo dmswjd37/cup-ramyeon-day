@@ -17,7 +17,11 @@ const dataOf = (project: string) => read(isLive(project) ? "src/data/app-data.js
 /** 이 화면의 모든 수치 자리와 GenRank 링크를 본다. 본 수치 자리 수를 돌려준다 */
 async function check(page: Page, data: AppData, where: string) {
   const seen = await page.evaluate(() => ({
-    spots: [...document.querySelectorAll("[data-mention]")].map((e) => ({ key: e.getAttribute("data-mention")!, text: e.textContent!, tag: e.closest("li")?.querySelector("[data-testid=price-tag]")?.textContent ?? "", links: [...e.querySelectorAll("a")].map((a) => a.href) })),
+    spots: [...document.querySelectorAll("[data-mention]")].map((e) => ({ key: e.getAttribute("data-mention")!, text: e.textContent!, tag: e.closest("li")?.querySelector("[data-testid=price-tag]")?.textContent ?? "", links: [...e.querySelectorAll("a")].map((a) => a.href),
+      // 진열대의 질문 원문은 같은 진열대의 공통 출처에 있다. 가격표에 적힌 질문 이름과 같은 글이어야 짝을 알 수 있다
+      shelf: e.matches("[data-testid=tag-source]"),
+      label: e.closest("li")?.querySelector("[data-testid=price-tag] > span")?.textContent ?? "" })),
+    shelfLinks: [...document.querySelectorAll<HTMLAnchorElement>(".shelf-frame > .shelf-group a")].map((a) => ({ href: a.href, label: a.firstChild!.textContent! })),
     links: [...document.querySelectorAll<HTMLAnchorElement>('a[href*="genrank.com"]')].map((a) => ({ href: a.href, nested: Boolean(a.parentElement!.closest("button, a, label, summary, [role=button]")), target: a.target, rel: a.rel, name: a.textContent! })),
     groups: [...document.querySelectorAll<HTMLElement>("[data-testid=source-group]")].map((e) => ({ questions: e.dataset.questions!.split("|"), text: e.textContent!, categories: [...e.querySelectorAll<HTMLAnchorElement>('a[href*="/c/"]')].map((a) => a.href) })),
     nutrition: [...document.querySelectorAll("[data-testid=nutrition-source]")].map((e) => ({ text: e.textContent!, links: e.querySelectorAll("a").length })),
@@ -31,7 +35,10 @@ async function check(page: Page, data: AppData, where: string) {
   for (const s of seen.spots) {
     const [question, entity, answers] = s.key.split("|");
     expect(mentions.some((m) => m.slug === question && m.entity.slug === entity && m.answers === Number(answers)), `${where} 데이터에 없는 수: ${s.key}`).toBe(true);
-    expect(s.links, `${where} ${s.key}`).toContain(genrankQuestionUrl(question));
+    if (s.shelf) {
+      expect(s.links, `${where} ${s.key}`).toEqual([genrankEntityUrl(entity)]);
+      expect(seen.shelfLinks.filter((l) => l.href === genrankQuestionUrl(question)), `${where} ${s.key}`).toEqual([{ href: genrankQuestionUrl(question), label: s.label }]);
+    } else expect(s.links, `${where} ${s.key}`).toContain(genrankQuestionUrl(question));
     expect(s.links, `${where} ${s.key}`).toContain(genrankEntityUrl(entity));
     // 화면에 적힌 수(진열대는 바로 위 가격표)가 그 질문의 답변 수와 추천 수다
     expect((s.text + s.tag).replace(/\s+/g, " "), `${where} ${s.key}`).toMatch(new RegExp(`${data.questions[question].answers}개 중 ${answers}개`));
@@ -106,6 +113,13 @@ test("PC 진열대: 질문마다 가격표 아래 링크가 그 수의 원문으
     await questions.nth(i).click();
     await expect(page.getByTestId("tag-source")).toHaveCount(await page.getByTestId("price-tag").count());
     await check(page, data, `질문 ${i}`);
+    // 질문 원문은 가격표에 나온 질문마다 한 번, 카테고리와 측정 주는 진열대에 한 번
+    const used = new Set(await page.getByTestId("price-tag").evaluateAll((all) => all.map((e) => e.getAttribute("data-question")!)));
+    if (i > 0) expect(used.size).toBe(1);
+    const picker = page.getByTestId("cup-picker");
+    await expect(picker.locator('a[href*="/ko-kr/q/"]:visible')).toHaveCount(used.size);
+    await expect(picker.locator('a[href*="/ko-kr/c/"]:visible')).toHaveCount(1);
+    await expect(picker.getByText(`${data.weekStart} 주 측정`).filter({ visible: true })).toHaveCount(1);
   }
   // 질문마다 수를 낸 이름이 다르다: 첫 번째 이름으로 잇지 않는다
   const spicy = "food-instant-best-spicy-ramen";
@@ -114,15 +128,35 @@ test("PC 진열대: 질문마다 가격표 아래 링크가 그 수의 원문으
   const mention = jin?.mentions.find((m) => m.slug === spicy);
   const slot = page.locator(".shelf-slot").filter({ hasText: jin?.name ?? "컵" }).first();
   if (mention) await expect(slot.getByTestId("tag-source")).toHaveAttribute("data-mention", `${spicy}|${mention.entity.slug}|${mention.answers}`);
-  for (const link of await slot.getByTestId("tag-source").getByRole("link").all()) {
+  for (const link of [...(await slot.getByTestId("tag-source").getByRole("link").all()), ...(await page.locator(".shelf-group").getByRole("link").all())]) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(23.5);
     const [popup] = await Promise.all([context.waitForEvent("page"), link.click()]);
     await popup.close();
   }
   await expect(lids(page).and(page.locator('[aria-pressed="true"]'))).toHaveCount(0);
+  await expect(page.getByTestId("question-filter").getByRole("button", { name: /인기 매운/ })).toHaveAttribute("aria-pressed", "true");
   await slot.getByRole("button").click();
   await expect(page.getByTestId("product-title")).toBeVisible();
   await expect(page.getByTestId("tag-source").first()).toBeHidden();
+});
+
+test("PC 진열대의 공통 출처가 선반 이름과 겹치지 않는다", async ({ page }, info) => {
+  test.skip(info.project.name.includes("mobile"), "진열대는 큰 화면에만 있다");
+  await open(page);
+  for (const width of [1024, 1152, 1279, 1280, 1440, 1920])
+    for (const name of [/모든 질문/, /인기 매운/]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.getByTestId("question-filter").getByRole("button", { name }).click();
+      const overlap = await page.evaluate(() => {
+        const a = document.querySelector(".shelf-group")!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(".shelf-title")!);
+        return [...range.getClientRects()].some((b) => a.left < b.right + 8 && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+      });
+      expect(overlap, `${width} ${name}`).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
+    }
+  expect((await new AxeBuilder({ page }).include(".shelf-frame").analyze()).violations.map((v) => v.id)).toEqual([]);
 });
 
 test("지난주와 달라진 수에도 그 질문과 그 이름의 원문이 붙는다", async ({ page }, info) => {

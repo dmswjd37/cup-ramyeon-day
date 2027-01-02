@@ -37,7 +37,7 @@ for (const [width, height] of SIZES)
 test("질문을 고르면 그 질문에서 추천된 컵만 나오고, 가격표와 설명이 그 질문의 수로 바뀐다", async ({ page }) => {
   await open(page);
   const shin = lids(page).filter({ hasText: "신라면 큰사발" });
-  await expect(page.getByTestId("question-basis")).toContainText("GenRank 2026-12-27 주 측정");
+  await expect(page.locator(".shelf-group")).toContainText(/출처: GenRank\.com.*2026-12-27 주 측정/);
   await expect(page.getByTestId("question-basis")).toContainText("더하지 않았어요");
   await expect(shin.getByTestId("price-tag")).toContainText("맛있는 라면·간편식");
   await expect(shin.getByTestId("price-tag")).toContainText("AI 답변 6개 중 6개");
