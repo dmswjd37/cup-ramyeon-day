@@ -19,6 +19,8 @@ async function check(page: Page, data: AppData, where: string) {
   const seen = await page.evaluate(() => ({
     spots: [...document.querySelectorAll("[data-mention]")].map((e) => ({ key: e.getAttribute("data-mention")!, text: e.textContent!, tag: e.closest("li")?.querySelector("[data-testid=price-tag]")?.textContent ?? "", links: [...e.querySelectorAll("a")].map((a) => a.href) })),
     links: [...document.querySelectorAll<HTMLAnchorElement>('a[href*="genrank.com"]')].map((a) => ({ href: a.href, nested: Boolean(a.parentElement!.closest("button, a, label, summary, [role=button]")), target: a.target, rel: a.rel, name: a.textContent! })),
+    groups: [...document.querySelectorAll<HTMLElement>("[data-testid=source-group]")].map((e) => ({ questions: e.dataset.questions!.split("|"), text: e.textContent!, categories: [...e.querySelectorAll<HTMLAnchorElement>('a[href*="/c/"]')].map((a) => a.href) })),
+    nutrition: [...document.querySelectorAll("[data-testid=nutrition-source]")].map((e) => ({ text: e.textContent!, links: e.querySelectorAll("a").length })),
   }));
   const mentions = [...Object.values(data.products), ...data.brands].flatMap((p) => p.mentions);
   const known = new Set([
@@ -39,6 +41,16 @@ async function check(page: Page, data: AppData, where: string) {
     expect(l.nested, `${where} 버튼이나 다른 링크 안에 든 링크: ${l.name}`).toBe(false);
     expect([l.target, l.rel], l.name).toEqual(["_blank", "noopener noreferrer"]);
     expect(l.name).toContain("GenRank.com, 새 창");
+  }
+  // 묶음의 공통 출처: 그 질문들이 실제로 속한 카테고리만, 한 번씩
+  for (const g of seen.groups) {
+    expect(g.text, where).toContain("출처: GenRank.com");
+    expect(g.text, where).toContain(`${data.weekStart} 주 측정`);
+    expect(g.categories, `${where} ${g.questions}`).toEqual([...new Set(g.questions.flatMap((s) => data.questions[s].categories))].map(genrankCategoryUrl));
+  }
+  for (const n of seen.nutrition) {
+    expect(n.text, where).toContain("영양정보 출처: 식약처");
+    expect(n.links, `${where} 식약처 출처에 링크`).toBe(0);
   }
   return seen.spots.length;
 }
@@ -74,6 +86,11 @@ test("컵라면을 모두 눌러도 근거의 수와 링크가 맞는다", async
     const sources = page.getByTestId("ramen-sources");
     await expect(sources.locator("[data-mention]")).toHaveCount(data.products[id].mentions.length);
     expect(await check(page, data, name)).toBeGreaterThan(0);
+    // 식판 바로 아래: GenRank.com과 식약처를 따로 적고, AI가 추천한 메뉴마다 수가 있다
+    const near = page.getByTestId("tray-source");
+    await expect(near.getByTestId("source-group")).toHaveCount(1);
+    await expect(near.getByTestId("nutrition-source")).toHaveCount(1);
+    await expect(near.locator("[data-mention]").first()).toContainText(/AI 답변 \d+개 중 \d+개\s*질문.*(제품|제품군) 「/);
   }
 });
 
@@ -145,4 +162,21 @@ test("식약처 영양값만 보여 주는 자리에는 GenRank 링크가 없다
   await expect(nutrition.locator('a[href*="genrank.com"]')).toHaveCount(0);
   await page.goto("/ramen");
   await expect(page.getByTestId("cup-shelf").first().locator('a[href*="genrank.com"]')).toHaveCount(0);
+});
+
+test("식판의 출처가 휴대폰에서도 식판 가까이에 짧게 나온다", async ({ page }, info) => {
+  const phone = info.project.name.includes("mobile");
+  for (const width of phone ? [360, 390, 430] : [1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    await lids(page).first().click();
+    const [tray, source] = [await page.getByTestId("tray").boundingBox(), await page.getByTestId("tray-source").boundingBox()];
+    // 식판 아래 한 줄 안내 다음에 바로 이어진다
+    expect(source!.y - (tray!.y + tray!.height), `${width}`).toBeLessThan(90);
+    // 공통 출처와 식약처에 네 줄, AI가 추천한 메뉴마다 두 줄까지
+    const menus = await page.getByTestId("tray-source").locator("[data-mention]").count();
+    expect(source!.height, `${width}, 메뉴 ${menus}개`).toBeLessThanOrEqual(110 + menus * 42);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  expect((await new AxeBuilder({ page }).include("[data-testid=tray-source]").analyze()).violations.map((v) => v.id)).toEqual([]);
 });

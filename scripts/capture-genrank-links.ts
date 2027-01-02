@@ -1,6 +1,6 @@
 /**
  * GenRank 수치와 원문 링크가 함께 있는 자리의 전후 화면을 찍는다(PC 1440px, 휴대폰 390px).
- * 사용: npx tsx scripts/capture-genrank-links.ts <before|after> <실제 데이터 주소> <고정 데이터 주소>  → reports/screens/genrank-links/
+ * 사용: npx tsx scripts/capture-genrank-links.ts <before|after> <실제 데이터 주소> <고정 데이터 주소> [폴더]  → reports/screens/genrank-links/
  * 주간 변화는 견줄 이전 주가 있는 고정 데이터(tests/fixtures)로만 나온다. before는 커밋 b32c330의 화면이다.
  */
 import { mkdirSync, readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { chromium, type Locator, type Page } from "@playwright/test";
 import type { AppData } from "../src/lib/plan/types";
 
 const [mode, live, fixture] = process.argv.slice(2) as ["before" | "after", string, string];
-const DIR = "reports/screens/genrank-links";
+const DIR = process.argv[5] ?? "reports/screens/genrank-links";
 const data = JSON.parse(readFileSync("src/data/app-data.json", "utf8")) as AppData;
 const SPICY = "food-instant-best-spicy-ramen";
 
@@ -24,6 +24,7 @@ const openNews = async (page: Page) => {
 };
 
 const COMMON: Shot[] = [
+  ["result", async (page, save) => { await home(page, live); await page.getByTestId("ramen-list").getByRole("button").filter({ hasText: "진라면컵 매운맛" }).click(); await page.getByTestId("meal-state").evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(900); await save(page); }],
   ["news", async (page, save) => { await openNews(page); await save(page.getByTestId("week-news")); }],
   ["tray", async (page, save) => { await home(page, live); await page.getByTestId("ramen-list").getByRole("button").filter({ hasText: "진라면컵 매운맛" }).click(); await save(page.getByTestId("sources")); }],
   ["finding", async (page, save) => { await home(page, live); await page.getByTestId("size-finding").locator("summary").click(); await save(page.getByTestId("size-finding")); }],
