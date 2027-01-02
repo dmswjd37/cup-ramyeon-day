@@ -1,0 +1,116 @@
+{
+  "360x740": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 135,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 230,
+      "trayVisible": 71
+    },
+    "overflow": false
+  },
+  "390x844": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 124,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 205,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1024x768": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 30,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 40,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1280x720": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 31,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 39,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1440x900": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 29,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 37,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1920x1080": {
+    "fresh": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 31,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 1,
+      "steps": [
+        "컵라면"
+      ],
+      "ms": 37,
+      "trayVisible": 100
+    },
+    "overflow": false
+  }
+}

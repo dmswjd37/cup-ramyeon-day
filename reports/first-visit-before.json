@@ -1,0 +1,152 @@
+{
+  "360x740": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "나이대",
+        "성별",
+        "먹는 방식"
+      ],
+      "ms": 104,
+      "trayVisible": 93
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 117,
+      "trayVisible": 93
+    },
+    "overflow": false
+  },
+  "390x844": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "나이대",
+        "성별",
+        "먹는 방식"
+      ],
+      "ms": 96,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 106,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1024x768": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 29,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 27,
+      "trayVisible": 96
+    },
+    "overflow": false
+  },
+  "1280x720": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 34,
+      "trayVisible": 96
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 24,
+      "trayVisible": 96
+    },
+    "overflow": false
+  },
+  "1440x900": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 30,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 22,
+      "trayVisible": 100
+    },
+    "overflow": false
+  },
+  "1920x1080": {
+    "fresh": {
+      "clicks": 5,
+      "steps": [
+        "컵라면",
+        "나이대",
+        "성별",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 26,
+      "trayVisible": 100
+    },
+    "again": {
+      "clicks": 3,
+      "steps": [
+        "컵라면",
+        "다음 끼니 고르기",
+        "먹는 방식"
+      ],
+      "ms": 30,
+      "trayVisible": 100
+    },
+    "overflow": false
+  }
+}
