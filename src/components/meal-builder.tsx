@@ -12,38 +12,30 @@ import type { Shake } from "./use-shake";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 
-/** 식사 방식(하나) */
-export function MealChoices({
-  style,
-  onStyle,
-}: {
-  style: MealStyle | null;
-  onStyle: (s: MealStyle) => void;
-}) {
+/** 식사 방식(하나). 늘 하나가 골라져 있고, 누르면 바로 아래 식판이 바뀐다 */
+export function MealChoices({ style, onStyle }: { style: MealStyle; onStyle: (s: MealStyle) => void }) {
   return (
-    <div className="rounded-3xl bg-paper-deep/60 p-3 sm:p-7" data-testid="meal-choices">
-      <fieldset>
-        <legend className="text-xl font-black sm:text-2xl">다음 끼니, 어떻게 먹을래요?</legend>
-        <div className="mt-2 grid gap-2 sm:mt-4 sm:grid-cols-3 sm:gap-3">
-          {MEAL_STYLES.map((s) => {
-            const on = style === s.key;
-            return (
-              <button
-                key={s.key}
-                id={`meal-style-${s.key}`}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onStyle(s.key)}
-                className={`rounded-2xl border-2 px-3.5 py-2 text-left leading-snug transition sm:px-5 sm:py-4 sm:leading-normal ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_4px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
-              >
-                <span className="block font-black [word-break:keep-all] sm:text-lg">{s.label}</span>
-                <span className={`block text-sm ${on ? "" : "text-ink-soft"}`}>{s.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-    </div>
+    <fieldset className="min-w-0" data-testid="meal-choices">
+      <legend className="sr-only">다음 끼니, 어떻게 먹을래요?</legend>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        {MEAL_STYLES.map((s) => {
+          const on = style === s.key;
+          return (
+            <button
+              key={s.key}
+              id={`meal-style-${s.key}`}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onStyle(s.key)}
+              className={`min-h-11 rounded-xl border-2 px-1 py-1.5 text-center text-sm font-black leading-tight transition [word-break:keep-all] min-[390px]:text-[0.95rem] sm:px-3 sm:text-base ${on ? "border-ramen-deep bg-ramen text-on-ramen shadow-[0_3px_0_var(--ramen-deep)]" : "border-line/40 bg-surface hover:border-ramen-deep"}`}
+            >
+              {s.label}
+              <span className="sr-only">, {s.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -142,29 +134,9 @@ function StyleButtons({ styles, onStyle }: { styles: StyleCount[]; onStyle: (s: 
   );
 }
 
-/** 고른 한 끼: 자리별 음식 + 라면과 합친 양. 식판이 먼저 나오고 안내는 그 아래라, 안내 길이가 바뀌어도 식판 자리가 그대로다 */
-export function MealTray({
-  ramen,
-  targets,
-  meal,
-  fit,
-  state,
-  growing,
-  mainCount,
-  within,
-  onStyle,
-  onSwap,
-  onReroll,
-  drawn,
-  shake,
-  shakePaused,
-  kept,
-  onKeep,
-  keepNote,
-}: {
-  ramen: AppProduct;
+/** 나이대·성별을 고른 사람의 하루 기준과 견준 결과 */
+export interface Personal {
   targets: DailyTargets;
-  meal: Meal;
   /** 지금 식판 전체를 라면과 합쳐 평가한 결과 */
   fit: MealFit;
   state: Exclude<MealState, "no-data">;
@@ -174,6 +146,84 @@ export function MealTray({
   mainCount: number;
   /** 기준 이내 한 끼가 있는 방식(이 방식에 없을 때 안내) */
   within: StyleCount[];
+}
+
+/** 하루 기준과 견준 결과: 기준 이내인지, 비교용인지와 그 이유 */
+function PersonalState({ ramen, meal, personal: { targets, fit, state, mainCount, within }, onStyle }: { ramen: AppProduct; meal: Meal; personal: Personal; onStyle: (s: MealStyle) => void }) {
+  const eaten = ramen.nutrition!.perPackage!;
+  const total = mealTotal(meal);
+  const over = fit.sodiumExcessMg;
+  const others = fit.over.map((k) => NUTRIENT_LABEL[k]).join("·");
+  return (
+    <div role="status" className={`space-y-2 rounded-2xl bg-surface p-3 max-sm:text-[0.95rem] max-sm:leading-relaxed sm:space-y-3 sm:p-4 ${fit.ok ? "" : "border-2 border-ink"}`} data-testid="meal-state" data-state={state} data-fit={fit.ok ? "ok" : "compare"}>
+      {!fit.ok && <p className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm font-bold text-surface">비교용 한 끼</p>}
+      {over <= 0 ? (
+        <p>기록된 컵라면과 이 한 끼를 합한 나트륨이 하루 참고 기준 이내예요.</p>
+      ) : (
+        <>
+          <p>
+            {state === "ramen-over"
+              ? "컵라면만으로 하루 나트륨 참고 기준을 넘었어요. 다음 끼니도 다양한 영양성분을 함께 고려해 선택해 보세요."
+              : state === "within"
+                ? "이 메뉴로 바꾸면 하루 나트륨 참고 기준을 넘어요. 「다시 뽑기」를 누르면 기준 이내 메뉴가 나와요."
+                : `${state === "other-style" ? "이 방식의 후보" : "현재 후보"} 중 하루 나트륨 참고 기준에 맞는 조합이 없어요. 대신 선택한 식사 방식에서 나트륨이 비교적 적은 메뉴를 찾아봤어요.`}
+          </p>
+          <p className="font-bold text-ramen-deep">
+            합치면 {nf.format(eaten.sodiumMg! + total.sodiumMg)}mg, 참고 기준 {nf.format(targets.sodiumMgMax)}mg보다 {nf.format(Math.ceil(over))}mg 많아요.
+          </p>
+        </>
+      )}
+      {others && (
+        <p>
+          <strong>{others}</strong>도 하루 참고 기준보다 많아요. 차트에서 얼마나 많은지 볼 수 있어요.
+        </p>
+      )}
+      {fit.portion.map((i) => (
+        <p key={i.id}>
+          {i.portion!.kind === "package"
+            ? `「${displayName(i.name)}」${topicJosa(displayName(i.name))} 포장 전체(${i.amount})를 먹는 것으로 계산했어요. 식약처 1회 섭취참고량은 ${(i.portion as { servingRef: string }).servingRef}이고, 몇 사람이 먹는 양인지는 확인되지 않았어요.`
+            : `「${displayName(i.name)}」${topicJosa(displayName(i.name))} 재료가 ${(i.portion as { servings: string }).servings}인데, 영양값이 몇 인분 값인지는 확인되지 않았어요.`}
+        </p>
+      ))}
+      {state === "other-style" && (
+        <>
+          <p>이렇게 먹으면 기준 이내로 맞출 수 있어요.</p>
+          <StyleButtons styles={within} onStyle={onStyle} />
+        </>
+      )}
+      {state === "within" && mainCount < 3 && (
+        <p data-testid="few-meals">
+          {displayName(ramen.name)} 뒤에 기준 이내로 맞출 수 있는 메인은 <strong>{mainCount}개</strong>뿐이에요. 다른 먹는 방식도 눌러 보세요.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 고른 한 끼: 자리별 음식 + 라면과 합친 양. 식판이 먼저 나오고 안내는 그 아래라, 안내 길이가 바뀌어도 식판 자리가 그대로다 */
+export function MealTray({
+  ramen,
+  meal,
+  style,
+  personal,
+  onStyle,
+  onSwap,
+  onReroll,
+  drawn,
+  shake,
+  shakePaused,
+  kept,
+  onKeep,
+  keepNote,
+  styleKept,
+  onKeepStyle,
+  styleNote,
+}: {
+  ramen: AppProduct;
+  meal: Meal;
+  style: MealStyle;
+  /** null이면 기본 추천: 누구의 하루 기준과도 견주지 않는다 */
+  personal: Personal | null;
   onStyle: (s: MealStyle) => void;
   onSwap: Record<MealSlot, (() => void) | null>;
   onReroll: (() => void) | null;
@@ -187,24 +237,27 @@ export function MealTray({
   onKeep: () => void;
   /** 저장를 누른 결과 */
   keepNote: string | null;
+  /** 이 먹는 방식을 기억하기로 했는지 */
+  styleKept: boolean;
+  onKeepStyle: (on: boolean) => void;
+  styleNote: string | null;
 }) {
   const tray = useRef<HTMLDivElement>(null);
   useTrayMove(tray, drawn);
   const total = mealTotal(meal);
   const eaten = ramen.nutrition!.perPackage!;
-  const over = fit.sodiumExcessMg;
-  const others = fit.over.map((k) => NUTRIENT_LABEL[k]).join("·");
+  const compare = personal !== null && !personal.fit.ok;
   const rows = [
-    { label: "열량", unit: "kcal", before: eaten.energyKcal, add: total.energyKcal, target: targets.energyKcal },
-    { label: "단백질", unit: "g", before: eaten.proteinG, add: total.proteinG, target: targets.proteinG },
-    { label: "나트륨", unit: "mg", before: eaten.sodiumMg, add: total.sodiumMg, target: targets.sodiumMgMax },
+    { label: "열량", unit: "kcal", before: eaten.energyKcal, add: total.energyKcal, target: personal?.targets.energyKcal },
+    { label: "단백질", unit: "g", before: eaten.proteinG, add: total.proteinG, target: personal?.targets.proteinG },
+    { label: "나트륨", unit: "mg", before: eaten.sodiumMg, add: total.sodiumMg, target: personal?.targets.sodiumMgMax },
   ];
   return (
-    <section className="space-y-3 rounded-3xl border-2 border-ink bg-sun-soft p-3 sm:space-y-5 sm:p-7" aria-labelledby="meal-title">
+    <section className="space-y-3 rounded-3xl border-2 border-ink bg-sun-soft p-3 text-ink sm:space-y-4 sm:p-5" aria-labelledby="meal-title">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 id="meal-title" tabIndex={-1} className="outline-none text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
-            {growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
+            {personal?.growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
           </h3>
           <div className="relative">
             <DrawNotice drawn={drawn} menu={SLOTS.flatMap((s) => (meal[s] ? [`${slotLabel(s, meal[s])} ${displayName(meal[s].name)}`] : [])).join(", ")} />
@@ -219,7 +272,7 @@ export function MealTray({
       <div className="relative" data-testid="tray-place">
       <div ref={tray} data-tray className={`relative border border-[#9aa3a9] bg-[linear-gradient(135deg,#e3e7ea,#c3cacf_45%,#dde2e5)] p-2 shadow-[0_5px_0_#8d969c,inset_0_2px_0_#fff] sm:p-4 ${meal.base ? "rounded-[1.75rem]" : "rounded-[2.75rem]"}`} data-testid="tray">
         {/* 안내는 식판 아래에 있으므로, 비교용이면 식판에도 바로 붙인다(자리를 차지하지 않는다) */}
-        {!fit.ok && <span aria-hidden="true" className="absolute -top-2.5 left-6 z-[1] rounded-full bg-ink px-3 text-sm font-bold text-surface">비교용 한 끼</span>}
+        {compare && <span aria-hidden="true" className="absolute -top-2.5 left-6 z-[1] rounded-full bg-ink px-3 text-sm font-bold text-surface">비교용 한 끼</span>}
         <ul className={`grid gap-2.5 sm:gap-3 ${meal.base ? "grid-cols-2" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`} aria-label="고른 한 끼 식판">
           {meal.main && <TrayWell slot="main" item={meal.main} onSwap={onSwap.main} labelAbove={!meal.base} className={meal.base ? "col-span-2" : "rounded-l-[2rem]"} />}
           {meal.base && <TrayWell slot="base" item={meal.base} onSwap={onSwap.base} />}
@@ -227,48 +280,13 @@ export function MealTray({
         </ul>
       </div>
       </div>
-      <div role="status" className={`space-y-2 rounded-2xl bg-surface p-3 max-sm:text-[0.95rem] max-sm:leading-relaxed sm:space-y-3 sm:p-4 ${fit.ok ? "" : "border-2 border-ink"}`} data-testid="meal-state" data-state={state} data-fit={fit.ok ? "ok" : "compare"}>
-        {!fit.ok && <p className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm font-bold text-surface">비교용 한 끼</p>}
-        {over <= 0 ? (
-          <p>기록된 컵라면과 이 한 끼를 합한 나트륨이 하루 참고 기준 이내예요.</p>
-        ) : (
-          <>
-            <p>
-              {state === "ramen-over"
-                ? "컵라면만으로 하루 나트륨 참고 기준을 넘었어요. 다음 끼니도 다양한 영양성분을 함께 고려해 선택해 보세요."
-                : state === "within"
-                  ? "이 메뉴로 바꾸면 하루 나트륨 참고 기준을 넘어요. 「다시 뽑기」를 누르면 기준 이내 메뉴가 나와요."
-                  : `${state === "other-style" ? "이 방식의 후보" : "현재 후보"} 중 하루 나트륨 참고 기준에 맞는 조합이 없어요. 대신 선택한 식사 방식에서 나트륨이 비교적 적은 메뉴를 찾아봤어요.`}
-            </p>
-            <p className="font-bold text-ramen-deep">
-              합치면 {nf.format(eaten.sodiumMg! + total.sodiumMg)}mg, 참고 기준 {nf.format(targets.sodiumMgMax)}mg보다 {nf.format(Math.ceil(over))}mg 많아요.
-            </p>
-          </>
-        )}
-        {others && (
-          <p>
-            <strong>{others}</strong>도 하루 참고 기준보다 많아요. 차트에서 얼마나 많은지 볼 수 있어요.
-          </p>
-        )}
-        {fit.portion.map((i) => (
-          <p key={i.id}>
-            {i.portion!.kind === "package"
-              ? `「${displayName(i.name)}」${topicJosa(displayName(i.name))} 포장 전체(${i.amount})를 먹는 것으로 계산했어요. 식약처 1회 섭취참고량은 ${(i.portion as { servingRef: string }).servingRef}이고, 몇 사람이 먹는 양인지는 확인되지 않았어요.`
-              : `「${displayName(i.name)}」${topicJosa(displayName(i.name))} 재료가 ${(i.portion as { servings: string }).servings}인데, 영양값이 몇 인분 값인지는 확인되지 않았어요.`}
-          </p>
-        ))}
-        {state === "other-style" && (
-          <>
-            <p>이렇게 먹으면 기준 이내로 맞출 수 있어요.</p>
-            <StyleButtons styles={within} onStyle={onStyle} />
-          </>
-        )}
-        {state === "within" && mainCount < 3 && (
-          <p data-testid="few-meals">
-            {displayName(ramen.name)} 뒤에 기준 이내로 맞출 수 있는 메인은 <strong>{mainCount}개</strong>뿐이에요. 다른 먹는 방식도 눌러 보세요.
-          </p>
-        )}
-      </div>
+      {personal ? (
+        <PersonalState ramen={ramen} meal={meal} personal={personal} onStyle={onStyle} />
+      ) : (
+        <p role="status" className="text-sm leading-snug" data-testid="meal-state" data-state="basic">
+          <strong className="mr-1 inline-block rounded-full bg-ink px-2.5 py-0.5 text-surface">기본 추천</strong> 나이대·성별을 쓰지 않았어요. 하루 기준에 맞는지는 아직 견주지 않았어요.
+        </p>
+      )}
       <div aria-live="polite" data-testid="meal-total">
         <p className="text-sm font-bold sm:text-base">컵라면과 이 한 끼를 합치면</p>
         <dl className="mt-1 grid grid-cols-3 gap-2 sm:mt-2 sm:gap-3">
@@ -284,7 +302,7 @@ export function MealTray({
                       {nf.format(r.before + r.add)}
                       {r.unit}
                     </strong>{" "}
-                    <span className="block text-sm leading-snug">하루 기준의 {Math.round(((r.before + r.add) / r.target) * 100)}%</span>
+                    {r.target !== undefined && <span className="block text-sm leading-snug">하루 기준의 {Math.round(((r.before + r.add) / r.target) * 100)}%</span>}
                   </>
                 )}
               </dd>
@@ -300,6 +318,11 @@ export function MealTray({
           {kept ? "저장해 둔 식판이에요" : "이 식판 저장해 두기"}
         </button>
         <p role="status" className="mt-1 text-sm empty:hidden" data-testid="keep-note">{keepNote}</p>
+        <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm leading-snug">
+          <input type="checkbox" checked={styleKept} onChange={(e) => onKeepStyle(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#b3261e]" data-testid="remember-style" />
+          <span><strong>다음에도 「{MEAL_STYLES.find((s) => s.key === style)!.label}」로 시작하기</strong> <span className="text-ink-soft">이 기기에만 저장해요</span></span>
+        </label>
+        <p role="status" className="text-sm empty:hidden" data-testid="remember-style-note">{styleNote}</p>
       </div>
       {onReroll && shake.available && (
         <div>
@@ -324,7 +347,7 @@ export function MealTray({
 }
 
 /** 결과의 출처: 컵라면(children)과 메뉴가 어디서 왔는지, 어떻게 골랐는지 */
-export function MealSources({ data, meal, state, children }: { data: AppData; meal: Meal | null; state: MealState | null; children: ReactNode }) {
+export function MealSources({ data, meal, state, children }: { data: AppData; meal: Meal | null; state: MealState | "basic" | null; children: ReactNode }) {
   return (
     <section className="space-y-2 rounded-2xl bg-surface px-4 py-3" aria-labelledby="sources-title" data-testid="sources">
       <h3 id="sources-title" className="font-bold">{meal ? "이 컵라면과 메뉴는 어디서 왔나요?" : "이 컵라면은 어디서 왔나요?"}</h3>
@@ -338,7 +361,9 @@ export function MealSources({ data, meal, state, children }: { data: AppData; me
             })}
           </ul>
           <p className="text-xs text-ink-soft">
-            {state === "within"
+            {state === "basic"
+              ? "기본 추천은 나이대·성별을 쓰지 않아요. 먹는 양이 확인된 음식으로 만든 조합 중에서, 탄수화물·단백질·지방 비율이 2가지 이상 적정비율(12세 이상 공통) 안에 들고, 열량이 적은 절반과 많은 절반에서 각각 나트륨이 적은 쪽 절반에 드는 것을 랜덤으로 뽑아요. 2가지와 절반은 뽑을 후보를 추리는 범위로, 건강 기준이 아니에요. 먹은 컵라면 때문에 메뉴를 빼지는 않아요."
+              : state === "within"
               ? "나트륨이 기준 이내인 조합 중에서, 열량·포화지방·당류처럼 값을 아는 다른 항목도 하루 기준을 넘지 않고 탄수화물·단백질·지방 비율이 고른 쪽을 먼저 골라 랜덤으로 뽑아요."
               : "이 방식 조합을 열량이 적은 절반과 많은 절반으로 나눠 각각 나트륨이 적은 쪽 10%에서, 다른 영양 항목과 탄수화물·단백질·지방 비율도 함께 보고 랜덤으로 뽑아요. 10%는 랜덤으로 뽑을 후보를 추리는 범위로, 건강 기준이 아니에요."}{" "}
             다른 끼니는 계산에 들어 있지 않아요. 합계는 소수점까지 더한 뒤 반올림해서, 화면의 숫자를 더한 값과 1 정도 다를 수 있어요. 「다른 것」은 그 칸만 바꾸고 식판 전체를 다시 계산해요. 그림은 메뉴 이름을 보고 그린 것으로, 실제 모습과 달라요.
@@ -361,7 +386,7 @@ export function NoMeal({ others, onStyle }: { others: StyleCount[]; onStyle: (s:
           <StyleButtons styles={others} onStyle={onStyle} />
         </>
       ) : (
-        <p>다른 방식도 지금은 만들 수 없고, 다른 컵라면을 골라도 마찬가지예요. 남은 하루와 차트는 그대로 볼 수 있고, 메뉴는 자료가 새로 확인되면 다시 나와요.</p>
+        <p>다른 방식도 지금은 만들 수 없고, 다른 컵라면을 골라도 마찬가지예요. 영양정보와 남은 하루는 그대로 볼 수 있고, 메뉴는 자료가 새로 확인되면 다시 나와요.</p>
       )}
     </div>
   );

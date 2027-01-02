@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { MAX_TRAYS, checkTray, cupNews, dropRecent, dropTray, findByName, savedTotal, type SavedTray, type TrayCheck } from "@/lib/keep/records";
 import { cupStatus } from "@/lib/plan/cups";
 import { AGE_LABEL } from "@/lib/plan/kdri";
+import { MEAL_STYLES } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
 import { Lid, lidColor, lidName } from "./cup-art";
@@ -63,7 +64,7 @@ export function MyRecords({ data, ramenId, onPick, onOpenTray }: { data: AppData
   const changed = news.filter((n) => n.changes.length).length + trays.filter((t) => t.check.changes.length).length;
   const notice = KEEP_NOTICE[state];
   // 처음 온 사람이 고르는 동안에는 나오지 않는다(목록을 아래로 밀지 않게)
-  const empty = !recent.length && !records.trays.length && !(first.reference && records.reference);
+  const empty = !recent.length && !records.trays.length && !(first.reference && records.reference) && !(first.style && records.style);
   if (empty && !(notice && state !== "blocked")) return null;
   return (
     <section aria-label="내 기록" className="space-y-1 rounded-2xl border-2 border-line/30 px-3 pt-2" data-testid="my-records">
@@ -133,6 +134,12 @@ export function MyRecords({ data, ramenId, onPick, onOpenTray }: { data: AppData
               <p className="flex items-center justify-between gap-2 text-sm">
                 <span>저장해 둔 기준: <strong>{AGE_LABEL[records.reference.age]} {SEX_LABEL[records.reference.sex]}</strong></span>
                 <button type="button" onClick={() => updateRecords((r) => ({ ...r, reference: null }))} className={TEXT_BUTTON}>지우기<span className="sr-only">: 저장해 둔 기준</span></button>
+              </p>
+            )}
+            {records.style && (
+              <p className="flex items-center justify-between gap-2 text-sm">
+                <span>저장해 둔 먹는 방식: <strong>{MEAL_STYLES.find((s) => s.key === records.style)!.label}</strong></span>
+                <button type="button" onClick={() => updateRecords((r) => ({ ...r, style: undefined }))} className={TEXT_BUTTON}>지우기<span className="sr-only">: 저장해 둔 먹는 방식</span></button>
               </p>
             )}
             <div className="space-y-2 border-t border-line/25 pt-2 text-sm">

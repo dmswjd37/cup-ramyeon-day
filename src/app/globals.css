@@ -187,6 +187,40 @@ body {
   background-size: 80px 40px;
 }
 
+/* 창가 자리: 큰 화면에서는 컵과 식판이 한 상에 놓이고, 좁은 화면에서는 컵 칸에만 무늬를 둔다 */
+@media (max-width: 1023.98px) {
+  .seat {
+    background: none;
+  }
+}
+@media (min-width: 1024px) {
+  .seat-head {
+    background: none;
+  }
+}
+/* 낮은 노트북 화면: 접힌 진열대의 찾기 줄과 식판이 함께 보이게 식판을 조금 낮춘다 */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .seat {
+    padding-top: 0.75rem;
+  }
+  .seat section:has(> [data-testid="tray-place"]) {
+    padding: 0.75rem 1rem;
+  }
+  .seat section:has(> [data-testid="tray-place"]) > * + * {
+    margin-top: 0.6rem;
+  }
+  .seat [data-tray] {
+    padding: 0.6rem;
+  }
+  .seat [data-tray] li {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+  .seat [data-tray] li svg {
+    height: 4.75rem;
+  }
+}
+
 /* 장보기 영수증: 위아래를 톱니로 뜯은 모양 */
 .receipt {
   --tooth: 8px;

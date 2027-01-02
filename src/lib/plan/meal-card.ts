@@ -31,17 +31,18 @@ export interface MealCardData {
   rounding: string | null;
 }
 
-export function mealCard({ ramen, meal, fit, weekStart, label }: { ramen: AppProduct; meal: Meal; fit: MealFit; weekStart: string; label: (slot: MealSlot) => string }): MealCardData {
+export function mealCard({ ramen, meal, fit, weekStart, label }: { ramen: AppProduct; meal: Meal; fit: MealFit | null; weekStart: string; label: (slot: MealSlot) => string }): MealCardData {
   const { energyKcal, proteinG, sodiumMg } = ramen.nutrition!.perPackage!;
   const items = mealItems(meal);
   const sum = mealTotal(meal);
   const uneven = ([[energyKcal, sum.energyKcal], [proteinG, sum.proteinG], [sodiumMg, sum.sodiumMg]] as const).some(([a, b]) => a !== null && Math.round(a) + Math.round(b) !== Math.round(a + b));
-  const over = [...(fit.sodiumExcessMg > 0 ? [NUTRIENT_LABEL.sodiumMg] : []), ...fit.over.map((k) => NUTRIENT_LABEL[k])];
+  // 기본 추천(fit 없음)은 누구의 기준과도 견주지 않았으므로 기준 이야기를 적지 않는다
+  const over = !fit ? [] : [...(fit.sodiumExcessMg > 0 ? [NUTRIENT_LABEL.sodiumMg] : []), ...fit.over.map((k) => NUTRIENT_LABEL[k])];
   return {
     cup: { name: displayName(ramen.name), energyKcal, proteinG, sodiumMg },
     foods: items.map((i) => ({ slot: i.slot, label: label(i.slot), name: displayName(i.name), look: foodLook(i) })),
     meal: sum,
-    compare: fit.ok ? null : over.length ? `컵라면과 합치면 하루 참고 기준보다 많아요: ${over.join("·")}` : "몇 번에 먹는 양인지 확인되지 않은 메뉴가 있어요",
+    compare: !fit || fit.ok ? null : over.length ? `컵라면과 합치면 하루 참고 기준보다 많아요: ${over.join("·")}` : "몇 번에 먹는 양인지 확인되지 않은 메뉴가 있어요",
     weekStart,
     sources: [
       `${ramen.mentions.length ? "컵라면·제품" : "제품"} 추천: GenRank.com ${weekStart} 주 측정`,

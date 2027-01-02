@@ -1,5 +1,5 @@
 /**
- * 이 기기(localStorage)에만 두는 기록: 최근 고른 컵라면, 기억하기로 한 나이대·성별, 즐겨찾은 식판.
+ * 이 기기(localStorage)에만 두는 기록: 최근 고른 컵라면, 기억하기로 한 나이대·성별과 먹는 방식, 즐겨찾은 식판.
  * 여기는 읽기·고치기·견주기 규칙만 있고, 실제 저장은 src/components/use-records.ts가 한다.
  *
  * 컵라면은 이름으로 적는다. 식품코드는 식약처 DB가 바뀌면 달라질 수 있지만 이름은 우리가 정해 주소에도 쓰는 값이다.
@@ -44,10 +44,12 @@ export interface Records {
   recent: string[];
   reference: SavedReference | null;
   trays: SavedTray[];
+  /** 기억하기로 한 먹는 방식. 고르지 않았으면 적지 않는다(전에 저장한 기록과 모양이 같다) */
+  style?: MealStyle;
 }
 
 export const EMPTY: Records = { recent: [], reference: null, trays: [] };
-export const isEmpty = (r: Records) => !r.recent.length && !r.reference && !r.trays.length;
+export const isEmpty = (r: Records) => !r.recent.length && !r.reference && !r.trays.length && !r.style;
 
 /** ok: 그대로 읽음 / repaired: 읽지 못한 일부를 뺌 / broken: 모두 읽지 못함 / newer: 더 새 버전이 적은 기록이라 건드리지 않음 */
 export type ReadState = "ok" | "repaired" | "broken" | "newer";
@@ -109,7 +111,9 @@ export function readRecords(raw: string | null): { records: Records; state: Read
   const trays = list(x.trays, readTray, (t) => t.id, MAX_TRAYS);
   const reference = readReference(x.reference);
   lost ||= Boolean(x.reference) && !reference;
-  return { records: { recent, reference, trays }, state: lost ? "repaired" : "ok" };
+  const style = STYLES.find((s) => s === x.style);
+  lost ||= Boolean(x.style) && !style;
+  return { records: { recent, reference, trays, ...(style && { style }) }, state: lost ? "repaired" : "ok" };
 }
 
 export const writeRecords = (r: Records) => JSON.stringify({ v: VERSION, ...r });

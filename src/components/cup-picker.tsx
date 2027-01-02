@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { genrankQuestionUrl } from "@/lib/genrank/links";
 import { pagePath } from "@/lib/pages/catalog";
-import { cupQuestions, cupStatus, cupsForQuestion, pickableCups, priceTag, questionLabel, searchCups, type CupSize, type CupStatus } from "@/lib/plan/cups";
+import { cupQuestions, cupStatus, cupsForQuestion, newlyRecommended, pickableCups, priceTag, questionLabel, searchCups, tagBefore, type CupSize, type CupStatus } from "@/lib/plan/cups";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Lid, ShelfCup, lidColor, lidName } from "./cup-art";
@@ -31,10 +31,12 @@ function PriceTag({ data, p, question }: { data: AppData; p: AppProduct; questio
   const tag = priceTag(p, question);
   if (!tag) return null;
   const total = data.questions[tag.slug]?.answers;
+  const before = tagBefore(data, p, tag);
   return (
     <span className="shelf-tag" data-testid="price-tag" data-question={tag.slug}>
       <span className="block text-xs leading-tight">{questionLabel(data, tag.slug)}</span>
       <span className="block text-sm leading-tight">AI 답변 {total ? `${total}개 중 ` : ""}<strong className="text-base font-black">{tag.answers}개</strong></span>
+      {before !== null && <span className="block text-xs font-bold leading-tight text-ramen-deep" data-testid="tag-change">지난번 {before}개 → {tag.answers}개</span>}
     </span>
   );
 }
@@ -61,6 +63,7 @@ function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppPro
         <span className="shelf-facts text-xs leading-tight text-ink-soft">
           <span className="max-sm:block">{p.nutrition?.packageAmount ? `${p.nutrition.packageAmount}g` : "무게 정보 없음"}<span className="max-sm:hidden"> ·</span></span> <span className="inline-block">나트륨 {mg(p.nutrition?.perPackage?.sodiumMg)}</span>
         </span>
+        {newlyRecommended(data, p) && <span className="text-xs font-bold leading-tight text-ramen-deep" data-testid="new-cup">새로 추천됨</span>}
         {status.kind !== "now" && <span className="text-xs font-bold leading-tight text-ramen-deep">{statusText(status)}</span>}
         <PriceTag data={data} p={p} question={question} />
         </span>
@@ -72,7 +75,7 @@ function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppPro
 function Shelf({ id, title, hint, large, tone, children }: { id: string; title: string; hint: string; large: boolean; tone: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className={`shelf rounded-3xl p-2.5 sm:p-4 ${tone}`} data-large={large}>
-      <h3 id={id} className="shelf-title mb-2 flex flex-wrap items-baseline gap-x-2 px-1 sm:mb-3">
+      <h3 id={id} className="shelf-title mb-2 flex max-[359px]:mb-0.5 flex-wrap items-baseline gap-x-2 px-1 sm:mb-3">
         <span className="text-lg font-black">{title}</span>
         <span className="text-sm text-ink-soft">{hint}</span>
       </h3>
@@ -133,7 +136,7 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
   const lids = (list: AppProduct[]) => list.map((p) => <LidButton key={p.id} data={data} p={p} on={p.id === ramenId} question={question} onPick={pick} />);
   return (
     <section aria-labelledby="cup-list" className="shelf-unit space-y-2 sm:space-y-4 lg:space-y-3" data-testid="cup-picker" data-folded={folded} data-brief={brief}>
-      <div className="pc-col space-y-2 sm:space-y-4 lg:flex lg:items-center lg:gap-4 lg:space-y-0">
+      <div className="pc-col space-y-2 max-[359px]:space-y-1 sm:space-y-4 lg:flex lg:items-center lg:gap-4 lg:space-y-0">
       <h2 id="cup-list" tabIndex={-1} className="min-w-0 text-lg font-black leading-tight outline-none sm:text-2xl lg:flex-1 lg:text-xl">
         <span className={folded ? "lg:hidden" : undefined}>먹은 컵라면을 눌러 주세요</span>
         {folded && picked && <span className="hidden lg:inline">고른 컵라면 <span className="text-ramen-deep">{displayName(picked.name)}</span></span>}

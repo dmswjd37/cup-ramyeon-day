@@ -13,7 +13,7 @@ import { CATEGORY_LABEL, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/ge
 export const metadata = {
   ...pageMeta({
     title: `${SITE_NAME}: 국물까지 마셨는데, 다음 끼니는 뭐 먹지?`,
-    description: "국물까지 마셨는데, 다음 끼니는 뭐 먹지? 먹은 컵라면과 나이대·성별로 남은 하루 영양을 계산하고 AI가 추천한 먹을거리를 골라 드려요.",
+    description: "국물까지 마셨는데, 다음 끼니는 뭐 먹지? 바쁜 직장인·자취생이 먹은 컵라면만 누르면 다음 한 끼를 골라 드려요. 원하면 나이대·성별 기준으로 남은 하루 영양도 계산해요.",
     path: "/",
   }),
   title: { absolute: `${SITE_NAME}: 국물까지 마셨는데, 다음 끼니는 뭐 먹지?` },

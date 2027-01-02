@@ -45,15 +45,20 @@ export interface ReferenceProps {
   onRemember: (on: boolean) => void;
   /** 저장하지 못했을 때의 안내 */
   note: string | null;
+  /** 고른 기준과 저장한 기준을 지우고 기본 추천으로 돌아간다 */
+  onClear: () => void;
 }
 
 /** 나이대·성별. 고르지 않은 값을 짐작하지 않는다 */
-export function ReferencePicker({ age, sex, onAge, onSex, folded, onUnfold, remember, onRemember, note }: ReferenceProps) {
+export function ReferencePicker({ age, sex, onAge, onSex, folded, onUnfold, remember, onRemember, note, onClear }: ReferenceProps) {
   if (folded && age && sex)
     return (
       <p className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-surface py-1 pl-4 pr-2 text-ink" data-testid="reference">
         <span><strong>{AGE_LABEL[age]} {SEX_LABEL[sex]}</strong> 기준 <span className="text-sm text-ink-soft">저장해 둔 설정</span></span>
-        <button type="button" onClick={onUnfold} className="min-h-11 px-2 font-bold underline underline-offset-2">바꾸기</button>
+        <span className="flex">
+          <button type="button" onClick={onUnfold} className="min-h-11 px-2 font-bold underline underline-offset-2">바꾸기</button>
+          <button type="button" onClick={onClear} className="min-h-11 px-2 font-bold underline underline-offset-2">지우기<span className="sr-only">: 나이대·성별 기준</span></button>
+        </span>
       </p>
     );
   return (
@@ -80,26 +85,48 @@ export function ReferencePicker({ age, sex, onAge, onSex, folded, onUnfold, reme
         <span><strong>다음에도 이 기준 쓰기</strong> <span className="text-ink-soft">이 기기에만 저장해요</span></span>
       </label>
       <p role="status" className="text-sm empty:hidden" data-testid="remember-note">{note}</p>
+      {(age || sex) && <button type="button" onClick={onClear} className="min-h-11 text-sm font-bold underline underline-offset-2" data-testid="reference-clear">기준 지우고 기본 추천 보기</button>}
     </div>
   );
 }
 
-export function ProductPanel({
+/** 「내 기준으로 맞추기」: 원하는 사람만 펼쳐 나이대·성별을 고른다. 고르기 전에도 식판은 나와 있다 */
+export function FitToMe({ open, onToggle, ...reference }: ReferenceProps & { open: boolean; onToggle: () => void }) {
+  return (
+    <div className="space-y-2" data-testid="fit-to-me">
+      {!(reference.folded && reference.age && reference.sex) && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-surface px-4 py-2 text-left text-ink hover:bg-paper-deep"
+          data-testid="fit-toggle"
+        >
+          <span className="leading-snug">
+            <strong className="block">{reference.age && reference.sex ? `${AGE_LABEL[reference.age]} ${SEX_LABEL[reference.sex]} 기준으로 맞췄어요` : "내 기준으로 맞추기"}</strong>
+            <span className="block text-sm text-ink-soft">{reference.age && reference.sex ? "눌러서 바꾸거나 지울 수 있어요" : "나이대·성별을 고르면 하루 기준과 견줘 다시 골라요"}</span>
+          </span>
+          <svg viewBox="0 0 24 24" className={`size-5 shrink-0 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9 L12 16 L19 9" /></svg>
+        </button>
+      )}
+      {(open || reference.folded) && <ReferencePicker {...reference} />}
+    </div>
+  );
+}
+
+/** 고른 컵라면: 컵 그림과 1개에 든 양. 휴대폰에서는 식판 바로 위에 짧게 나온다 */
+export function ProductHead({
   data,
   ramen,
-  pairs,
-  low,
   age,
   sex,
   opening,
   still,
   cupRef,
-  children,
+  onOther,
 }: {
   data: AppData;
-  ramen: AppProduct | null;
-  pairs: SizePair[];
-  low: LowCalorieFinding | null;
+  ramen: AppProduct;
   age: AgeGroup | null;
   sex: Sex | null;
   /** 뚜껑이 열린 상태 */
@@ -107,73 +134,75 @@ export function ProductPanel({
   /** 전에 연 컵이라 움직임 없이 열린 채로 보여 준다 */
   still: boolean;
   cupRef: Ref<HTMLDivElement>;
-  /** 나이대·성별과 다음으로 가는 버튼 */
-  children: ReactNode;
+  /** 휴대폰: 목록으로 돌아가 다른 컵을 고른다 */
+  onOther: () => void;
 }) {
-  const n = ramen?.nutrition;
+  const n = ramen.nutrition;
   const v = n?.perPackage;
-  const status = ramen && cupStatus(data, ramen.id);
   const facts = [
     ["탄수화물", amount(v?.carbG, "g")],
     ["단백질", amount(v?.proteinG, "g")],
     ["지방", amount(v?.fatG, "g")],
   ];
   return (
-    <div className="relative flex flex-col gap-3 overflow-hidden noodle-bg rounded-[2rem] px-2 py-4 text-[#3d2410] sm:gap-4 sm:px-8 sm:py-7 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-8 lg:gap-y-3 lg:rounded-b-none lg:border-b-[14px] lg:border-[#a9713b] lg:py-5" data-testid="product-panel">
-      <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:col-start-1 xl:grid-cols-[13rem_minmax(0,1fr)]">
-        <div ref={cupRef} className={`pointer-events-none relative self-end ${still ? "cup-still" : ""}`} data-testid="my-cup" data-opening={opening} data-still={still}>
-          <Cup
-            className="w-full"
-            opening={opening}
-            title={ramen ? lidName(displayName(ramen.name)).main : "오늘의 컵"}
-            stickers={[
-              { label: age ? AGE_LABEL[age].replace("세 이상", "+").replace("세", "") : "나이", on: Boolean(age) },
-              { label: sex ? SEX_LABEL[sex] : "성별", on: Boolean(sex) },
-            ]}
-            lid={ramen ? { color: colorOf(data, ramen.id), main: lidName(displayName(ramen.name)).main } : null}
-          />
+    <div className="seat-head noodle-bg grid overflow-clip grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 rounded-3xl px-3 py-2 text-[#3d2410] sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4 lg:p-0 xl:grid-cols-[11rem_minmax(0,1fr)]" data-testid="product-panel">
+      <div ref={cupRef} className={`pointer-events-none relative self-end ${still ? "cup-still" : ""}`} data-testid="my-cup" data-opening={opening} data-still={still}>
+        <Cup
+          className="w-full"
+          opening={opening}
+          title={lidName(displayName(ramen.name)).main}
+          stickers={[
+            { label: age ? AGE_LABEL[age].replace("세 이상", "+").replace("세", "") : "나이", on: Boolean(age) },
+            { label: sex ? SEX_LABEL[sex] : "성별", on: Boolean(sex) },
+          ]}
+          lid={{ color: colorOf(data, ramen.id), main: lidName(displayName(ramen.name)).main }}
+        />
+      </div>
+      <div className="relative min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <h2 id="product" tabIndex={-1} className="min-w-0 text-lg font-black leading-tight text-ramen-deep outline-none sm:text-3xl" data-testid="product-title">{displayName(ramen.name)}</h2>
+          <button type="button" onClick={onOther} className="-my-2 min-h-11 shrink-0 text-sm font-bold underline underline-offset-2 lg:hidden" data-testid="other-cup">다른 컵 ↑</button>
         </div>
-        <div className="relative min-w-0">
-          <h2 id="product" tabIndex={-1} className="text-xl font-black leading-tight text-ramen-deep outline-none sm:text-3xl" data-testid="product-title">
-            {ramen ? displayName(ramen.name) : "먹은 컵라면"}
-          </h2>
-          {ramen ? (
-            <div data-testid="product-facts">
-              <p className="text-sm font-bold">제품 1개{n?.packageAmount ? `(${n.packageAmount}${n.unit})` : ""}에 든 양</p>
-              <dl className="mt-1 flex flex-wrap gap-x-5">
-                <div>
-                  <dt className="text-sm">나트륨</dt>
-                  <dd className="text-2xl font-black leading-tight sm:text-3xl">{amount(v?.sodiumMg, "mg")}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm">열량</dt>
-                  <dd className="text-2xl font-black leading-tight sm:text-3xl">{amount(v?.energyKcal, "kcal")}</dd>
-                </div>
-              </dl>
-              <dl className="mt-1 flex flex-wrap gap-x-3 text-sm">
-                {facts.map(([label, value]) => (
-                  <div key={label} className="flex gap-1">
-                    <dt>{label}</dt>
-                    <dd className="font-bold">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+        <div data-testid="product-facts">
+          <p className="text-sm font-bold leading-snug">1개{n?.packageAmount ? `(${n.packageAmount}${n.unit})` : ""}에 든 양</p>
+          <dl className="flex flex-wrap gap-x-4 sm:mt-1 sm:gap-x-5">
+            <div className="max-sm:flex max-sm:items-baseline max-sm:gap-1.5">
+              <dt className="text-sm">나트륨</dt>
+              <dd className="text-lg font-black leading-tight sm:text-3xl">{amount(v?.sodiumMg, "mg")}</dd>
             </div>
-          ) : (
-            <p className="mt-1">컵라면을 누르면 나트륨과 열량이 여기에 바로 나와요.</p>
-          )}
+            <div className="max-sm:flex max-sm:items-baseline max-sm:gap-1.5">
+              <dt className="text-sm">열량</dt>
+              <dd className="text-lg font-black leading-tight sm:text-3xl">{amount(v?.energyKcal, "kcal")}</dd>
+            </div>
+          </dl>
+          <dl className="mt-0.5 flex flex-wrap gap-x-3 text-sm max-[389px]:hidden sm:mt-1">
+            {facts.map(([label, value]) => (
+              <div key={label} className="flex gap-1">
+                <dt>{label}</dt>
+                <dd className="font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
-      {ramen && status && (
-        <p className="relative rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink lg:col-start-1" data-testid="cup-status" data-status={status.kind}>
-            {status.kind === "now" && <>이번 주({data.weekStart}) <strong>AI 추천</strong> 제품이에요.</>}
-            {status.kind === "before" && <><strong>이번 주 AI 추천에는 없어요.</strong> {status.week} 주에 추천됐어요.</>}
-            {status.kind === "unknown" && <><strong>이번 주 AI 추천에는 없어요.</strong> 전에 추천됐는지는 확인할 수 없어요.</>}{" "}
-            식약처 DB{n?.updatedAt && ` ${n.updatedAt} 수정`} 값이고, 누가 먹어도 같은 제품 정보예요.
-          </p>
-      )}
-      {ramen && ramen.mentions.length > 0 && (
-        <div className="relative hidden rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink lg:col-start-1 lg:block" data-testid="cup-mentions">
+    </div>
+  );
+}
+
+/** 이 컵의 추천 여부, 질문별 추천 기록, 다른 크기와의 차이 */
+export function ProductMore({ data, ramen, pairs, low }: { data: AppData; ramen: AppProduct; pairs: SizePair[]; low: LowCalorieFinding | null }) {
+  const status = cupStatus(data, ramen.id);
+  const n = ramen.nutrition;
+  return (
+    <div className="space-y-3">
+      <p className="rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink" data-testid="cup-status" data-status={status.kind}>
+        {status.kind === "now" && <>이번 주({data.weekStart}) <strong>AI 추천</strong> 제품이에요.</>}
+        {status.kind === "before" && <><strong>이번 주 AI 추천에는 없어요.</strong> {status.week} 주에 추천됐어요.</>}
+        {status.kind === "unknown" && <><strong>이번 주 AI 추천에는 없어요.</strong> 전에 추천됐는지는 확인할 수 없어요.</>}{" "}
+        식약처 DB{n?.updatedAt && ` ${n.updatedAt} 수정`} 값이고, 누가 먹어도 같은 제품 정보예요.
+      </p>
+      {ramen.mentions.length > 0 && (
+        <div className="hidden rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink lg:block" data-testid="cup-mentions">
           <p><strong>AI 추천 기록</strong> <span className="text-ink-soft">GenRank {data.weekStart} 주, 질문마다 따로 센 수</span></p>
           <ul>
             {ramen.mentions.map((m) => (
@@ -185,12 +214,9 @@ export function ProductPanel({
           </ul>
         </div>
       )}
-      <div className="relative space-y-3 lg:col-start-2 lg:row-span-4 lg:row-start-1">{children}</div>
-      {ramen && (
-        <div className="relative rounded-2xl bg-white/60 px-4 pb-2.5 text-ink empty:hidden lg:col-start-1 lg:self-start">
-          <CupNote cup={ramen} pairs={pairs} low={low} />
-        </div>
-      )}
+      <div className="rounded-2xl bg-white/60 px-4 pb-2.5 text-ink empty:hidden">
+        <CupNote cup={ramen} pairs={pairs} low={low} />
+      </div>
     </div>
   );
 }

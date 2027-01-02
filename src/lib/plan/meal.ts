@@ -14,6 +14,8 @@
  *  2)·3)이 더 나쁜 조합은 종류가 모자라도 넣지 않는다.
  * LOW_SODIUM_SHARE와 MIN_MAINS는 랜덤 후보를 추리는 기술적 규칙이며 영양 기준이 아니다.
  *
+ * 나이대·성별을 고르기 전의 「기본 추천」은 위 비교를 쓰지 않는다. basicMeals를 볼 것.
+ *
  * 섞는 순서는 seed로 정해져 같은 seed면 같은 결과다(다시 그려도 바뀌지 않는다). 새로 뽑기 = 새 seed.
  */
 import { ENERGY_SHARE, type Reference } from "../nutrition/reference";
@@ -84,6 +86,14 @@ export interface MealContext {
   reference: Record<NutrientKey, Reference | null>;
 }
 
+/** 탄수화물·단백질·지방이 열량에서 차지하는 비율 중 에너지적정비율(12세 이상 같음) 안에 드는 수(0~3). 세 값을 다 알 때만 부른다 */
+function balancedShares(carb: number, protein: number, fat: number): number {
+  const whole = carb * 4 + protein * 4 + fat * 9;
+  if (whole <= 0) return 0;
+  const inShare = (kcal: number, { min, max }: { min: number; max: number }) => (kcal * 100 >= min * whole && kcal * 100 <= max * whole ? 1 : 0);
+  return inShare(carb * 4, ENERGY_SHARE.carbG) + inShare(protein * 4, ENERGY_SHARE.proteinG) + inShare(fat * 9, ENERGY_SHARE.fatG);
+}
+
 /** 나트륨(1단계)과 단백질·식이섬유(채우는 기준)를 뺀 비교 항목 */
 const COMPARED = ["energyKcal", "carbG", "fatG", "satFatG", "transFatG", "cholesterolMg", "sugarG"] as const;
 const upperOf = (r: Reference | null) => r?.range?.max ?? r?.value ?? null;
@@ -129,12 +139,7 @@ export function evaluateMeal(meal: Meal, { eaten, reference }: MealContext): Mea
   const [carb, noCarb] = add("carbG");
   const [protein, noProtein] = add("proteinG");
   const [fat, noFat] = add("fatG");
-  const whole = carb * 4 + protein * 4 + fat * 9;
-  const inShare = (kcal: number, { min, max }: { min: number; max: number }) => (kcal * 100 >= min * whole && kcal * 100 <= max * whole ? 1 : 0);
-  const balanced =
-    noCarb || noProtein || noFat || whole <= 0
-      ? 0
-      : inShare(carb * 4, ENERGY_SHARE.carbG) + inShare(protein * 4, ENERGY_SHARE.proteinG) + inShare(fat * 9, ENERGY_SHARE.fatG);
+  const balanced = noCarb || noProtein || noFat ? 0 : balancedShares(carb, protein, fat);
   const portion = items(meal).filter((i) => i.portion);
   // 소수 계산 오차로 기준과 같은 값이 넘은 것으로 보이지 않게 한다
   const sodiumExcessMg = Math.round((add("sodiumMg")[0] - (reference.sodiumMg?.value ?? 0)) * 10) / 10;
@@ -212,6 +217,31 @@ export function planMeals(options: MealOptions, ctx: MealContext): MealPlan {
   return { capMg: Math.max(0, ...parts.map((p) => p.capMg)), within, pool };
 }
 
+/**
+ * 기본 추천 후보: 나이대·성별을 모를 때. 누구의 하루 기준과도 견주지 않고, 한 끼 자체의 구성만 본다.
+ *  1) 먹는 양이 확인된 음식만(portion 없음)
+ *  2) 한 끼의 탄수화물·단백질·지방 비율 중 2가지 이상이 에너지적정비율 안
+ *  3) 열량이 적은 절반과 많은 절반에서 각각 나트륨이 적은 쪽 절반(양이 적은 메뉴로 쏠리지 않게)
+ * 먹은 컵라면으로 후보를 줄이지 않는다. 메인이 MIN_MAINS종보다 적으면 2), 3)의 차례로 조건을 푼다.
+ * 「2가지」와 「절반」은 후보를 추리는 기술적 규칙이며 영양 기준이 아니다. 다른 방식과 견준 결과는 reports/first-visit.md.
+ */
+export function basicMeals(options: MealOptions): MealPlan {
+  const all = [...combos(options)].map((meal) => ({ meal, ...mealTotal(meal) }));
+  const middle = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
+  const kcal = middle(all.map((m) => m.energyKcal));
+  const caps = [true, false].map((light) => middle(all.filter((m) => m.energyKcal < kcal === light).map((m) => m.sodiumMg)));
+  const known = all.filter((m) => items(m.meal).every((i) => !i.portion));
+  const lower = known.filter((m) => m.sodiumMg <= caps[m.energyKcal < kcal ? 0 : 1]);
+  const even = lower.filter(({ meal }) => {
+    const { carbG, proteinG, fatG } = mealNutrients(meal);
+    return carbG !== null && proteinG !== null && fatG !== null && balancedShares(carbG, proteinG, fatG) >= 2;
+  });
+  const enough = (list: typeof all) => new Set(list.map((m) => m.meal.main!.id)).size >= MIN_MAINS;
+  const pool: MealPlan["pool"] = new Map();
+  for (const { meal } of [even, lower, known].find(enough) ?? all) pool.set(meal.main!.id, (pool.get(meal.main!.id) ?? new Set()).add(keyOf(meal)));
+  return { capMg: Infinity, within: false, pool };
+}
+
 export function mealState(plan: MealPlan, ctx: MealContext, otherStyleWithin: boolean): MealState {
   if (!plan.pool.size) return "no-data";
   if (leftSodium(ctx) < 0) return "ramen-over";
@@ -264,6 +294,20 @@ export function swapSlot(options: MealOptions, meal: Meal, slot: MealSlot, ctx: 
   const low = rest.filter((c) => c.fit.sodiumExcessMg > 0).sort((a, b) => a.fit.sodiumExcessMg - b.fit.sodiumExcessMg).slice(0, COMPARE_ITEMS);
   const compare = [...byRank(rest.filter((c) => c.fit.sodiumExcessMg <= 0)), ...byRank(low)].slice(0, COMPARE_ITEMS);
   const list = (ok.length > 1 ? ok : [...ok, ...compare]).filter((c) => c.id !== now);
+  const picked = leastRecent(list, (c) => c.id, recent);
+  return picked ? picksOf(picked.next) : null;
+}
+
+/** 기본 추천의 「다른 것」: 나머지 자리는 두고 이 자리만, 기본 추천 후보 안에서 바꾼다. 최근에 나온 것은 뒤로 미룬다 */
+export function swapBasic(options: MealOptions, plan: MealPlan, meal: Meal, slot: MealSlot, recent: string[] = []): MealPicks | null {
+  const list = options[slot].flatMap((i) => {
+    if (i.id === meal[slot]?.id) return [];
+    const next: Meal = { ...meal, [slot]: i };
+    // 메인이 바뀌면 밥 자리가 없어지거나 새로 생긴다. 새로 생기면 후보에 드는 첫 밥
+    const bases = next.main!.bowl ? [null] : next.base ? [next.base] : options.base;
+    const base = bases.find((b) => plan.pool.get(next.main!.id)?.has(keyOf({ ...next, base: b })));
+    return base === undefined ? [] : [{ id: i.id, next: { ...next, base } }];
+  });
   const picked = leastRecent(list, (c) => c.id, recent);
   return picked ? picksOf(picked.next) : null;
 }

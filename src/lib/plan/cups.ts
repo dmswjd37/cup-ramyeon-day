@@ -59,6 +59,16 @@ export function priceTag(p: AppProduct, question: string | null): ProductMention
   return p.mentions.reduce<ProductMention | null>((best, m) => (best && best.answers >= m.answers ? best : m), null);
 }
 
+/** 가격표의 수가 이전 측정 주와 달라졌으면 그때의 수. 같은 질문, 같은 답변 수끼리 견준 자료(data.news)에 있을 때만 */
+export function tagBefore(data: AppData, p: AppProduct, tag: ProductMention): number | null {
+  const names = p.genrank.map((g) => displayName(g.name));
+  const change = data.news?.answers.find((a) => a.question === tag.slug && a.after === tag.answers && a.total === data.questions[tag.slug]?.answers && names.includes(a.name));
+  return change?.before ?? null;
+}
+
+/** 이번 측정에서 AI 추천에 새로 나온 컵. 견준 자료가 있을 때만 */
+export const newlyRecommended = (data: AppData, p: AppProduct): boolean => Boolean(data.news?.cups.some((c) => c.name === p.name && c.change === "in" && c.cause === "genrank"));
+
 /** 그 질문에서 추천된 컵만, 추천 답변이 많은 순서로(같으면 원래 순서) */
 export const cupsForQuestion = (cups: AppProduct[], question: string): AppProduct[] =>
   cups.filter((p) => priceTag(p, question)).sort((a, b) => priceTag(b, question)!.answers - priceTag(a, question)!.answers);

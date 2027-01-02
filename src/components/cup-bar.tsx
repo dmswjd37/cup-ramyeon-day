@@ -1,4 +1,4 @@
-/** 휴대폰 하단 막대: 컵라면을 고르는 즉시 그 제품의 나트륨·열량을 보여 주고 다음으로 데려간다. 큰 화면에는 옆에 제품 정보가 있어 나오지 않는다 */
+/** 휴대폰 하단 막대: 컵라면을 고르는 즉시 그 제품의 나트륨·열량을 보여 주고 다음으로 데려간다. 고르면 바로 식판으로 가므로, 목록으로 되돌아왔을 때 보인다. 큰 화면에는 나오지 않는다 */
 import { MiniCup } from "./cup-art";
 
 export function CupBar({ age, sex, cup, onDone }: { age: string | null; sex: string | null; cup: { name: string; color: string; facts: string[] }; onDone: () => void }) {
@@ -13,7 +13,7 @@ export function CupBar({ age, sex, cup, onDone }: { age: string | null; sex: str
         <span className="flex flex-wrap gap-x-2 text-xs">{cup.facts.map((f) => <span key={f} className="whitespace-nowrap">{f}</span>)}</span>
       </p>
       <button type="button" onClick={onDone} className="min-h-11 shrink-0 rounded-xl bg-ramen px-3 py-2.5 font-black text-on-ramen" data-testid="profile-done-mobile">
-        다음 끼니 고르기 ↓
+        다음 끼니 보기 ↓
       </button>
     </div>
   );
