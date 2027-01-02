@@ -4,7 +4,7 @@ import type { FreshOffer } from "@/lib/plan/fresh";
 import { MEAL_STYLES, leastRecent } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, FreshMenu, MealItem, MealStyle } from "@/lib/plan/types";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { EntityLink, GenRankLink, SourceGroup, mentionData } from "./genrank-link";
 
 const styleName = (s: MealStyle) => `「${MEAL_STYLES.find((x) => x.key === s)!.label}」`;
 
@@ -16,15 +16,20 @@ export function FreshEvidence({ data, menu }: { data: AppData; menu: FreshMenu }
     <div className="space-y-1 text-sm text-ink-soft" data-testid="fresh-evidence">
       {menu.evidence.map((e) => (
         <p key={e.question} {...mentionData(sourceOf(e.question))}>
-          <GenRankLink href={genrankQuestionUrl(e.question)}>「{data.questions[e.question].text}」</GenRankLink> 이번 주({weekStart}) AI 답변 {e.total}개 중 <strong>{e.answers}개</strong>가 추천 · 직전 3주({from}~{to}) 답변 {e.beforeTotal}개 중 <strong>0개</strong> · <EntityLink entity={sourceOf(e.question).entity} />
+          <GenRankLink href={genrankQuestionUrl(e.question)}>「{data.questions[e.question].text}」</GenRankLink> 이번 주({weekStart}) AI 답변 {e.total}개 중 <strong>{e.answers}개</strong>가 추천 · 직전 3주({from}~{to}) 답변 {e.beforeTotal}개 중 <strong>0개</strong> · <EntityLink data={data} entity={sourceOf(e.question).entity} />
         </p>
       ))}
-      <p>
-        출처: GenRank.com 최근 4주 집계. 새로 출시됐다는 뜻은 아니에요.
-      </p>
     </div>
   );
 }
+
+/** 새 메뉴 묶음의 공통 출처 */
+export const FreshSource = ({ data, menus }: { data: AppData; menus: FreshMenu[] }) => (
+  <div className="space-y-1 text-sm">
+    <SourceGroup data={data} questions={menus.flatMap((m) => m.evidence.map((e) => e.question))}>최근 4주 집계</SourceGroup>
+    <p className="text-ink-soft">새로 출시됐다는 뜻은 아니에요.</p>
+  </div>
+);
 
 function Offer({ data, offer, style, mainId, seen, onServe }: { data: AppData; offer: FreshOffer; style: MealStyle; mainId: string | undefined; seen: string[]; onServe: (offer: FreshOffer, item: MealItem) => void }) {
   const now = offer.mains.find((i) => i.id === mainId);
@@ -57,6 +62,7 @@ export function FreshMeal({ data, offers, ...rest }: { data: AppData; offers: Fr
     <section aria-labelledby="fresh-title" className="space-y-2 rounded-3xl bg-surface p-4 text-ink" data-testid="fresh-meal">
       <h3 id="fresh-title" className="text-lg font-black text-ramen-deep">이번 주 새 한 끼</h3>
       <Offer data={data} offer={first} {...rest} />
+      <FreshSource data={data} menus={offers.map((o) => o.menu)} />
       {others.length > 0 && (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-bold">다른 새 메뉴 {others.length}가지</summary>

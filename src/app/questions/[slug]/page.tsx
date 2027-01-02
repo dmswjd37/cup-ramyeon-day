@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GenRankLink } from "@/components/genrank-link";
+import { GenRankLink, NutritionSource, SourceGroup } from "@/components/genrank-link";
 import { CupShelf, MenuList, Page, Section, SpreadNote, StartButton, num } from "@/components/page-parts";
 import { CATEGORY_LABEL, genrankQuestionUrl } from "@/lib/genrank/links";
 import { findQuestion, lowCalorieOf, pagePath, questionPages, sodiumSpread } from "@/lib/pages/catalog";
@@ -39,8 +39,12 @@ export default async function QuestionPageView({ params }: PageProps<"/questions
         <p className="text-sm font-bold text-ramen-deep">AI에게 이렇게 물었어요</p>
         <h1 className="relative rounded-3xl bg-ramen p-5 text-3xl font-black leading-tight text-on-ramen after:absolute after:-bottom-3 after:left-10 after:h-6 after:w-6 after:rotate-45 after:bg-ramen sm:text-4xl">「{q.text}」</h1>
         <p className="pt-2">
-          {data.weekStart} 주에 AI 답변 {q.answers}개를 모은 결과예요. 답에 나온 이름 가운데 {counted(q.cups.length, q.menus.length)}를 식약처 영양값에 이었어요. <GenRankLink href={genrankQuestionUrl(q.slug)}>GenRank에서 원문 보기</GenRankLink>
+          {data.weekStart} 주에 AI 답변 {q.answers}개를 모은 결과예요. 답에 나온 이름 가운데 {counted(q.cups.length, q.menus.length)}를 식약처 영양값에 이었어요.
         </p>
+        <div className="space-y-1">
+          <SourceGroup data={data} questions={[q.slug]}><GenRankLink href={genrankQuestionUrl(q.slug)}>질문 페이지</GenRankLink></SourceGroup>
+          <NutritionSource />
+        </div>
         {spread && <SpreadNote spread={spread} same="같은 질문의 추천" />}
         {low && low.reversed.length > 0 && (
           <p className="rounded-2xl border-2 border-ink bg-sun-soft p-4 text-lg" data-testid="low-calorie-finding">

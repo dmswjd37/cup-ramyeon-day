@@ -22,7 +22,7 @@ import { CupCompare, FINDING_ID, FindingTeaser, SizeFinding } from "./discovery"
 import { NutrientChart } from "./nutrient-chart";
 import { useShake } from "./use-shake";
 import type { Drawn } from "./tray-draw";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { EntityLink, GenRankLink, NutritionSource, SourceGroup, mentionData } from "./genrank-link";
 import { KEEP_NOTICE, MyRecords } from "./my-records";
 import { FitToMe, ProductHead, ProductMore, SEX_LABEL, shortFacts } from "./product-panel";
 import { updateRecords, useRecords, useRecordsAtOpen } from "./use-records";
@@ -245,30 +245,32 @@ function Findings({ data, pairs, low }: { data: AppData; pairs: SizePair[]; low:
 /** 고른 컵라면이 이번 주 어떤 GenRank 질문에서 몇 개 답변에 추천됐는지 + GenRank 제품 페이지 */
 function RamenSources({ p, data }: { p: AppProduct; data: AppData }) {
   const ms = [...p.mentions].sort((a, b) => b.answers - a.answers);
+  const others = p.genrank.filter((g) => !ms.some((m) => m.entity.slug === g.slug));
   return (
-    <p className="text-sm text-ink-soft" data-testid="ramen-sources">
-      {ms.length > 0 ? `AI 추천 근거(GenRank ${data.weekStart} 주): ` : `${data.weekStart} 주 GenRank 측정에는 추천 기록이 없어요`}
-      {ms.map((m, i) => (
-        <span key={m.slug} {...mentionData(m)}>
-          {i > 0 && " · "}
-          <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> AI 답변 {data.questions[m.slug]?.answers ?? "?"}개 중{" "}
-          {m.answers}개(<EntityLink entity={m.entity} />)
-        </span>
-      ))}
-      {ms.length > 0 && <>{" · "}AI가 말한 이름은 {p.genrank.map((g) => `「${g.name}」`).join(", ")}이고, 컵 크기까지 고른 추천은 아니에요</>}
-      {p.nutrition && (
+    <div className="space-y-1.5 text-sm" data-testid="ramen-sources">
+      {ms.length > 0 ? (
         <>
-          {" · "}영양값: 식약처 DB 「{p.nutrition.dbName}」{p.nutrition.updatedAt && ` (${p.nutrition.updatedAt} 수정)`}
+          <SourceGroup data={data} questions={ms.map((m) => m.slug)} />
+          <ul className="space-y-1">
+            {ms.map((m) => (
+              <li key={m.slug} {...mentionData(m)}>
+                <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> AI 답변 {data.questions[m.slug]?.answers ?? "?"}개 중 <strong>{m.answers}개</strong> · <EntityLink data={data} entity={m.entity} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-ink-soft">
+            AI가 말한 이름으로 센 수예요. 컵 크기까지 고른 추천은 아니에요.
+            {others.length > 0 && <> 이 컵에 이은 다른 이름: {others.map((g, i) => <span key={g.slug}>{i > 0 && ", "}<EntityLink data={data} entity={g} /></span>)}</>}
+          </p>
         </>
+      ) : (
+        <p className="text-ink-soft">
+          {data.weekStart} 주 GenRank 측정에는 추천 기록이 없어요.
+          {others.length > 0 && <> 이 컵에 이은 이름: {others.map((g, i) => <span key={g.slug}>{i > 0 && ", "}<EntityLink data={data} entity={g} /></span>)}</>}
+        </p>
       )}
-      {/* 이 컵에 이었지만 위의 수를 내지는 않은 이름 */}
-      {p.genrank.filter((g) => !ms.some((m) => m.entity.slug === g.slug)).map((g) => (
-        <span key={g.slug}>
-          {" · "}
-          <EntityLink entity={g} />
-        </span>
-      ))}
-    </p>
+      {p.nutrition && <NutritionSource>DB 「{p.nutrition.dbName}」{p.nutrition.updatedAt && ` (${p.nutrition.updatedAt} 수정)`}</NutritionSource>}
+    </div>
   );
 }
 
@@ -750,6 +752,7 @@ function PlannerScreen({ data }: { data: AppData }) {
                     {meal && state !== "no-data" ? (
                       <SafeArea title="식판을 보여 드리지 못했어요" note={<p>고른 것은 그대로예요. 다시 시도하거나 위에서 다른 먹는 방식을 골라 주세요.</p>} watch={`${ramenId}/${sex}/${age}/${mealKey}`}>
                         <MealTray
+                          data={data}
                           ramen={ramen}
                           meal={meal}
                           style={style}

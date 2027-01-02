@@ -139,7 +139,7 @@ export function MentionList({ mentions }: { mentions: ProductMention[] }) {
             <span className="block">
               AI 답변 {data.questions[m.slug].answers}개 중 <strong className="text-ramen-deep">{m.answers}개</strong>에 나왔어요 · {data.weekStart} 주
             </span>
-            <SourceLinks question={m.slug} text={data.questions[m.slug].text} entity={m.entity} className="text-sm" />
+            <SourceLinks data={data} question={m.slug} entity={m.entity} className="text-sm" />
           </li>
         ))}
     </ul>

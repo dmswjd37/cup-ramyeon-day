@@ -3,14 +3,14 @@
 /** 다시 왔을 때: 최근 고른 컵라면, 저장한 식판, 내 컵라면의 이번 주 소식. 모두 이 기기에만 있다 */
 import { useMemo, useState } from "react";
 import { MAX_TRAYS, checkTray, cupNews, dropRecent, dropSeen, dropTray, findByName, savedTotal, type SavedTray, type TrayCheck } from "@/lib/keep/records";
-import { cupStatus, entityNamed } from "@/lib/plan/cups";
+import { cupStatus, entityNamed, topMention } from "@/lib/plan/cups";
 import { AGE_LABEL } from "@/lib/plan/kdri";
 import { MEAL_STYLES } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
 import { Lid, lidColor, lidName } from "./cup-art";
 import { colorOf, statusText } from "./cup-picker";
-import { SourceLinks, TopSource } from "./genrank-link";
+import { SourceGroup, SourceLinks, TopSource } from "./genrank-link";
 import { SEX_LABEL } from "./product-panel";
 import { clearRecords, updateRecords, useRecords, useRecordsAtOpen, type Stored } from "./use-records";
 
@@ -117,6 +117,7 @@ export function MyRecords({ data, ramenId, onPick, onOpenTray }: { data: AppData
                 <p className="text-sm text-ink-soft">
                   {data.news ? `${data.news.previousWeek} 주와 ${data.weekStart} 주를 견줬어요. 추천 수는 맛이나 건강에 더 좋다는 뜻이 아니에요.` : `${data.weekStart} 주 자료예요. 견줄 지난주 자료가 아직 없어서 달라진 점은 알 수 없어요.`}
                 </p>
+                {news.some((n) => n.cup?.mentions.length) && <SourceGroup data={data} questions={news.flatMap((n) => (n.cup && topMention(n.cup)?.slug) || [])} className="mt-1" />}
                 <ul className="mt-1 divide-y divide-line/25">
                   {news.map(({ name, cup, changes }) => (
                     <li key={name} className="flex items-start justify-between gap-2 py-2">
@@ -126,7 +127,7 @@ export function MyRecords({ data, ramenId, onPick, onOpenTray }: { data: AppData
                         {changes.map(({ text, source }) => (
                           <p key={text}>
                             {text}
-                            {source && <> · <SourceLinks question={source.question} text={data.questions[source.question]?.text ?? source.question} entity={entityNamed(data, source.name)} /></>}
+                            {source && <> · <SourceLinks data={data} question={source.question} entity={entityNamed(data, source.name)} /></>}
                           </p>
                         ))}
                         {cup && data.news && !changes.length && <p className="text-ink-soft">지난번과 달라진 점이 없어요.</p>}

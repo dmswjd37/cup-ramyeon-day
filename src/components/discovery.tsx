@@ -7,7 +7,7 @@ import { defaultCompareId, menuCounts, pairOf, widestGap, type LowCalorieFinding
 import { mealTotal, type Meal, type MealContext } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct } from "@/lib/plan/types";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { EntityLink, GenRankLink, NutritionSource, SourceGroup, mentionData } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -36,7 +36,7 @@ function CupEvidence({ p, data }: { p: AppProduct; data: AppData }) {
       {p.mentions.map((m, i) => (
         <span key={m.slug} {...mentionData(m)}>
           {i > 0 && ", "}
-          <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> 답 {data.questions[m.slug]?.answers ?? "?"}개 중 {m.answers}개(<EntityLink entity={m.entity} />)
+          <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> 답 {data.questions[m.slug]?.answers ?? "?"}개 중 {m.answers}개(<EntityLink data={data} entity={m.entity} />)
         </span>
       ))}
     </li>
@@ -83,6 +83,10 @@ export function SizeFinding({ data, pairs, low }: { data: AppData; pairs: SizePa
       <p className="mt-2">
         그래서 「{gap.label}」에서 하루 나트륨 기준 이내로 맞출 수 있는 다음 끼니 메뉴가 큰컵 뒤 <strong>{gap.a}개</strong>, 작은컵 뒤 <strong>{gap.b}개</strong>로 갈려요. (19~29세 여성 기준)
       </p>
+      <div className="mt-2 space-y-1">
+        <SourceGroup data={data} questions={pair.large.mentions.map((m) => m.slug)} />
+        <NutritionSource />
+      </div>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer font-bold">어떻게 찾았나요?</summary>
         <div className="mt-2 space-y-2">
@@ -110,7 +114,6 @@ export function SizeFinding({ data, pairs, low }: { data: AppData; pairs: SizePa
             </p>
           )}
           <Limits />
-          <p>출처: GenRank.com {data.weekStart} 주 측정, 식약처 식품영양성분DB</p>
         </div>
       </details>
     </div>
@@ -227,7 +230,8 @@ export function CupCompare({ data, cup, pairs, low, reference, meal }: { data: A
           )}
           <p>GenRank의 추천 이름은 컵 크기를 정하지 않아요. AI가 봉지라면을 두고 한 말일 수도 있어요.</p>
           <Limits />
-          <p>출처: GenRank.com {data.weekStart} 주 측정, 식약처 식품영양성분DB</p>
+          <SourceGroup data={data} questions={[...cup.mentions, ...other.mentions].map((m) => m.slug)} />
+          <NutritionSource />
         </div>
       </details>
     </section>

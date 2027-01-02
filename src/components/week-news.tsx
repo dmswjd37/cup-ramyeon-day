@@ -7,8 +7,8 @@ import { causeOf, hasNews, menuGroups, newsHeadline, type ItemValues, type SizeH
 import { freshOffers } from "@/lib/plan/fresh";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
-import { FreshEvidence } from "./fresh-meal";
-import { SourceLinks, TopSource } from "./genrank-link";
+import { FreshEvidence, FreshSource } from "./fresh-meal";
+import { NutritionSource, SourceGroup, SourceLinks, TopSource } from "./genrank-link";
 import { Lid, lidColor, lidName } from "./cup-art";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -112,10 +112,11 @@ function Details({ data, news }: { data: AppData; news: News }) {
             {news.answers.slice(0, 3).map((a) => (
               <li key={a.name + a.question} data-testid="answer-change" data-change={`${a.question}|${a.name}|${a.after}`}>
                 <strong>{a.name}</strong> 답변 {a.total}개 중 {a.before}개 → {a.after}개 · <QuestionName data={data} slug={a.question} />{" "}
-                <SourceLinks question={a.question} text={data.questions[a.question]?.text ?? a.question} entity={entityNamed(data, a.name)} className="text-sm" />
+                <SourceLinks data={data} question={a.question} entity={entityNamed(data, a.name)} className="text-sm" />
               </li>
             ))}
           </ul>
+          <SourceGroup data={data} questions={news.answers.slice(0, 3).map((a) => a.question)} className="mt-1" />
           {news.answers.length > 3 && <p className="text-sm text-ink-soft">많이 달라진 3건만 적었어요. 모두 {news.answers.length}건이에요.</p>}
         </Part>
       )}
@@ -148,7 +149,8 @@ function Details({ data, news }: { data: AppData; news: News }) {
       {news.recipes.in + news.recipes.out > 0 && (
         <p>요리 메뉴: 식약처 레시피 DB에서 {[news.recipes.in && `${news.recipes.in}개가 더해지고`, news.recipes.out && `${news.recipes.out}개가 빠졌어요`].filter(Boolean).join(" ").replace(/더해지고$/, "더해졌어요")}.</p>
       )}
-      <p className="text-sm text-ink-soft">GenRank.com {news.previousWeek} 주와 {news.weekStart} 주 측정을 견줬어요. 영양값 출처는 식약처예요.</p>
+      <p className="text-sm text-ink-soft">GenRank.com {news.previousWeek} 주와 {news.weekStart} 주 측정을 견줬어요.</p>
+      <NutritionSource />
     </div>
   );
 }
@@ -167,6 +169,7 @@ function FreshPart({ data }: { data: AppData }) {
       <ul className="space-y-3">
         {list.map(({ menu, title }) => <li key={menu.productId}><p className="font-bold">{title}</p><FreshEvidence data={data} menu={menu} /></li>)}
       </ul>
+      <div className="mt-2"><FreshSource data={data} menus={list.map((x) => x.menu)} /></div>
     </Part>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GenRankLink } from "@/components/genrank-link";
+import { GenRankLink, NutritionSource } from "@/components/genrank-link";
 import { CupShelf, MenuList, Page, Section, SpreadNote, StartButton } from "@/components/page-parts";
 import { genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { categoryPages, findCategory, pagePath, sodiumSpread, type CategoryPage } from "@/lib/pages/catalog";
@@ -36,8 +36,12 @@ export default async function CategoryPageView({ params }: PageProps<"/categorie
         <p className="inline-block rounded-full bg-ink px-3 py-0.5 text-sm font-bold text-surface">카테고리</p>
         <h1 className="text-4xl font-black leading-tight">{c.label}</h1>
         <p>
-          GenRank의 이 카테고리 질문 {c.questions.length}개에서 {counted(c)}를 식약처 영양값에 이었어요. <GenRankLink href={genrankCategoryUrl(c.key)}>GenRank에서 카테고리 보기</GenRankLink>
+          GenRank의 이 카테고리 질문 {c.questions.length}개에서 {counted(c)}를 식약처 영양값에 이었어요.
         </p>
+        <div className="space-y-1">
+          <p className="text-sm leading-snug"><strong className="text-[#1f4a73]">출처: GenRank.com</strong> · <GenRankLink href={genrankCategoryUrl(c.key)}>카테고리 페이지 「{c.label}」</GenRankLink><span className="text-ink-soft"> · {data.weekStart} 주 측정</span></p>
+          <NutritionSource />
+        </div>
         {spread && <SpreadNote spread={spread} same="같은 카테고리의 추천" />}
       </header>
       <Section title="이 카테고리의 질문">
@@ -45,7 +49,7 @@ export default async function CategoryPageView({ params }: PageProps<"/categorie
           {c.questions.map((q) => (
             <li key={q.slug} className="rounded-2xl bg-surface p-4">
               <Link href={pagePath.question(q.slug)} className="font-bold underline underline-offset-2">「{q.text}」</Link>
-              <span className="block text-sm text-ink-soft">AI 답변 {q.answers}개 · {data.weekStart} 주 · <GenRankLink href={genrankQuestionUrl(q.slug)}>GenRank 원문<span className="sr-only"> 「{q.text}」</span></GenRankLink></span>
+              <span className="block text-sm text-ink-soft">AI 답변 {q.answers}개 · {data.weekStart} 주 · <GenRankLink href={genrankQuestionUrl(q.slug)}>질문<span className="sr-only"> 「{q.text}」</span></GenRankLink></span>
             </li>
           ))}
         </ul>

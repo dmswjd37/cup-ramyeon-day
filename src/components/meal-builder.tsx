@@ -3,10 +3,11 @@ import { MEAL_STYLES, SLOT_LABEL, mealTotal, type Meal, type MealFit, type MealS
 import { NUTRIENT_LABEL } from "@/lib/nutrition/types";
 import type { DailyTargets } from "@/lib/plan/kdri";
 import { topicJosa } from "@/lib/plan/status";
+import { topMention } from "@/lib/plan/cups";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "@/lib/plan/types";
 import { genrankQuestionUrl } from "@/lib/genrank/links";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { EntityLink, GenRankLink, NutritionSource, SourceGroup, TopSource, mentionData } from "./genrank-link";
 import { DrawHint, DrawNotice, SwapFood, useTrayMove, type Drawn } from "./tray-draw";
 import type { Shake } from "./use-shake";
 
@@ -47,10 +48,33 @@ function ProductSource({ p, series, data }: { p: AppProduct; series: string | nu
       {series && <>AI가 추천한 「{series}」 중 하나 · </>}
       AI 답변 {q?.answers ?? "?"}개 중 {best.answers}개가 추천 · <GenRankLink href={genrankQuestionUrl(best.slug)}>「{q?.text ?? best.slug}」</GenRankLink>
       {" · "}
-      <EntityLink entity={best.entity} />
-      {" · "}
-      {data.weekStart} 주
+      <EntityLink data={data} entity={best.entity} />
     </p>
+  );
+}
+
+/** 식판 바로 아래의 출처: AI가 추천한 메뉴마다 수와 질문·제품, 묶음에 한 번 GenRank.com과 카테고리. 식약처 영양정보와 레시피는 따로 적는다 */
+function TraySource({ data, meal }: { data: AppData; meal: Meal }) {
+  const items = SLOTS.flatMap((slot) => (meal[slot] ? [{ label: slotLabel(slot, meal[slot]), item: meal[slot], p: meal[slot].productId ? data.products[meal[slot].productId] : null }] : []));
+  const picked = items.flatMap(({ label, p }) => (p ? [{ label, p }] : []));
+  const recipes = items.filter((x) => x.item.recipe).map((x) => x.label);
+  return (
+    <div className="space-y-1 rounded-2xl bg-surface px-3 py-2.5" data-testid="tray-source">
+      {picked.length > 0 && (
+        <>
+          <SourceGroup data={data} questions={picked.flatMap(({ p }) => topMention(p)?.slug ?? [])} />
+          <ul>
+            {picked.map(({ label, p }) => (
+              <li key={label} className="flex items-baseline gap-2">
+                <span className="shrink-0 text-sm font-bold text-ramen-deep">{label}</span>
+                <TopSource data={data} p={p} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <NutritionSource>식품영양성분DB{recipes.length > 0 && ` · ${recipes.join("·")}: 레시피 DB(AI 추천 아님)`}</NutritionSource>
+    </div>
   );
 }
 
@@ -95,7 +119,7 @@ function SlotInfo({ slot, item, data }: { slot: MealSlot; item: MealItem; data: 
       {p && (
         <>
           <p className="text-sm text-ink-soft">
-            {item.amount} 1개(포장 전체) 기준{item.portion?.kind === "package" && `, 식약처 1회 섭취참고량 ${item.portion.servingRef}`}{item.db && <> · 영양값: 식약처 DB 「{item.db.name}」{item.db.updatedAt && ` (${item.db.updatedAt} 수정)`}</>}
+            {item.amount} 1개(포장 전체) 기준{item.portion?.kind === "package" && `, 식약처 1회 섭취참고량 ${item.portion.servingRef}`}{item.db && <> · 영양정보 출처: 식약처 DB 「{item.db.name}」{item.db.updatedAt && ` (${item.db.updatedAt} 수정)`}</>}
           </p>
           <ProductSource p={p} series={item.series} data={data} />
         </>
@@ -198,7 +222,7 @@ function PersonalState({ ramen, meal, personal: { targets, fit, state, mainCount
 
 /** 고른 한 끼: 자리별 음식 + 라면과 합친 양. 식판이 먼저 나오고 안내는 그 아래라, 안내 길이가 바뀌어도 식판 자리가 그대로다 */
 export function MealTray({
-  ramen,
+  data, ramen,
   meal,
   style,
   personal,
@@ -216,6 +240,7 @@ export function MealTray({
   styleNote,
   another,
 }: {
+  data: AppData;
   ramen: AppProduct;
   meal: Meal;
   style: MealStyle;
@@ -286,6 +311,7 @@ export function MealTray({
           <strong className="mr-1 inline-block rounded-full bg-ink px-2.5 py-0.5 text-surface">기본 추천</strong> 나이대·성별을 쓰지 않았어요. 하루 기준에 맞는지는 아직 견주지 않았어요.
         </p>
       )}
+      <TraySource data={data} meal={meal} />
       <div aria-live="polite" data-testid="meal-total">
         <p className="text-sm font-bold sm:text-base">컵라면과 이 한 끼를 합치면</p>
         <dl className="mt-1 grid grid-cols-3 gap-2 sm:mt-2 sm:gap-3">

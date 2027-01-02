@@ -3,11 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { menuText, type MealCardData } from "@/lib/plan/meal-card";
 import { NOTE_TEXT, amountOf, checkedCount, ingredientGroups, linesOf, shoppingText, type Checked, type ShoppingLine, type ShoppingList } from "@/lib/plan/shopping";
-import { genrankQuestionUrl } from "@/lib/genrank/links";
+import { topMention } from "@/lib/plan/cups";
 import type { AppData, MealItem } from "@/lib/plan/types";
 import { TimeoutError, withTimeout } from "@/lib/with-timeout";
 import { CARD_FILE, canShareImage, cardImage } from "./card-image";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { NutritionSource, SourceGroup, TopSource } from "./genrank-link";
 
 const SUB = "min-h-12 rounded-xl border-2 border-ink bg-surface px-2 py-2.5 text-sm font-bold sm:text-base hover:bg-paper-deep aria-disabled:opacity-60";
 
@@ -61,14 +61,7 @@ export function CopyButton({ text, label, done, className }: { text: string; lab
 
 /** 제품이 어떤 질문에서 몇 개 답변에 추천됐는지 */
 function Basis({ item, data }: { item: MealItem; data: AppData }) {
-  const best = [...(data.products[item.productId!]?.mentions ?? [])].sort((a, b) => b.answers - a.answers)[0];
-  const q = best && data.questions[best.slug];
-  if (!q) return null;
-  return (
-    <span className="block text-sm text-ink-soft" {...mentionData(best)}>
-      {item.series && `「${item.series}」로 추천 · `}AI 답변 {q.answers}개 중 {best.answers}개 · <GenRankLink href={genrankQuestionUrl(best.slug)}>「{q.text}」</GenRankLink> · <EntityLink entity={best.entity} />
-    </span>
-  );
+  return <TopSource data={data} p={data.products[item.productId!]} />;
 }
 
 function Line({ line, checked, onCheck, children }: { line: ShoppingLine; checked: Checked; onCheck: (l: ShoppingLine) => void; children?: React.ReactNode }) {
@@ -120,6 +113,10 @@ function Receipt({ list, items, data, checked, onCheck, shakeOn }: { shakeOn: bo
               return row(l, item.productId && <Basis item={item} data={data} />);
             })}
           </ul>
+          <div className="mt-2 space-y-1">
+            <SourceGroup data={data} questions={items.flatMap((i) => (i.productId ? (topMention(data.products[i.productId])?.slug ?? []) : []))} />
+            <NutritionSource />
+          </div>
         </>
       )}
       {ingredientGroups(list).map((g) => (

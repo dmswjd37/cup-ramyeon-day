@@ -233,6 +233,7 @@ body {
 .shelf-body,
 .shelf-tag,
 .shelf-source,
+.shelf-group,
 .shelf-slide {
   display: none;
 }
@@ -395,13 +396,16 @@ body {
     line-height: 1.5rem;
     white-space: nowrap;
   }
-  .shelf-source > a {
-    flex-shrink: 0;
+  /* 진열대 전체의 공통 출처: 첫 선반 이름 줄의 오른쪽 빈자리 */
+  .shelf-frame {
+    position: relative;
   }
-  .shelf-source > .shelf-source-name {
-    flex-shrink: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .shelf-group {
+    position: absolute;
+    top: 0.7rem;
+    right: 1rem;
+    z-index: 1;
+    display: block;
   }
 
   /* 고른 뒤: 한 줄로 접힌 진열대 */

@@ -11,7 +11,7 @@ import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Cup, lidName } from "./cup-art";
 import { colorOf } from "./cup-picker";
 import { CupNote } from "./discovery";
-import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
+import { EntityLink, GenRankLink, NutritionSource, SourceGroup, mentionData } from "./genrank-link";
 
 export const SEX_LABEL: Record<Sex, string> = { male: "남성", female: "여성" };
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -195,19 +195,22 @@ export function ProductMore({ data, ramen, pairs, low }: { data: AppData; ramen:
   const n = ramen.nutrition;
   return (
     <div className="space-y-3">
-      <p className="rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink" data-testid="cup-status" data-status={status.kind}>
+      <div className="space-y-1 rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink" data-testid="cup-status" data-status={status.kind}>
+        <p>
         {status.kind === "now" && <>이번 주({data.weekStart}) <strong>AI 추천</strong> 제품이에요.</>}
         {status.kind === "before" && <><strong>이번 주 AI 추천에는 없어요.</strong> {status.week} 주에 추천됐어요.</>}
-        {status.kind === "unknown" && <><strong>이번 주 AI 추천에는 없어요.</strong> 전에 추천됐는지는 확인할 수 없어요.</>}{" "}
-        식약처 DB{n?.updatedAt && ` ${n.updatedAt} 수정`} 값이고, 누가 먹어도 같은 제품 정보예요.
-      </p>
+        {status.kind === "unknown" && <><strong>이번 주 AI 추천에는 없어요.</strong> 전에 추천됐는지는 확인할 수 없어요.</>}
+        </p>
+        <NutritionSource>DB{n?.updatedAt && ` ${n.updatedAt} 수정`} · 누가 먹어도 같은 제품 정보예요.</NutritionSource>
+      </div>
       {ramen.mentions.length > 0 && (
         <div className="hidden rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink lg:block" data-testid="cup-mentions">
-          <p><strong>AI 추천 기록</strong> <span className="text-ink-soft">GenRank {data.weekStart} 주, 질문마다 따로 센 수</span></p>
-          <ul>
+          <p><strong>AI 추천 기록</strong> <span className="text-ink-soft">질문마다 따로 센 수</span></p>
+          <SourceGroup data={data} questions={ramen.mentions.map((m) => m.slug)} />
+          <ul className="mt-1">
             {ramen.mentions.map((m) => (
               <li key={m.slug} className="flex items-baseline justify-between gap-3" {...mentionData(m)}>
-                <span><GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> · <EntityLink entity={m.entity} /></span>
+                <span><GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> · <EntityLink data={data} entity={m.entity} /></span>
                 <span className="shrink-0">AI 답변 {data.questions[m.slug]?.answers}개 중 <strong>{m.answers}개</strong></span>
               </li>
             ))}

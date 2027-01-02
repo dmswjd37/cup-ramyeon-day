@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GenRankLink } from "@/components/genrank-link";
+import { EntityLink, SourceGroup } from "@/components/genrank-link";
 import { CupShelf, MentionList, MenuList, Page, Section, SpreadNote, StartButton, num } from "@/components/page-parts";
-import { genrankEntityUrl } from "@/lib/genrank/links";
 import { brandPages, findBrand, pagePath, sodiumSpread, type BrandPage } from "@/lib/pages/catalog";
 import { data } from "@/lib/pages/data";
 import { pageMeta } from "@/lib/pages/site";
@@ -60,12 +59,13 @@ export default async function BrandPageView({ params }: PageProps<"/brands/[slug
           {b.names.map((g, i) => (
             <span key={g.slug}>
               {i > 0 && ", "}
-              <GenRankLink href={genrankEntityUrl(g.slug)}>{g.name}</GenRankLink>
+              <EntityLink data={data} entity={g} />
             </span>
           ))}
           {b.kind === "brand" && ". 제품이 아니라 브랜드 이름으로 나온 답변만 센 수예요."}
           {b.names.length > 1 && ". 질문마다 가장 많이 나온 이름의 답변 수예요."}
         </p>
+        {b.mentions.length > 0 && <SourceGroup data={data} questions={b.mentions.map((m) => m.slug)} />}
         {b.mentions.length ? <MentionList mentions={b.mentions} /> : <p>{data.weekStart} 주에는 이 이름이 나온 답변이 없어요.</p>}
       </Section>
       {b.menus.length > 0 && (

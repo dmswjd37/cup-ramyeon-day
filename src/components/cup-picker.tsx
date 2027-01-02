@@ -9,7 +9,7 @@ import { cupQuestions, cupStatus, cupsForQuestion, newlyRecommended, pickableCup
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Lid, ShelfCup, lidColor, lidName } from "./cup-art";
-import { GenRankLink, mentionData } from "./genrank-link";
+import { GenRankLink, NutritionSource, SourceGroup, mentionData } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const mg = (v: number | null | undefined) => (v === null || v === undefined ? "정보 없음" : `${nf.format(v)}mg`);
@@ -50,7 +50,7 @@ function TagSource({ data, p, question }: { data: AppData; p: AppProduct; questi
     <p className="shelf-source" data-testid="tag-source" {...mentionData(tag)}>
       <span className="sr-only">{displayName(p.name)} 추천 수의 GenRank 원문: </span>
       <GenRankLink href={genrankQuestionUrl(tag.slug)} title={`GenRank 질문 「${text}」`}>질문<span className="sr-only"> 「{text}」</span></GenRankLink>
-      <GenRankLink href={genrankEntityUrl(tag.entity.slug)} title={`GenRank 이름 「${tag.entity.name}」`} className="shelf-source-name">{tag.entity.name}</GenRankLink>
+      <GenRankLink href={genrankEntityUrl(tag.entity.slug)} title={`GenRank 제품 「${tag.entity.name}」`}>제품<span className="sr-only"> 「{tag.entity.name}」</span></GenRankLink>
     </p>
   );
 }
@@ -241,6 +241,7 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
         )}
       </p>
       <div className="shelf-frame">
+      {!folded && now.length > 0 && <SourceGroup data={data} questions={question ? [question] : questions.map((q) => q.slug)} className="shelf-group" />}
       {folded && <button type="button" aria-label="앞쪽 컵라면 보기" onClick={() => slide(-1)} className="shelf-slide"><Arrow d="M15 5 L8 12 L15 19" /></button>}
       <div id="cup-shelf" ref={rowRef} className="shelf-list space-y-3 sm:space-y-6" data-testid="ramen-list">
         {data.ramen.length === 0 && (
@@ -296,16 +297,19 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
         </div>
       </details>
       {data.ramen.length > 0 && (
-        <p className={`pc-col text-xs leading-relaxed text-ink-soft sm:text-sm ${folded ? "lg:hidden" : ""}`} data-testid="ramen-questions">
-          GenRank {data.weekStart} 주 질문{" "}
-          {questions.map(({ slug: s }, i) => (
-            <span key={s}>
-              {i > 0 && ", "}
-              <GenRankLink href={genrankQuestionUrl(s)}>「{data.questions[s]?.text ?? s}」</GenRankLink>
-            </span>
-          ))}
-          에서 AI가 추천한 라면의 컵 제품 {data.ramen.length}개예요. 영양 정보는 식약처 DB의 컵 제품 값이에요.
-        </p>
+        <div className={`pc-col space-y-1 ${folded ? "lg:hidden" : ""}`} data-testid="ramen-questions">
+          <p className="text-xs leading-relaxed text-ink-soft sm:text-sm">
+            이번 주 컵라면 {data.ramen.length}종이 추천된 질문:{" "}
+            {questions.map(({ slug: s }, i) => (
+              <span key={s}>
+                {i > 0 && ", "}
+                <GenRankLink href={genrankQuestionUrl(s)}>「{data.questions[s]?.text ?? s}」</GenRankLink>
+              </span>
+            ))}
+          </p>
+          <SourceGroup data={data} questions={questions.map((q) => q.slug)} />
+          <NutritionSource />
+        </div>
       )}
     </section>
   );

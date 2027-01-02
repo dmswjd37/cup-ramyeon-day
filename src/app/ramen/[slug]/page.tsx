@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cup, lidName } from "@/components/cup-art";
-import { GenRankLink } from "@/components/genrank-link";
+import { GenRankLink, NutritionSource, SourceGroup } from "@/components/genrank-link";
 import { CupShelf, MentionList, Page, Section, StartButton, cupColor, num } from "@/components/page-parts";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { brandPages, cupSlug, cupsWithPage, findCup, pagePairs, pagePath } from "@/lib/pages/catalog";
@@ -157,8 +157,9 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
             ))}
           </tbody>
         </table>
+        <NutritionSource>식품영양성분DB 「{n.dbName}」</NutritionSource>
         <p className="text-sm text-ink-soft">
-          식약처 식품영양성분DB 「{n.dbName}」, 식품코드 {n.foodCode}
+          제품 「{n.dbName}」, 식품코드 {n.foodCode}
           {n.updatedAt && `, ${n.updatedAt} 수정`}. 1개 값은 100{n.unit}당 값에 무게를 곱했어요. 「정보 없음」은 DB에 값이 없다는 뜻이고, 0이라는 뜻이 아니에요.
         </p>
       </Section>
@@ -176,6 +177,7 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
               ))}
               예요. {name}{topicJosa(name)} 그 이름에 이은 컵 제품이고, AI가 이 컵을 콕 집어 고른 것은 아니에요.
             </p>
+            <SourceGroup data={data} questions={p.mentions.map((m) => m.slug)} />
             <MentionList mentions={p.mentions} />
           </>
         ) : (
