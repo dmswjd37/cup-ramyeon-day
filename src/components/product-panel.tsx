@@ -2,6 +2,7 @@
 
 /** 고른 컵라면의 제품 정보(누구에게나 같은 값)와, 그 아래에서 묻는 나이대·성별 기준 */
 import type { ReactNode, Ref } from "react";
+import { genrankQuestionUrl } from "@/lib/genrank/links";
 import { cupStatus } from "@/lib/plan/cups";
 import type { LowCalorieFinding, SizePair } from "@/lib/plan/discovery";
 import { AGE_GROUPS, AGE_LABEL, type AgeGroup, type Sex } from "@/lib/plan/kdri";
@@ -10,6 +11,7 @@ import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Cup, lidName } from "./cup-art";
 import { colorOf } from "./cup-picker";
 import { CupNote } from "./discovery";
+import { GenRankLink } from "./genrank-link";
 
 export const SEX_LABEL: Record<Sex, string> = { male: "남성", female: "여성" };
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -117,8 +119,8 @@ export function ProductPanel({
     ["지방", amount(v?.fatG, "g")],
   ];
   return (
-    <div className="relative flex flex-col gap-3 overflow-hidden noodle-bg rounded-[2rem] px-2 py-4 text-[#3d2410] sm:gap-4 sm:px-8 sm:py-7 lg:sticky lg:top-20" data-testid="product-panel">
-      <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+    <div className="relative flex flex-col gap-3 overflow-hidden noodle-bg rounded-[2rem] px-2 py-4 text-[#3d2410] sm:gap-4 sm:px-8 sm:py-7 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-8 lg:gap-y-3 lg:rounded-b-none lg:border-b-[14px] lg:border-[#a9713b] lg:py-5" data-testid="product-panel">
+      <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 lg:col-start-1 xl:grid-cols-[13rem_minmax(0,1fr)]">
         <div ref={cupRef} className={`pointer-events-none relative self-end ${still ? "cup-still" : ""}`} data-testid="my-cup" data-opening={opening} data-still={still}>
           <Cup
             className="w-full"
@@ -163,16 +165,29 @@ export function ProductPanel({
         </div>
       </div>
       {ramen && status && (
-        <p className="relative rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink" data-testid="cup-status" data-status={status.kind}>
+        <p className="relative rounded-2xl bg-white/60 px-3 py-2 text-sm leading-snug text-ink lg:col-start-1" data-testid="cup-status" data-status={status.kind}>
             {status.kind === "now" && <>이번 주({data.weekStart}) <strong>AI 추천</strong> 제품이에요.</>}
             {status.kind === "before" && <><strong>이번 주 AI 추천에는 없어요.</strong> {status.week} 주에 추천됐어요.</>}
             {status.kind === "unknown" && <><strong>이번 주 AI 추천에는 없어요.</strong> 전에 추천됐는지는 확인할 수 없어요.</>}{" "}
             식약처 DB{n?.updatedAt && ` ${n.updatedAt} 수정`} 값이고, 누가 먹어도 같은 제품 정보예요.
           </p>
       )}
-      <div className="relative space-y-3">{children}</div>
+      {ramen && ramen.mentions.length > 0 && (
+        <div className="relative hidden rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink lg:col-start-1 lg:block" data-testid="cup-mentions">
+          <p><strong>AI 추천 기록</strong> <span className="text-ink-soft">GenRank {data.weekStart} 주, 질문마다 따로 센 수</span></p>
+          <ul>
+            {ramen.mentions.map((m) => (
+              <li key={m.slug} className="flex items-baseline justify-between gap-3">
+                <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink>
+                <span className="shrink-0">AI 답변 {data.questions[m.slug]?.answers}개 중 <strong>{m.answers}개</strong></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="relative space-y-3 lg:col-start-2 lg:row-span-4 lg:row-start-1">{children}</div>
       {ramen && (
-        <div className="relative rounded-2xl bg-white/60 px-4 pb-2.5 text-ink empty:hidden">
+        <div className="relative rounded-2xl bg-white/60 px-4 pb-2.5 text-ink empty:hidden lg:col-start-1 lg:self-start">
           <CupNote cup={ramen} pairs={pairs} low={low} />
         </div>
       )}

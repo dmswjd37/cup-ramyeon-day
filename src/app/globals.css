@@ -194,3 +194,255 @@ body {
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x;
 }
+
+/* ---- 편의점 진열대(1024px 이상에서만). 휴대폰과 태블릿 세로는 아래 규칙을 쓰지 않는다 ---- */
+.shelf-body,
+.shelf-tag,
+.shelf-slide {
+  display: none;
+}
+@media (min-width: 1024px) {
+  /* 글과 결과는 1200px 기둥에, 진열대는 화면을 따라 1600px까지 넓힌다 */
+  .pc-col {
+    width: min(100% - 5rem, 75rem);
+    margin-inline: auto;
+  }
+  .shelf-unit {
+    overflow-anchor: none;
+  }
+  .shelf-frame {
+    width: min(100% - 5rem, 100rem);
+    margin-inline: auto;
+    border: 3px solid #7a4a22;
+    border-radius: 1.25rem;
+    background: #7a4a22;
+    overflow: clip;
+  }
+  .shelf-list {
+    position: relative;
+  }
+  .shelf-list > * {
+    margin-block: 0;
+  }
+  .shelf {
+    --cup: 124px;
+    --board: 14px;
+    border: 0;
+    border-radius: 0;
+    padding: 0.5rem 1rem 1rem;
+    background: linear-gradient(#f9ecd4, #f3dcb6);
+  }
+  .shelf[data-large="false"] {
+    --cup: 104px;
+  }
+  .shelf + .shelf {
+    border-top: 6px solid #7a4a22;
+  }
+  .shelf-title {
+    margin-bottom: 0.25rem;
+  }
+  .shelf-row {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 0.75rem 0;
+    overflow-x: clip;
+  }
+  .shelf[data-large="true"] { --cols: 6; }
+  .shelf[data-large="false"] { --cols: 6; }
+
+  /* 컵이 서 있는 선반 판. 줄의 마지막 컵에서 오른쪽 끝까지 이어 그린다 */
+  .shelf-slot {
+    position: relative;
+  }
+  .shelf-slot::before {
+    content: "";
+    position: absolute;
+    top: var(--cup);
+    left: 0;
+    right: 0;
+    height: var(--board);
+    background: linear-gradient(#d9a566, #b87d43 55%, #96602e);
+    box-shadow: 0 5px 6px -2px rgb(90 50 15 / 0.35);
+  }
+  .shelf-slot:last-child::before {
+    right: -100vw;
+  }
+  .shelf-item {
+    position: relative;
+    gap: 0;
+    border-radius: 0.75rem;
+    padding: 0 0.3rem;
+    background: none;
+    box-shadow: none;
+  }
+  .shelf-cup {
+    position: relative;
+    flex-shrink: 0;
+    align-items: flex-start;
+    width: 100%;
+    height: var(--cup);
+    transform-origin: 50% 100%;
+    transition: transform 140ms ease-out;
+    rotate: none;
+    scale: none;
+  }
+  .shelf-cup > svg {
+    position: relative;
+    width: calc(var(--cup) * 0.79);
+    height: calc(var(--cup) * 0.79);
+    margin-top: 4px;
+  }
+  .shelf-body {
+    position: absolute;
+    bottom: 0;
+    display: block;
+    width: calc(var(--cup) * 0.9);
+  }
+  .shelf-body svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* 손을 대면 집어 드는 것처럼 살짝 올라온다 */
+  .shelf-item:hover .shelf-cup,
+  .shelf-item[aria-pressed="true"] .shelf-cup {
+    transform: translateY(-7px) rotate(-2deg);
+  }
+  .shelf-label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    margin-top: calc(var(--board) - 4px);
+    border: 2px solid #d8bd93;
+    border-radius: 0.4rem;
+    padding: 0.4rem 0.3rem 0;
+    background: #fff;
+    overflow: hidden;
+  }
+  .shelf-item:hover .shelf-label {
+    border-color: var(--ramen-deep);
+  }
+  .shelf-item[aria-pressed="true"] .shelf-label {
+    border-color: var(--ramen);
+    box-shadow: 0 0 0 2px var(--ramen);
+  }
+  .shelf-name {
+    font-size: 0.95rem;
+  }
+  .shelf-tag {
+    display: block;
+    margin: auto -0.3rem 0;
+    padding: 0.3rem 0.2rem;
+    background: #ffe08a;
+    color: var(--ink);
+  }
+
+  /* 고른 뒤: 한 줄로 접힌 진열대 */
+  [data-folded="true"] .shelf-frame {
+    display: flex;
+    width: min(100% - 5rem, 75rem);
+  }
+  [data-folded="true"] .shelf-list {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #f3dcb6;
+    animation: shelf-fold 200ms ease-out;
+  }
+  [data-folded="true"] .shelf {
+    --cup: 62px;
+    --board: 8px;
+    flex-shrink: 0;
+    border: 0;
+    padding: 0.5rem 0 0.4rem;
+    background: none;
+  }
+  [data-folded="true"] .shelf-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-folded="true"] .shelf-row {
+    display: flex;
+    gap: 0;
+  }
+  [data-folded="true"] .shelf-slot {
+    width: 7rem;
+    flex-shrink: 0;
+  }
+  [data-folded="true"] .shelf-slot:last-child::before {
+    right: 0;
+  }
+  [data-folded="true"] .shelf-label {
+    align-items: center;
+    justify-content: center;
+    min-height: 2.6rem;
+    padding: 0.2rem;
+  }
+  [data-folded="true"] .shelf-name {
+    font-size: 0.8rem;
+  }
+  [data-folded="true"] .shelf-facts,
+  [data-folded="true"] .shelf-tag {
+    display: none;
+  }
+  [data-folded="true"] .shelf-slide {
+    display: block;
+    width: 2.75rem;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  [data-folded="true"] [data-testid="no-match"],
+  [data-folded="true"] [data-testid="no-cups"] {
+    flex: 1;
+    border-radius: 0;
+  }
+  #product-step {
+    animation: seat-in 200ms ease-out;
+  }
+}
+@media (min-width: 1280px) {
+  .shelf[data-large="true"] { --cols: 8; }
+  .shelf[data-large="false"] { --cols: 8; }
+}
+@media (min-width: 1700px) {
+  .shelf[data-large="true"] { --cols: 10; }
+  .shelf[data-large="false"] { --cols: 11; }
+}
+/* 처음에는 크기마다 한 줄만 놓는다. 숫자는 위의 --cols + 1. 나머지는 「모두 보기」, 찾기, 질문으로 본다 */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  [data-brief="true"][data-folded="false"] [data-large="true"] .shelf-slot:nth-child(n + 7),
+  [data-brief="true"][data-folded="false"] [data-large="false"] .shelf-slot:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1699.98px) {
+  [data-brief="true"][data-folded="false"] [data-large="true"] .shelf-slot:nth-child(n + 9),
+  [data-brief="true"][data-folded="false"] [data-large="false"] .shelf-slot:nth-child(n + 9) {
+    display: none;
+  }
+}
+@media (min-width: 1700px) {
+  [data-brief="true"][data-folded="false"] [data-large="true"] .shelf-slot:nth-child(n + 11),
+  [data-brief="true"][data-folded="false"] [data-large="false"] .shelf-slot:nth-child(n + 12) {
+    display: none;
+  }
+}
+/* 접히고 펼쳐지는 동안에도 누를 수 있다 */
+@keyframes shelf-fold {
+  from {
+    opacity: 0.4;
+    transform: translateY(18px);
+  }
+}
+@keyframes seat-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(12px);
+  }
+}

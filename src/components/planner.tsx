@@ -168,6 +168,13 @@ function SetupStep({
   const pick = (id: string) => {
     if (id !== ramenId) setPlaying(null);
     onRamen(id);
+    // 큰 화면: 진열대가 접히면 바로 아래의 제품 정보와 기준이 보이는 자리로 맞춘다. 배치가 한 번에 바뀌므로 움직임 없이 옮긴다
+    requestAnimationFrame(() => {
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
+      const shelf = document.querySelector("[data-testid=cup-picker]")!.getBoundingClientRect().top - 76;
+      const by = shelf < 0 ? shelf : Math.min(shelf, document.getElementById("product-step")!.getBoundingClientRect().bottom + 16 - window.innerHeight);
+      if (shelf < 0 || by > 0) window.scrollBy({ top: by, behavior: "instant" });
+    });
   };
   /** 아직 나이대·성별이 없으면 제품 정보와 기준 고르기로, 있으면 바로 먹는 방식으로 */
   const next = () => {
@@ -178,23 +185,23 @@ function SetupStep({
   };
   const missing = [!age && "나이대", !sex && "성별"].filter(Boolean).join(", ");
   return (
-    <section className="mx-auto grid max-w-7xl gap-5 px-4 py-2.5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10" data-testid="profile-step">
-      <div ref={pickRef} className="min-w-0 space-y-2 sm:space-y-5">
-        <h1 className="text-[1.35rem] font-black leading-tight text-ramen-deep min-[360px]:text-2xl sm:text-4xl">
+    <section className="mx-auto grid max-w-7xl gap-5 px-4 py-2.5 sm:px-6 sm:py-6 lg:max-w-none lg:gap-4 lg:px-0 lg:py-4" data-testid="profile-step">
+      <div ref={pickRef} className="min-w-0 space-y-2 sm:space-y-5 lg:space-y-3">
+        <h1 className="pc-col text-[1.35rem] font-black leading-tight text-ramen-deep min-[360px]:text-2xl sm:text-4xl">
           국물까지 마셨는데,
           <br className="sm:hidden" /> 다음 끼니는 뭐 먹지?
         </h1>
         {arrived && (!arrived.id || arrived.id === ramenId) && (
-          <p id="arrived" role="status" className="rounded-2xl bg-ink p-3 font-bold text-surface sm:p-4" data-testid="arrived">
+          <p id="arrived" role="status" className="pc-col rounded-2xl bg-ink p-3 font-bold text-surface sm:p-4" data-testid="arrived">
             {arrived.id && ramen ? `「${displayName(ramen.name)}」${objectJosa(displayName(ramen.name))} 골라 두었어요.` : "찾는 컵라면이 지금 목록에 없어요. 아래에서 먹은 컵라면을 골라 주세요."}
           </p>
         )}
-        <MyRecords data={data} ramenId={ramenId} onPick={pick} onOpenTray={onOpenTray} />
+        <div className="pc-col empty:hidden"><MyRecords data={data} ramenId={ramenId} onPick={pick} onOpenTray={onOpenTray} /></div>
         <CupPicker data={data} ramenId={ramenId} onPick={pick} />
-        <FindingTeaser pairs={pairs} />
+        <div className={`pc-col empty:hidden ${ramen ? "lg:hidden" : ""}`}><FindingTeaser pairs={pairs} /></div>
       </div>
-      {/* 큰 화면에서는 오른쪽에서 스크롤을 따라온다 */}
-      <div id="product-step" className="min-w-0">
+      {/* 큰 화면에서는 컵을 고른 뒤, 접힌 진열대 바로 아래에 전체 폭으로 나온다 */}
+      <div id="product-step" className={`pc-col min-w-0 ${ramen ? "" : "lg:hidden"}`}>
         <ProductPanel data={data} ramen={ramen} pairs={pairs} low={low} age={age} sex={sex} opening={opening} still={opening && playing !== ramenId} cupRef={cupRef}>
           {ramen && (
             <>

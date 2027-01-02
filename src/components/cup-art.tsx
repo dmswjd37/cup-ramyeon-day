@@ -42,6 +42,18 @@ export function Lid({ color, main, sub, size = 92 }: { color: string; main: stri
   );
 }
 
+/** 진열대에 놓인 컵의 몸통. 앞에 뚜껑을 겹쳐 놓는다 */
+export function ShelfCup({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 120 76" aria-hidden="true">
+      <path d="M6 0 H114 L102 76 H18 Z" fill={color} />
+      <path d="M6 0 H114 L102 76 H18 Z" fill="#00000030" />
+      <path d="M14.6 54 H105.4 L102.6 72 H17.4 Z" fill="#fff8e6" />
+      <path d="M22 63 q6.3 -7 12.6 0 t12.6 0 t12.6 0 t12.6 0 t12.6 0 t12.6 0" fill="none" stroke="#e9ad3f" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** 하단 막대의 작은 컵: 고른 나이대·성별 스티커와 뚜껑만 크게 그린다 */
 export function MiniCup({ age, sex, lid, className }: { age: string | null; sex: string | null; lid: string | null; className?: string }) {
   const sticker = (x: number, w: number, label: string | null) => label && (

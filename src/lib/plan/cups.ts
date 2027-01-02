@@ -1,6 +1,6 @@
 /** 첫 화면에서 고르는 컵라면: 목록, 이번 주 추천 여부, 찾기 */
 import { displayName } from "./recommend";
-import type { AppData, AppProduct } from "./types";
+import type { AppData, AppProduct, ProductMention } from "./types";
 
 /** 이번 주 추천 컵 + 영양값은 확인했지만 이번 주에는 추천되지 않은 컵. 뚜껑 색도 이 순서로 정한다 */
 export const pickableCups = (data: AppData): string[] => [...data.ramen, ...data.resting];
@@ -31,3 +31,34 @@ export function searchCups(data: AppData, query: string, size: CupSize | null): 
   const found = having(words);
   return found.length ? found : having([plain(query)]);
 }
+
+/** 진열대에 적는 짧은 질문 이름. 없으면 질문 그대로 쓴다. 질문 원문은 늘 함께 보여 준다 */
+const QUESTION_LABEL: Record<string, string> = {
+  "instant-noodles-ready-meals-ko": "맛있는 라면·간편식",
+  "food-instant-best-spicy-ramen": "인기 매운 라면",
+  "food-instant-best-diet-meal": "저칼로리 라면",
+  "food-instant-transactional-solo-meal": "자취생 간편식",
+  "instant-meals-offer-value-money-ko": "가성비 간편식",
+};
+export const questionLabel = (data: AppData, slug: string): string => QUESTION_LABEL[slug] ?? data.questions[slug]?.text ?? slug;
+
+/** 이번 주에 컵라면이 추천된 질문과 그 컵 수. 답변이 많이 모인 질문부터 */
+export function cupQuestions(data: AppData): { slug: string; cups: number }[] {
+  const n = new Map<string, { cups: number; top: number }>();
+  for (const id of data.ramen)
+    for (const m of data.products[id].mentions) {
+      const q = n.get(m.slug) ?? { cups: 0, top: 0 };
+      n.set(m.slug, { cups: q.cups + 1, top: Math.max(q.top, m.answers) });
+    }
+  return [...n].sort(([, a], [, b]) => b.top - a.top).map(([slug, { cups }]) => ({ slug, cups }));
+}
+
+/** 가격표에 적을 질문 하나와 그 질문의 추천 답변 수. 질문을 고르지 않았으면 답변이 가장 많은 질문. 질문끼리 더하지 않는다 */
+export function priceTag(p: AppProduct, question: string | null): ProductMention | null {
+  if (question) return p.mentions.find((m) => m.slug === question) ?? null;
+  return p.mentions.reduce<ProductMention | null>((best, m) => (best && best.answers >= m.answers ? best : m), null);
+}
+
+/** 그 질문에서 추천된 컵만, 추천 답변이 많은 순서로(같으면 원래 순서) */
+export const cupsForQuestion = (cups: AppProduct[], question: string): AppProduct[] =>
+  cups.filter((p) => priceTag(p, question)).sort((a, b) => priceTag(b, question)!.answers - priceTag(a, question)!.answers);
