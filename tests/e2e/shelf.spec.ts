@@ -28,8 +28,8 @@ for (const [width, height] of SIZES)
       await expect(page.getByTestId("product-facts")).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("meal-choices")).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.95 });
-      // 낮은 화면에서 밥이 따로인 3칸 식판이 나오면 진열대는 위로 올라간다. 2칸 식판이면 찾기 줄까지 함께 보인다
-      if (height >= 900 || !(await page.getByTestId("slot-base").count())) await expect(page.getByTestId("shelf-toggle")).toBeInViewport({ ratio: 1 });
+      // 높이 900px까지는 밥이 따로인 3칸 식판이 나오면 진열대는 위로 올라간다. 2칸 식판이면 찾기 줄까지 함께 보인다
+      if (height > 900 || !(await page.getByTestId("slot-base").count())) await expect(page.getByTestId("shelf-toggle")).toBeInViewport({ ratio: 1 });
       expect(await fits(page)).toBe(true);
     });
   });

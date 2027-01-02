@@ -99,7 +99,7 @@ test("메뉴·다시 뽑기·방식·컵이 바뀌면 목록도 바뀌고, 남�
   await expect(page.getByTestId("meal-kit")).toHaveCount(0);
   const left = await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length, location.search + location.hash, JSON.parse(localStorage["cup-ramyeon-day"])]);
   expect(left.slice(0, 3)).toEqual([["cup-ramyeon-day"], 0, ""]);
-  expect(left[3]).toEqual({ v: 1, recent: expect.any(Array), reference: null, trays: [] });
+  expect(left[3]).toEqual({ v: 1, recent: expect.any(Array), reference: null, trays: [], seen: expect.any(Array) });
 });
 
 test("흔들어 다시 뽑으면 목록이 바뀌고, 체크한 뒤에는 흔들려도 그대로다", async ({ page, isMobile }) => {

@@ -33,3 +33,21 @@ describe("buildQuestionSnapshot", () => {
     expect(buildQuestionSnapshot(base).products.map((p) => p.id)).toEqual(["b", "a", "c"]);
   });
 });
+
+describe("4주 집계를 이번 주와 직전 3주로 나눌 수 있는지", () => {
+  const cell = (entity_id: string, model_id: string, mentions: number, trials = 4) => ({ entity_id, model_id, trials, mentions, mean_rank: null });
+  const cells = ["m1", "m2"].flatMap((m) => [cell("a", m, 1), cell("b", m, 1)]);
+  const even = (over: Partial<QuestionResult["cells_4w"] & object> = {}, rest: Partial<QuestionResult> = {}) =>
+    buildQuestionSnapshot({ ...base, responses: base.responses.slice(0, 2), cells_4w: { from_week: "2026-12-06", to_week: "2026-12-27", cells, ...over }, ...rest }).even4w;
+  it("네 주가 이번 주로 끝나고 같은 모델이 네 번씩 답했을 때만 된다", () => {
+    expect(even()).toBe(true);
+    expect(even({ to_week: "2026-12-20" })).toBe(false); // 이번 주가 빠진 집계
+    expect(even({ from_week: "2026-12-13" })).toBe(false); // 세 주뿐
+    expect(even({ cells: cells.map((c) => (c.model_id === "m1" ? { ...c, trials: 3 } : c)) })).toBe(false); // 한 주를 답하지 못함
+    expect(even({ cells: [...cells, cell("a", "m3", 1)] })).toBe(false); // 모델이 바뀜
+    expect(even({ cells: cells.map((c) => ({ ...c, mentions: 0 })) })).toBe(false); // 이번 주 언급이 들어 있지 않음
+    expect(even({ cells: [] })).toBe(false);
+    expect(even({}, { cells_4w: null })).toBe(false);
+    expect(even({}, { responses: [base.responses[0], resp("m2", [], "error")] })).toBe(false);
+  });
+});

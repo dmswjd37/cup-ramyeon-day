@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { allPaths, brandPages, categoryPages, cupSlug, cupsWithPage, pagePath, questionPages, startWithCup } from "@/lib/pages/catalog";
+import { freshOffers } from "@/lib/plan/fresh";
 import { hasNews } from "@/lib/plan/news";
 import type { AppData } from "@/lib/plan/types";
 import type { RefreshStatus } from "@/lib/refresh/types";
@@ -118,8 +119,8 @@ test("상세 페이지에서 컵을 고른 채 첫 화면으로 가고, 주소·
   await expect(page.getByTestId("eaten-summary")).toContainText(mg(cup.nutrition!.perPackage!.sodiumMg!));
   await expect(page).toHaveURL(/\/$/);
   expect(sent.filter((s) => ["cup=", cup.name, cupSlug(cup), "19-29", "female"].some((x) => s.includes(x)))).toEqual([]);
-  // 기기에는 고른 컵라면 이름만 남는다
-  expect(await page.evaluate(() => JSON.parse(localStorage["cup-ramyeon-day"]))).toEqual({ v: 1, recent: [cup.name], reference: null, trays: [] });
+  // 기기에는 고른 컵라면 이름과, 먹은 기록과 따로 둔 본 메뉴만 남는다
+  expect(await page.evaluate(() => JSON.parse(localStorage["cup-ramyeon-day"]))).toEqual({ v: 1, recent: [cup.name], reference: null, trays: [], seen: expect.any(Array) });
   expect(await page.evaluate(() => sessionStorage.length + document.cookie.length)).toBe(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   // 다른 컵라면 고르기와 새로고침은 고른 컵을 비운다
@@ -178,7 +179,8 @@ test("이번 주에 추천되지 않은 컵라면은 지난 추천이라고 적�
 test("컵라면 소식: 견준 두 주가 있을 때만 달라진 점을 적는다", async ({ page }) => {
   await page.goto("/");
   const box = page.getByTestId("week-news");
-  await expect(box).toContainText(data.news ? "컵라면" : `${data.weekStart} 주 AI 추천이에요. 다음 주 추천이 나오면`);
-  await expect(box.locator("details")).toHaveCount(data.news && hasNews(data.news) ? 1 : 0);
-  if (!data.news) await expect(box).not.toContainText(/새로|달라졌어요/);
+  const fresh = freshOffers(data, null, "simple").length > 0;
+  await expect(box).toContainText(data.news && hasNews(data.news) ? "컵라면" : fresh ? "이번 주 새 한 끼" : data.news ? "컵라면" : `${data.weekStart} 주 AI 추천이에요. 다음 주 추천이 나오면`);
+  await expect(box.locator("summary")).toHaveCount((data.news && hasNews(data.news)) || fresh ? 1 : 0);
+  if (!data.news) await expect(box).not.toContainText(/새로 추천|달라졌어요/);
 });

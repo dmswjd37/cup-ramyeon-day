@@ -463,3 +463,27 @@ describe("화면 문장", () => {
     expect(isOverdue("2026-12-27", Date.parse("2027-01-06T00:00:00+09:00"))).toBe(true);
   });
 });
+
+describe("새 주의 이번 주 새 한 끼", () => {
+  const TARGET = "food-instant-best-convenience-store-food";
+  /** 4주 집계를 붙인다. past: 직전 3주에 나온 횟수(모델마다 0~3) */
+  const withCells = (past: (name: string) => number, trials = 4) => {
+    const all = results(NEW_WEEK);
+    for (const [slug, q] of all) {
+      const cells = q.entities.flatMap((e) => q.responses.map((r) => ({ entity_id: e.id, model_id: r.model_id, trials, mentions: past(e.name) + (r.entities.some((x) => x.id === e.id) ? 1 : 0), mean_rank: 1 })));
+      all.set(slug, { ...q, cells_4w: { from_week: "2026-12-13", to_week: NEW_WEEK, cells } });
+    }
+    return all;
+  };
+  it("새 메뉴가 있으면 새 주의 기간과 답변 수로 싣고, 없으면 비운다", async () => {
+    const some = updated(await runRefresh(setup(withCells((n) => (n === "맛장우" ? 0 : 1))).deps)).data;
+    expect(some.fresh).toMatchObject({ weekStart: NEW_WEEK, from: "2026-12-13", to: "2026-12-27", menus: [{ evidence: [{ question: TARGET, answers: 1, total: 6, beforeTotal: 18 }] }] });
+    expect(some.fresh!.menus.map((m) => some.products[m.productId].name)).toEqual(["맛장우"]);
+    expect(updated(await runRefresh(setup(withCells(() => 1)).deps)).data.fresh).toBeNull();
+  });
+  it("집계가 없거나 답이 빠진 주가 있으면 지난주 것을 남기지 않고 비운다", async () => {
+    expect(base.fresh).toBeTruthy();
+    expect(updated(await runRefresh(setup(results(NEW_WEEK)).deps)).data.fresh).toBeNull();
+    expect(updated(await runRefresh(setup(withCells((n) => (n === "맛장우" ? 0 : 1), 3)).deps)).data.fresh).toBeNull();
+  });
+});

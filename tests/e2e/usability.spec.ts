@@ -105,7 +105,7 @@ test.describe("처음 온 사람", () => {
     await expect(page.getByTestId("shopping-list").getByRole("checkbox").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "식판 이미지 저장" })).toBeVisible();
     // 시키지 않은 것은 남기지 않는다
-    expect(await stored(page)).toEqual({ v: 1, recent: ["신라면 큰사발"], reference: null, trays: [] });
+    expect(await stored(page)).toEqual({ v: 1, recent: ["신라면 큰사발"], reference: null, trays: [], seen: expect.any(Array) });
   });
 
   test("기본 추천에서도 방식·다시 뽑기·다른 것이 되고, 기준은 하나만 고르면 쓰지 않는다", async ({ page }) => {
