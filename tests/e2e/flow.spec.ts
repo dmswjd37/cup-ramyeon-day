@@ -17,6 +17,12 @@ async function violations(page: Page) {
 const resultTitle = (page: Page) =>
   page.getByTestId("result").getByRole("heading").first();
 
+/** PC 진열대는 처음에 크기마다 한 줄만 보인다. 모두 펼쳐 둔다(휴대폰에는 이 버튼이 없다) */
+const wholeShelf = async (page: Page) => {
+  const more = page.getByTestId("shelf-whole");
+  if ((await more.isVisible()) && (await more.getAttribute("aria-expanded")) === "false") await more.click();
+};
+
 async function setup(page: Page) {
   const step = page.getByTestId("profile-step");
   await page.getByTestId("ramen-list").getByRole("button").first().click();
@@ -116,6 +122,8 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
     "target",
     "_blank",
   );
+  const unfold = page.getByTestId("shelf-toggle");
+  if (await unfold.isVisible()) await unfold.click(); // PC는 고르면 접히고, 펼치면 질문 출처가 다시 나온다
   await expect(
     page.getByTestId("ramen-questions").getByRole("link").first(),
   ).toHaveAttribute("href", /genrank\.com\/ko-kr\/q\//);
@@ -497,7 +505,7 @@ test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방�
   // 상태 C: 75세 이상 + 큰컵 삼양라면은 어느 방식도 기준 이내가 없다
   await page.getByTestId("profile-step").getByRole("button", { name: "75세 이상" }).click();
   const ramen = (name: RegExp) => page.getByTestId("ramen-list").getByRole("button", { name }).click();
-  await ramen(/^큰컵 삼양라면 110g/);
+  await ramen(/^큰컵 삼양라면( 110g|$)/);
   await expect(state).toHaveAttribute("data-state", "none-within");
   await expect(state.getByRole("button")).toHaveCount(0);
 
@@ -521,6 +529,7 @@ test("기준 안에 드는 메뉴가 적거나 없으면 알리고, 되는 방�
 test("청소년에게는 비교로 안내하고, 줄이거나 거르라고 하지 않는다", async ({ page }) => {
   await page.goto("/");
   const step = page.getByTestId("profile-step");
+  await wholeShelf(page);
   await page.getByTestId("ramen-list").getByRole("button", { name: /1963/ }).click();
   await step.getByRole("button", { name: "15~18세" }).click();
   await step.getByRole("button", { name: "남성" }).click();
@@ -663,6 +672,7 @@ test.describe("컵 그림·본문·차트의 나트륨 비율이 같다", () => 
     });
   const choose = async (page: Page, age: string, sex: string, cup: RegExp) => {
     const step = page.getByTestId("profile-step");
+    await wholeShelf(page);
     await page.getByTestId("ramen-list").getByRole("button", { name: cup }).first().click();
     await step.getByRole("button", { name: age }).click();
     await step.getByRole("button", { name: sex, exact: true }).click();

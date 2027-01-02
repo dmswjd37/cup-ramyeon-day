@@ -159,6 +159,8 @@ test.describe("이번 주 추천에서 빠진 컵라면", () => {
     const past = page.getByRole("region", { name: /이번 주 추천에는 없는 컵라면/ });
     await expect(past.getByRole("button")).toHaveCount(1);
     await expect(past).toContainText("2026-12-20 주에 추천");
+    const more = page.getByTestId("shelf-whole");
+    if (await more.isVisible()) await more.click();
     await expect(lids(page)).toHaveCount(29);
     await past.scrollIntoViewIfNeeded();
     await shot(page, "07-past-cup");
