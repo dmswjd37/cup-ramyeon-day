@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { choosePerson, openFit } from "./fit";
 
 /** 누른 버튼의 색이 바뀌는 중에 대비를 재지 않도록, 전환이 끝난 뒤 검사한다 */
 async function violations(page: Page) {
@@ -24,13 +25,9 @@ const wholeShelf = async (page: Page) => {
 };
 
 async function setup(page: Page) {
-  const step = page.getByTestId("profile-step");
   await page.getByTestId("ramen-list").getByRole("button").first().click();
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
-  await page.getByTestId("profile-done").click();
-  // 누르면 바로 결과 제목으로 내려간다
-  await expect(resultTitle(page)).toBeFocused();
+  await choosePerson(page);
+  await expect(resultTitle(page)).toBeVisible();
 }
 
 /** 식판 칸의 위치. 화면이 부드럽게 움직이는 중에도 어긋나지 않게 한 번에 잰다 */
@@ -44,7 +41,7 @@ const slotBoxes = (tray: Locator, slots: string[]) =>
     slots,
   );
 
-test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고르면 채워진다", async ({
+test("컵라면을 누르면 식판이, 나이대·성별을 고르면 하루 기준과 견준 결과가 나온다", async ({
   page,
 }) => {
   await page.goto("/");
@@ -57,13 +54,9 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
   await expect(page.getByTestId("genrank-sources")).toContainText(
     "출처: GenRank.com",
   );
-  // 고르기 전에도 결과 구역의 틀(항목만, 값은 "—")이 보인다
-  await expect(page.getByTestId("result-guide")).toContainText(
-    "컵라면, 나이대, 성별을",
-  );
-  await expect(page.getByTestId("nutrient-chart")).toContainText("나트륨");
-  await expect(page.getByTestId("rec-placeholder")).toBeVisible();
-  const done = page.getByTestId("profile-done");
+  // 고르기 전에는 빈 결과를 늘어놓지 않는다
+  await expect(page.getByTestId("result")).toHaveCount(0);
+  await expect(page.getByTestId("tray")).toHaveCount(0);
   const step = page.getByTestId("profile-step");
   // 컵라면을 고르기 전에는 나이대·성별을 묻지 않는다
   await expect(step.getByRole("button", { name: "19~29세" })).toHaveCount(0);
@@ -76,23 +69,19 @@ test("결과 틀은 처음부터 보이고, 나이대·성별·컵라면을 고�
   await expect(page.getByTestId("product-facts")).toContainText("501kcal");
   await expect(page.getByTestId("cup-status")).toContainText("누가 먹어도 같은 제품 정보");
   await expect(page.getByTestId("eaten-summary")).toHaveCount(0);
-  await expect(done).toBeDisabled();
+  await expect(page.getByTestId("tray")).toBeVisible();
+  await openFit(page);
   await step.getByRole("button", { name: "19~29세" }).click();
-  await expect(done).toBeDisabled();
+  await expect(page.getByTestId("result")).toHaveCount(0);
   await step.getByRole("button", { name: "여성" }).click();
   // 다 고르면 누르지 않아도 결과가 채워진다
   await expect(page.getByTestId("eaten-summary")).toContainText("2,300mg");
-  await done.click();
-
-  // 다른 페이지로 넘어가지 않고 고르기 화면 아래에 결과가 열린다
-  await expect(page.getByTestId("profile-step")).toBeVisible();
   await expect(page.getByTestId("result")).toContainText("19~29세 여성");
   await expect(page.getByTestId("step-title")).toContainText(
     /넉넉|빠듯|남았어요|넘었어요/,
   );
   await expect(page.getByTestId("nutrient-chart")).toContainText("빠듯");
   await expect(page.getByTestId("nutrient-chart")).toContainText("채우는 중");
-  await expect(page.getByTestId("step-title")).toBeFocused();
   // 결과가 열린 뒤 나이대를 바꾸면 바로 반영
   await page
     .getByTestId("profile-step")
@@ -197,13 +186,13 @@ test("키보드만으로 끝까지", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("ramen-list").getByRole("button").nth(1).focus();
   await page.keyboard.press("Enter");
+  await expect(page.getByTestId("tray")).toBeVisible();
+  await page.getByTestId("fit-toggle").focus();
+  await page.keyboard.press("Enter");
   for (const name of ["30~49세", "남성"]) {
     await page.getByRole("button", { name, exact: true }).focus();
     await page.keyboard.press("Enter");
   }
-  await page.getByTestId("profile-done").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("step-title")).toBeFocused();
   await expect(page.getByTestId("step-title")).toContainText(
     /넉넉|빠듯|남았어요|넘었어요/,
   );
@@ -221,26 +210,17 @@ test("키보드만으로 끝까지", async ({ page }) => {
   await expect(swap).toBeFocused();
 });
 
-test("컵은 고르면 한 번 열리고, 기다리지 않고 다음으로 간다. 다시 고른 컵은 움직이지 않는다", async ({ page, isMobile }) => {
+test("컵은 고르면 한 번 열리고, 기다리지 않고 식판이 나온다. 다시 고른 컵은 움직이지 않는다", async ({ page }) => {
   await page.goto("/");
-  const step = page.getByTestId("profile-step");
   const lids = page.getByTestId("ramen-list").getByRole("button");
   const cup = page.getByTestId("my-cup");
-  const next = page.getByTestId(isMobile ? "profile-done-mobile" : "profile-done");
   await lids.first().click();
-  // 휴대폰은 하단 막대를 누르면 제품 정보로 간다
-  if (isMobile) await next.click();
+  // 컵이 열리는 것을 기다리지 않는다
+  await expect(page.getByTestId("tray")).toBeInViewport({ timeout: 500 });
   await expect(cup).toHaveAttribute("data-opening", "true");
   await expect(cup).toBeInViewport();
   await expect(cup).toHaveAttribute("data-still", "false");
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
-  // 컵이 열리는 것을 기다리지 않는다
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByTestId("profile-done").click();
-  await expect(resultTitle(page)).toBeFocused({ timeout: 500 });
-  await expect(resultTitle(page)).toBeInViewport({ timeout: 500 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await choosePerson(page);
 
   await lids.nth(1).click();
   await expect(cup).toHaveAttribute("data-opening", "false");
@@ -253,7 +233,8 @@ test("컵은 고르면 한 번 열리고, 기다리지 않고 다음으로 간�
 
   // 「다른 컵라면 고르기」는 컵라면만 비우고 나이대·성별은 그대로 둔다
   await page.getByRole("button", { name: "다른 컵라면 고르기" }).click();
-  await expect(cup).toContainText("뚜껑을 골라 주세요");
+  await expect(cup).toHaveCount(0);
+  await expect(page.getByTestId("tray")).toHaveCount(0);
   await expect(lids.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0);
   await lids.nth(2).click();
   await expect(page.getByTestId("eaten-summary")).toBeVisible();
@@ -271,6 +252,7 @@ test("나이대·성별은 기억하라고 하지 않으면 어디에도 남지 
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("ramen-list").locator('[aria-pressed="true"]')).toHaveCount(0);
   await page.getByTestId("ramen-list").getByRole("button").first().click();
+  await openFit(page);
   await expect(page.getByTestId("reference").locator('[aria-pressed="true"]')).toHaveCount(0);
   await expect(page.getByTestId("eaten-summary")).toHaveCount(0);
 });
@@ -281,10 +263,7 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   await page.goto("/");
   await setup(page);
   const tray = page.getByTestId("meal-tray");
-  await expect(page.getByTestId("rec-placeholder")).toContainText(
-    "먹는 방식을 고르면",
-  );
-  await expect(tray).toHaveCount(0);
+  await expect(page.locator("#meal-style-simple")).toHaveAttribute("aria-pressed", "true");
 
   // 요리: 즉석밥(GenRank) + 레시피 메인 + 국
   await page.getByRole("button", { name: /조금 요리할래/ }).click();
@@ -342,16 +321,14 @@ test("먹는 방식을 고르면 한 끼가 랜덤으로 나오고, 다른 것·
   ).toBe(true);
 });
 
-test("한 끼를 고르면 차트에 더해지고, 고르기와 차트(휴대폰은 식판)가 한 화면에 보인다", async ({
+test("한 끼를 고르면 차트에 더해지고, 고르기 바로 아래에 식판이 있다", async ({
   page,
-  isMobile,
 }) => {
   await page.goto("/");
   await setup(page);
   const chart = page.getByTestId("nutrient-chart");
   const row = (name: string) =>
     chart.getByRole("listitem").filter({ hasText: name });
-  await expect(chart).toContainText("컵라면 먹은 뒤 하루 영양");
   const simple = page.getByRole("button", { name: /간단히 차려 먹을래/ });
   await simple.click();
   await expect(chart).toContainText("컵라면에 이 한 끼를 더하면");
@@ -363,18 +340,12 @@ test("한 끼를 고르면 차트에 더해지고, 고르기와 차트(휴대폰
     await expect(row("나트륨")).toContainText(new RegExp(`더하면\\s*${percent}%`));
   };
   await samePercent();
-  // 고르기 버튼이 보이는 자리에서 나트륨 막대까지 함께 보인다
+  // 고르기 버튼이 보이는 자리에서 식판까지 함께 보인다
   await page
     .getByTestId("meal-choices")
     .evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
   await expect(simple).toBeInViewport({ ratio: 1 });
-  if (isMobile) {
-    // 휴대폰: 고르기 바로 아래가 식판이고, 차트는 식판 다음이다
-    await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.8 });
-    await row("나트륨").scrollIntoViewIfNeeded();
-  }
-  await expect(row("나트륨")).toBeInViewport({ ratio: 1 });
-  await expect(row("열량")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.8 });
   // 다시 뽑으면 차트의 음식 이름도 바뀐다
   const names = await page.getByTestId("chart-meal").textContent();
   await page.getByRole("button", { name: "다시 뽑기" }).click();
@@ -531,8 +502,7 @@ test("청소년에게는 비교로 안내하고, 줄이거나 거르라고 하�
   const step = page.getByTestId("profile-step");
   await wholeShelf(page);
   await page.getByTestId("ramen-list").getByRole("button", { name: /1963/ }).click();
-  await step.getByRole("button", { name: "15~18세" }).click();
-  await step.getByRole("button", { name: "남성" }).click();
+  await choosePerson(page, "15~18세", "남성");
   const note = page.getByTestId("teen-note");
   await expect(note).toContainText("15~18세 남성 집단의 참고값");
   await expect(note).toContainText("끼니를 거르라는 뜻이 아니에요");
@@ -542,7 +512,7 @@ test("청소년에게는 비교로 안내하고, 줄이거나 거르라고 하�
   await expect(page.getByTestId("meal-state")).toContainText("비교용 한 끼");
   // 열량은 상한이 아니라 평균 필요량이다
   await expect(page.getByTestId("nutrient-chart").getByRole("listitem").filter({ hasText: "열량" })).toContainText("평균 필요량 이내");
-  const text = (await page.getByTestId("result").innerText()).replace("먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요", "");
+  const text = (await page.locator("#product-step").innerText()).replace("참고값이라 덜 먹거나 끼니를 거르라는 기준이 아니에요", "").replace("먹는 양을 줄이거나 끼니를 거르라는 뜻이 아니에요", "");
   expect(text).not.toMatch(/거르|굶|줄이세요|줄여야|먹지 마|참으세요/);
   expect(await violations(page)).toEqual([]);
   // 성인과 어르신에게는 원래 제목
@@ -612,10 +582,9 @@ test("컵만 바꿔 보기: 견줄 컵을 바꾸면 다시 계산하고, 먹은 
   await expect(box).toContainText("가상 비교 · 먹은 기록은 그대로예요");
   await expect(summary).toContainText("신라면 큰사발 뒤 5개, 신라면컵 뒤 29개");
   await expect(box.getByRole("row", { name: /^나트륨/ })).toContainText("1,550mg1,290mg");
-  await expect(box.getByRole("row", { name: /합친 나트륨/ })).toHaveCount(0);
   const eaten = await page.getByTestId("eaten-summary").textContent();
 
-  // 방식을 고르면 지금 한 끼를 두 컵에 똑같이 더한다
+  // 지금 한 끼를 두 컵에 똑같이 더한다
   await page.getByRole("button", { name: /간단히 차려/ }).first().click();
   await expect(box.getByRole("row", { name: /합친 나트륨/ })).toBeVisible();
   const total = await page.getByTestId("meal-total").textContent();
@@ -665,17 +634,16 @@ test.describe("컵 그림·본문·차트의 나트륨 비율이 같다", () => 
       return {
         cup: number.textContent,
         body: root.querySelector("[data-testid=eaten-summary]")!.textContent!.match(/나트륨은 (\d+%)/)![1],
-        chart: row.querySelector(".font-black")!.textContent,
+        // 차트는 「컵라면만 → 한 끼까지」로 적는다. 컵라면만의 비율을 견준다
+        chart: row.textContent!.match(/(\d+%) →/)![1],
         soupTop: Number(svg.querySelector('rect[fill="#ffb300"]')!.getAttribute("y")),
         inside: n.left > s.left && n.right < s.right && n.top > s.top && n.bottom < s.bottom,
       };
     });
   const choose = async (page: Page, age: string, sex: string, cup: RegExp) => {
-    const step = page.getByTestId("profile-step");
     await wholeShelf(page);
     await page.getByTestId("ramen-list").getByRole("button", { name: cup }).first().click();
-    await step.getByRole("button", { name: age }).click();
-    await step.getByRole("button", { name: sex, exact: true }).click();
+    await choosePerson(page, age, sex);
   };
 
   for (const width of [320, 360, 390, 430, 1280])

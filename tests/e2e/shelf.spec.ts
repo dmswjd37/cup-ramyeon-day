@@ -15,7 +15,7 @@ for (const [width, height] of SIZES)
   test.describe(`${width}×${height}`, () => {
     test.use({ viewport: { width, height } });
 
-    test("첫 줄을 바로 누를 수 있고, 고르면 접힌 진열대와 제품 정보, 다음 버튼이 한 화면에 나온다", async ({ page }) => {
+    test("첫 줄을 바로 누를 수 있고, 고르면 제품 정보와 식판이 한 화면에 나온다", async ({ page }) => {
       await open(page);
       const columns = width < 1280 ? 6 : width < 1700 ? 8 : 10;
       for (let i = 0; i < columns; i++) await expect(lids(page).nth(i)).toBeInViewport({ ratio: 1 });
@@ -26,9 +26,10 @@ for (const [width, height] of SIZES)
       expect(await fits(page)).toBe(true);
       await lids(page).first().click();
       await expect(page.getByTestId("product-facts")).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId("profile-done")).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId("shelf-toggle")).toBeInViewport({ ratio: 1 });
-      await expect(lids(page).first()).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("meal-choices")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("tray")).toBeInViewport({ ratio: 0.95 });
+      // 낮은 화면에서 밥이 따로인 3칸 식판이 나오면 진열대는 위로 올라간다. 2칸 식판이면 찾기 줄까지 함께 보인다
+      if (height >= 900 || !(await page.getByTestId("slot-base").count())) await expect(page.getByTestId("shelf-toggle")).toBeInViewport({ ratio: 1 });
       expect(await fits(page)).toBe(true);
     });
   });
@@ -58,6 +59,20 @@ test("질문을 고르면 그 질문에서 추천된 컵만 나오고, 가격표
   await expect(lids(page)).toHaveCount(16);
   await page.getByTestId("shelf-whole").click();
   await expect(lids(page)).toHaveCount(29);
+});
+
+test("지난 측정과 답변 수가 달라진 컵은 가격표에 같은 질문의 앞뒤 수를 적고, 새로 추천된 컵을 표시한다", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("shelf-whole").click();
+  await expect(lids(page).filter({ has: page.getByTestId("new-cup") })).toHaveText([/진짬뽕컵/]);
+  await ask(page, /인기 매운/).click();
+  const changes = page.getByTestId("tag-change");
+  await expect(changes.first()).toBeVisible();
+  for (const tag of await page.getByTestId("price-tag").filter({ has: changes }).all()) {
+    const text = await tag.innerText();
+    const [, now] = text.match(/개 중 (\d+)개/)!;
+    expect(text).toMatch(new RegExp(`지난번 \\d+개 → ${now}개`));
+  }
 });
 
 test("고른 뒤에도 접힌 진열대에서 찾고, 옆으로 넘기고, 펼쳐서 바꿀 수 있다", async ({ page }) => {

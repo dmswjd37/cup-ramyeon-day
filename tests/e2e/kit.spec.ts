@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { HOME_URL } from "@/lib/plan/meal-card";
+import { choosePerson } from "./fit";
 
 type Shared = { files: { name: string; type: string; size: number }[]; keys: string[] };
 declare global {
@@ -35,10 +36,8 @@ async function device(page: Page, { share = null, copy = true }: { share?: strin
 
 async function start(page: Page, style: RegExp, cup = 0) {
   await page.goto("/");
-  const step = page.getByTestId("profile-step");
   await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
   await page.getByRole("button", { name: style }).first().click();
   await expect(page.getByTestId("meal-kit")).toBeVisible();
 }
@@ -297,9 +296,7 @@ test("소식의 컵을 누르면 그 컵이 골라지고, 바뀐 발견은 가�
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "신라면 큰사발 골라 두고 비교하기" }).click();
   await expect(pressed).toContainText("신라면 큰사발");
-  const step = page.getByTestId("profile-step");
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
   await expect(page.getByTestId("cup-compare").getByLabel("견줄 컵라면")).toHaveValue("cup:P108-003000400-0975");
   await expect(page.getByTestId("compare-summary")).toContainText("신라면 큰사발 뒤 5개, 신라면컵 뒤 29개");
   expect(await page.evaluate(() => sessionStorage.length + document.cookie.length)).toBe(0);

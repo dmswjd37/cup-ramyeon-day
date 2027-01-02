@@ -1,12 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choosePerson } from "./fit";
 
 // 흔들기 안내와 식판이 바뀌는 효과. PC에서는 버튼 안내만, 휴대폰에서는 센서 상태별 안내까지 본다
 const pick = async (page: Page, style = /조금 요리할래/) => {
   await page.goto("/");
-  const step = page.getByTestId("profile-step");
   await page.getByTestId("ramen-list").getByRole("button").first().click();
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
   await page.getByTestId("meal-choices").getByRole("button", { name: style }).click();
   await expect(page.getByTestId("tray")).toBeVisible();
 };

@@ -5,6 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { choosePerson } from "./fit";
 
 declare global {
   interface Window {
@@ -28,8 +29,7 @@ const ready = (page: Page) => expect(page.getByTestId("ready-notice")).toHaveCou
 async function pick(page: Page, cup = 0) {
   await ready(page);
   await page.getByTestId("ramen-list").getByRole("button").nth(cup).click();
-  await step(page).getByRole("button", { name: "19~29세" }).click();
-  await step(page).getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
 }
 const SIMPLE = /간단히 차려/;
 async function meal(page: Page) {
@@ -380,6 +380,7 @@ test.describe("그림 저장과 복사", () => {
     await page.clock.install();
     await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => new Promise(() => {}) }, configurable: true }));
     await page.goto("/");
+    await ready(page);
     await page.getByRole("button", { name: "이 서비스 주소 복사" }).click();
     await page.clock.fastForward(5_500);
     await expect(page.getByLabel(/복사하지 못했어요/)).toBeFocused();
@@ -423,14 +424,12 @@ test.describe("빈 결과와 없는 값", () => {
     await expect(cup).toContainText("나트륨 정보 없음");
     await cup.click();
     await expect(page.getByTestId("product-facts")).toContainText("정보 없음");
-    await step(page).getByRole("button", { name: "19~29세" }).click();
-    await step(page).getByRole("button", { name: "여성" }).click();
+    await choosePerson(page);
     const notice = page.getByTestId("no-values");
     await expect(notice).toContainText("나트륨 값이 없어요");
-    await page.getByTestId("meal-choices").getByRole("button", { name: SIMPLE }).click();
     await expect(page.getByTestId("tray")).toHaveCount(0);
-    await expect(page.getByTestId("rec-placeholder")).toContainText("영양값이 확인된 컵라면을 고르면");
-    await expect(page.getByTestId("result")).not.toContainText(/(?<![\d,])0mg/);
+    await expect(page.getByTestId("result")).toHaveCount(0);
+    await expect(page.locator("#product-step")).not.toContainText(/(?<![\d,])0mg/);
     await center(page, "no-values");
     await shot(page, "16-no-values");
     await axe(page);

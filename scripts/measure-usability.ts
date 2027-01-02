@@ -5,6 +5,7 @@
  * 결과: reports/usability-<before|after>.json, reports/screens/usability/<before|after>-*.jpg
  *
  * 스크롤: 누를 곳이 보이지 않을 때 그 버튼이 다 보일 만큼만 직접 내린 거리(hand)와, 화면이 스스로 옮겨 간 거리(auto)를 나눠 적는다.
+ * after는 커밋 623151d까지의 화면용이다. 그 뒤로는 누르는 순서가 달라져 scripts/measure-first-visit.ts를 쓴다.
  */
 import { writeFileSync } from "node:fs";
 import { chromium, type Locator, type Page } from "@playwright/test";

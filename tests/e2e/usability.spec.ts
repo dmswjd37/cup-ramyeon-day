@@ -4,6 +4,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choosePerson, openFit } from "./fit";
 
 const KEY = "cup-ramyeon-day";
 const SIMPLE = /간단히 차려/;
@@ -25,10 +26,7 @@ const open = async (page: Page) => {
 const lids = (page: Page) => page.getByTestId("ramen-list").getByRole("button");
 const search = (page: Page) => page.getByRole("textbox", { name: /이름으로 찾기/ });
 const stored = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), KEY);
-const reference = async (page: Page) => {
-  await page.getByRole("button", { name: "19~29세", exact: true }).click();
-  await page.getByRole("button", { name: "여성", exact: true }).click();
-};
+const reference = (page: Page) => choosePerson(page);
 const style = (page: Page, name = SIMPLE) => page.getByTestId("meal-choices").getByRole("button", { name }).click();
 const foods = (page: Page) => page.getByTestId("tray").locator("p.font-black").allInnerTexts();
 /** 기록이 있는 채로 연다 */
@@ -69,28 +67,33 @@ const tray = (over: object = {}) => ({
 });
 
 test.describe("처음 온 사람", () => {
-  test("컵라면 → 제품 정보 → 기준 → 식판 → 장보기까지 이어진다", async ({ page, isMobile }) => {
+  test("컵라면 한 번으로 식판이 나오고, 원하면 기준을 맞추고 장보기까지 이어진다", async ({ page }) => {
     await open(page);
     // 아무것도 저장되지 않았고, 먼저 묻는 것이 없다
     expect(await stored(page)).toBeNull();
     await expect(page.getByTestId("my-records")).toHaveCount(0);
+    await expect(page.getByTestId("promise")).toContainText("바쁜 직장인·자취생");
+    await expect(page.getByTestId("promise")).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "19~29세" })).toHaveCount(0);
     await expect(lids(page).first()).toBeInViewport({ ratio: 1 });
     await shot(page, "01-first");
     await lids(page).first().click();
-    const facts = page.getByTestId(isMobile ? "cup-bar" : "product-facts");
+    const facts = page.getByTestId("product-facts");
     await expect(facts).toContainText("1,550mg");
     await expect(facts).toContainText("501kcal");
     await expect(facts).toBeInViewport({ ratio: 1 });
     await shot(page, "02-picked");
-    if (isMobile) {
-      await page.getByTestId("profile-done-mobile").click();
-      await expect(page.getByTestId("product-title")).toBeFocused();
-    }
-    await expect(page.getByTestId("product-facts")).toBeInViewport({ ratio: 1 });
-    // 기준을 고르기 전에는 하루 기준과 견준 값이 없다
-    await expect(page.getByTestId("eaten-summary")).toHaveCount(0);
-    await expect(page.getByTestId("result").locator(".noodle-bg")).not.toContainText("%");
+    // 다른 것을 누르지 않아도 「간단히 차려 먹을래」 식판이 나와 있다
+    await expect(page.getByTestId("slot-main")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#meal-style-simple")).toHaveAttribute("aria-pressed", "true");
+    // 기준을 고르기 전에는 하루 기준에 맞는다고도, 몇 %라고도 하지 않는다
+    await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
+    await expect(page.getByTestId("meal-state")).toContainText("나이대·성별을 쓰지 않았어요");
+    await expect(page.getByTestId("meal-total")).toContainText("mg");
+    for (const id of ["eaten-summary", "nutrient-chart", "nutrition-table", "cup-compare"]) await expect(page.getByTestId(id)).toHaveCount(0);
+    expect(await page.locator("#product-step").innerText()).not.toMatch(/기준 이내|기준의 \d|참고 기준을 넘|남았어요/);
+    await expect(page.getByTestId("reference")).toHaveCount(0);
+    await healthy(page);
     await shot(page, "03-product");
     await reference(page);
     await expect(page.getByTestId("eaten-summary")).toContainText("67%");
@@ -105,14 +108,56 @@ test.describe("처음 온 사람", () => {
     expect(await stored(page)).toEqual({ v: 1, recent: ["신라면 큰사발"], reference: null, trays: [] });
   });
 
-  test("먹는 방식부터 눌러도 되고, 기준을 마저 고르면 식판이 나온다", async ({ page }) => {
+  test("기본 추천에서도 방식·다시 뽑기·다른 것이 되고, 기준은 하나만 고르면 쓰지 않는다", async ({ page }) => {
     await open(page);
     await lids(page).first().click();
-    await style(page);
-    await expect(page.getByTestId("rec-placeholder")).toContainText("나이대·성별을 고르면");
-    await reference(page);
-    await expect(page.getByTestId("tray")).toBeVisible();
+    const main = page.getByTestId("slot-main");
+    for (const name of [/조금 요리할래/, /사서 먹을래/, SIMPLE]) {
+      await style(page, name);
+      const before = await main.textContent();
+      await page.getByRole("button", { name: "다시 뽑기", exact: true }).click();
+      await expect(main).not.toHaveText(before!);
+      const sideName = page.getByTestId("slot-side").locator("p.font-black");
+      const [now, side] = [await main.textContent(), await sideName.textContent()];
+      await main.getByRole("button", { name: /다른 것/ }).click();
+      await expect(main).not.toHaveText(now!);
+      await expect(sideName).toHaveText(side!);
+      await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
+    }
+    await openFit(page);
+    await page.getByRole("button", { name: "19~29세", exact: true }).click();
+    await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
+    await expect(page.getByTestId("result")).toHaveCount(0);
+    await page.getByRole("button", { name: "여성", exact: true }).click();
+    await expect(page.getByTestId("meal-state")).not.toHaveAttribute("data-state", "basic");
+    await expect(page.getByTestId("meal-total")).toContainText("하루 기준의");
+    // 기준을 지우면 기본 추천으로 돌아온다
+    await page.getByTestId("reference-clear").click();
+    await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
+    await expect(page.getByTestId("fit-toggle")).toBeFocused();
+    await expect(page.getByTestId("meal-total")).not.toContainText("%");
   });
+});
+
+test("컵라면 29종 모두: 누르면 바로 기본 추천 식판이 나오고, 기준을 고른 뒤에는 그 기준의 식판이 나온다", async ({ page }) => {
+  await open(page);
+  // PC에서 한 줄만 보이는 동안 가려진 컵도 센다
+  const cups = page.getByTestId("ramen-list").locator("button.shelf-item");
+  const names = await cups.locator(".shelf-name").allTextContents();
+  expect(names).toHaveLength(29);
+  for (const personal of [false, true]) {
+    if (personal) await reference(page);
+    for (const [i, name] of names.entries()) {
+      await cups.nth(i).evaluate((b) => (b as HTMLButtonElement).click());
+      await expect(page.getByTestId("product-title")).toHaveText(name);
+      await expect(page.getByTestId("tray")).toBeVisible();
+      const state = await page.getByTestId("meal-state").getAttribute("data-state");
+      expect(state === "basic", name).toBe(!personal);
+      const total = await page.getByTestId("meal-total").innerText();
+      expect(total, name).not.toMatch(/정보 없음|NaN|undefined/);
+      expect(total.includes("하루 기준의"), name).toBe(personal);
+    }
+  }
 });
 
 test.describe("컵라면 찾기", () => {
@@ -170,7 +215,7 @@ test.describe("이번 주 추천에서 빠진 컵라면", () => {
     await style(page);
     await expect(page.getByTestId("tray")).toBeVisible();
     await expect(page.getByTestId("ramen-sources")).toContainText("추천 기록이 없어요");
-    await expect(page.getByTestId("result")).not.toContainText("undefined");
+    await expect(page.locator("main")).not.toContainText("undefined");
     await healthy(page);
   });
 
@@ -185,12 +230,17 @@ test.describe("이번 주 추천에서 빠진 컵라면", () => {
 });
 
 test.describe("다시 온 사람", () => {
-  test("최근 컵라면과 저장한 기준으로, 나이대를 다시 고르지 않고 식판까지 간다", async ({ page, isMobile }) => {
+  test("최근 컵라면 한 번으로, 저장한 기준과 먹는 방식의 식판이 바로 나온다", async ({ page }) => {
     await open(page);
     for (const i of [1, 0, 1]) await lids(page).nth(i).click();
     await reference(page);
     await page.getByTestId("remember").check();
     expect((await stored(page)).reference).toEqual({ age: "19-29", sex: "female" });
+    // 먹는 방식은 따로 동의한 사람만 남는다
+    await style(page, /조금 요리할래/);
+    expect((await stored(page)).style).toBeUndefined();
+    await page.getByTestId("remember-style").check();
+    expect((await stored(page)).style).toBe("cook");
     await page.reload();
     await page.evaluate(() => window.scrollTo(0, 0)); // 새로고침은 보던 자리로 돌아간다
     const recent = page.getByTestId("recent-cups").getByRole("button");
@@ -200,9 +250,14 @@ test.describe("다시 온 사람", () => {
     await recent.nth(1).click();
     await expect(page.getByTestId("reference")).toContainText("19~29세 여성 기준");
     await expect(page.getByTestId("eaten-summary")).toContainText("67%");
-    if (isMobile) await page.getByTestId("profile-done-mobile").click();
+    await expect(page.locator("#meal-style-cook")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("slot-main")).toBeInViewport({ ratio: 1 });
+    // 방식을 바꾸면 기억한 것도 바뀌고, 끄면 지워지지만 보던 식판은 그대로다
     await style(page);
-    await expect(page.getByTestId("tray")).toBeInViewport();
+    expect((await stored(page)).style).toBe("simple");
+    await page.getByTestId("remember-style").uncheck();
+    expect((await stored(page)).style).toBeUndefined();
+    await expect(page.locator("#meal-style-simple")).toHaveAttribute("aria-pressed", "true");
     // 바꾸기와 끄기
     await page.getByRole("button", { name: "바꾸기" }).click();
     await page.getByRole("button", { name: "30~49세" }).click();
@@ -231,10 +286,12 @@ test.describe("다시 온 사람", () => {
     await shot(page, "09-saved");
     await healthy(page);
     await page.getByRole("button", { name: /이 식판 펼치기/ }).click();
-    // 기준을 저장하지 않았으므로 짐작하지 않고 묻는다
-    await expect(page.getByTestId("tray")).toHaveCount(0);
-    await expect(page.getByTestId("product-title")).toBeFocused();
+    // 기준을 저장하지 않았으므로 짐작하지 않고, 견주지 않은 채로 보여 준다
+    expect(await foods(page)).toEqual(before);
+    await expect(page.locator("#meal-title")).toBeFocused();
+    await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
     await reference(page);
+    await expect(page.getByTestId("meal-total")).toContainText("하루 기준의");
     expect(await foods(page)).toEqual(before);
     await page.getByTestId("saved-tray").getByRole("button", { name: /지우기/ }).click();
     await expect(page.getByTestId("saved-tray")).toHaveCount(0);
@@ -275,7 +332,7 @@ test.describe("다시 온 사람", () => {
   });
 
   test("하나씩 지우고, 모두 지우면 처음 온 것과 같다", async ({ page }) => {
-    await withStored(page, { v: 1, recent: ["신라면컵", "없어진 컵라면"], reference: { age: "30-49", sex: "male" }, trays: [] });
+    await withStored(page, { v: 1, recent: ["신라면컵", "없어진 컵라면"], reference: { age: "30-49", sex: "male" }, trays: [], style: "buy" });
     await open(page);
     const gone = page.getByTestId("recent-cups").getByRole("button", { name: /없어진 컵라면/ });
     await expect(gone).toBeDisabled();
@@ -283,6 +340,9 @@ test.describe("다시 온 사람", () => {
     await page.getByTestId("records-details").locator("summary").click();
     await page.getByRole("button", { name: /지우기 ?: 최근 먹은 컵 없어진 컵라면/ }).click();
     await expect(gone).toHaveCount(0);
+    await expect(page.getByTestId("records-details")).toContainText("저장해 둔 먹는 방식: 사서 먹을래");
+    await page.getByRole("button", { name: /지우기 ?: 저장해 둔 먹는 방식/ }).click();
+    expect((await stored(page)).style).toBeUndefined();
     await page.getByRole("button", { name: "기록 모두 지우기" }).click();
     await shot(page, "11-clear");
     await page.getByRole("button", { name: "모두 지우기", exact: true }).click();
@@ -290,6 +350,8 @@ test.describe("다시 온 사람", () => {
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
     await page.reload();
     await lids(page).first().click();
+    await expect(page.getByTestId("meal-state")).toHaveAttribute("data-state", "basic");
+    await openFit(page);
     await expect(page.getByTestId("reference").locator('[aria-pressed="true"]')).toHaveCount(0);
   });
 });

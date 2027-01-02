@@ -5,6 +5,7 @@ import { allPaths, brandPages, categoryPages, cupSlug, cupsWithPage, pagePath, q
 import { hasNews } from "@/lib/plan/news";
 import type { AppData } from "@/lib/plan/types";
 import type { RefreshStatus } from "@/lib/refresh/types";
+import { choosePerson } from "./fit";
 
 // 매주 바뀌는 데이터라 기대하는 값도 지금 공개하는 데이터에서 읽는다
 const data = JSON.parse(readFileSync("src/data/app-data.json", "utf8")) as AppData;
@@ -113,9 +114,7 @@ test("상세 페이지에서 컵을 고른 채 첫 화면으로 가고, 주소·
   await expect(chosen).toContainText(cup.name);
   await expect(page.getByTestId("arrived")).toContainText(new RegExp(`「${cup.name}」[을를] 골라 두었어요`));
   await expect(page).toHaveURL(/\/$/);
-  const step = page.getByTestId("profile-step");
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
   await expect(page.getByTestId("eaten-summary")).toContainText(mg(cup.nutrition!.perPackage!.sodiumMg!));
   await expect(page).toHaveURL(/\/$/);
   expect(sent.filter((s) => ["cup=", cup.name, cupSlug(cup), "19-29", "female"].some((x) => s.includes(x)))).toEqual([]);

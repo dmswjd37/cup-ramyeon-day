@@ -1,6 +1,7 @@
 /**
  * 첫 화면과 컵라면을 고른 직후의 화면(after는 질문별 보기와 모두 보기도)을 찍고, 스크롤 없이 누를 수 있는 컵 수를 센다.
  * 사용: npx tsx scripts/capture-pc-shelf.ts <before|after> <주소>  → reports/screens/pc-shelf/
+ * 커밋 623151d까지의 화면용이다. 그 뒤의 화면은 scripts/measure-first-visit.ts가 찍는다.
  */
 import { chromium } from "@playwright/test";
 

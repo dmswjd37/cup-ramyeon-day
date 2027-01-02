@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { choosePerson } from "./fit";
 
 // 휴대폰 화면의 순서와 이동 거리. 소식이 있는 가상 주(tests/fixtures)와 소식이 없는 실제 데이터에서 모두 돈다
 const SIZES = [
@@ -12,10 +13,8 @@ const SIZES = [
 const box = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!;
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const pick = async (page: Page) => {
-  const step = page.getByTestId("profile-step");
   await page.getByTestId("ramen-list").getByRole("button").first().click();
-  await step.getByRole("button", { name: "19~29세" }).click();
-  await step.getByRole("button", { name: "여성" }).click();
+  await choosePerson(page);
 };
 /** 움직임이 끝난 뒤의 스크롤 위치 */
 async function settled(page: Page) {
@@ -35,13 +34,22 @@ for (const size of SIZES)
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("첫 화면에서 컵라면을 바로 고를 수 있고, 누르는 즉시 하단에 제품 정보가 나온다", async ({ page }) => {
+    test("첫 화면에서 컵라면을 누르면 바로 식판이 나오고, 목록으로 돌아가 바꿀 수 있다", async ({ page }) => {
       await page.goto("/");
       // 스크롤하지 않고 첫 줄의 컵라면을 누를 수 있다. 고르기 전에는 막대가 목록을 가리지 않는다
       await expect(page.getByTestId("ready-notice")).toHaveCount(0);
       await expect(page.getByTestId("cup-bar")).toHaveCount(0);
       for (const i of [0, 1, 2]) await expect(page.getByTestId("ramen-list").getByRole("button").nth(i)).toBeInViewport({ ratio: 1 });
       await page.getByTestId("ramen-list").getByRole("button").first().click();
+      // 누르면 고른 컵과 식판이 맨 위에 온다. 막대는 목록으로 돌아왔을 때만 보인다
+      await expect(page.getByTestId("product-facts")).toContainText("1,550mg");
+      await expect(page.getByTestId("product-title")).toBeInViewport({ ratio: 1 });
+      if (size.height < 600) await expect(page.getByTestId("slot-main")).toBeInViewport();
+      else await expect(page.getByTestId("slot-main")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("cup-bar")).toHaveCount(0);
+      await page.getByTestId("other-cup").click();
+      await expect(page.getByTestId("ramen-list").getByRole("button").first()).toBeFocused();
+      await expect(page.getByTestId("ramen-list").getByRole("button").first()).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("cup-bar")).toContainText("나트륨 1,550mg");
       await expect(page.getByTestId("cup-bar")).toContainText("열량 501kcal");
       const bar = await box(page, "cup-bar");
@@ -57,18 +65,19 @@ for (const size of SIZES)
       await page.getByRole("group", { name: "컵 크기" }).getByRole("button", { name: "작은컵" }).click();
       await expect(page.getByTestId("ramen-list").getByRole("button")).toHaveCount(16);
       await expect(page.getByRole("heading", { name: /작은컵/ })).toBeInViewport();
-      // 큰 컵 아래 버튼이 보이면 막대가 그 위를 덮지 않는다
-      await page.getByTestId("profile-done").scrollIntoViewIfNeeded();
+      // 막대를 누르면 식판으로 가고, 식판이 보이면 막대가 그 위를 덮지 않는다
+      await page.getByTestId("profile-done-mobile").click();
+      await expect(page.getByTestId("meal-choices")).toBeInViewport({ ratio: 1 });
       await expect(cup).toHaveCount(0);
       expect(await noOverflow(page)).toBe(true);
     });
 
-    test("결과 순서: 요약 → 방식 → 식판 → 차트 → 표 → 챙기기 → 출처 → 발견", async ({ page }) => {
+    test("결과 순서: 컵 → 방식 → 식판 → 내 기준 → 남은 하루 → 차트 → 표 → 챙기기 → 출처 → 발견", async ({ page }) => {
       await page.goto("/");
       await pick(page);
       await page.getByTestId("ramen-list").getByRole("button").first().scrollIntoViewIfNeeded();
       await page.getByTestId("profile-done-mobile").click();
-      await expect(page.getByTestId("step-title")).toBeFocused();
+      await expect(page.getByTestId("product-title")).toBeFocused();
       await settled(page);
       // 누른 버튼을 화면에서 잃지 않으면서 식판이 바로 보인다
       const style = page.getByRole("button", { name: /간단히 차려/ });
@@ -83,7 +92,7 @@ for (const size of SIZES)
       expect(t.y - (b.y + b.height)).toBeLessThan(220);
 
       const tops = [];
-      for (const id of ["eaten-summary", "meal-choices", "tray", "meal-state", "meal-total", "nutrient-chart", "nutrition-table", "meal-kit", "sources", "cup-compare", "findings"])
+      for (const id of ["product-panel", "meal-choices", "tray", "meal-state", "meal-total", "fit-to-me", "eaten-summary", "nutrient-chart", "nutrition-table", "meal-kit", "sources", "cup-compare", "findings"])
         tops.push(await page.getByTestId(id).evaluate((e) => (e.closest("details") ?? e).getBoundingClientRect().top));
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
       expect(await noOverflow(page)).toBe(true);
