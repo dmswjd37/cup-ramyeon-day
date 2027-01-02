@@ -214,20 +214,20 @@ export function savedTotal(tray: SavedTray): ReturnType<typeof mealTotal> {
 /** 내가 고른 컵의 이번 주 소식. 이전 주와 견준 자료(data.news)가 있을 때만 변화를 적는다 */
 export interface CupNews {
   cup: AppProduct | null;
-  /** 이번 주에 확인된 변화 */
-  changes: string[];
+  /** 이번 주에 확인된 변화. AI 답변 수의 변화에는 그 질문과 GenRank 이름이 붙는다 */
+  changes: { text: string; source?: { question: string; name: string } }[];
 }
 
 export function cupNews(data: AppData, name: string): CupNews {
   const cup = findByName(data, name);
   const { news } = data;
   if (!cup || !news) return { cup, changes: [] };
-  const changes: string[] = [];
+  const changes: CupNews["changes"] = [];
   const list = news.cups.find((c) => c.name === cup.name);
-  if (list?.cause === "genrank") changes.push(list.change === "in" ? "이번 주 AI 추천에 새로 나왔어요." : "이번 주 AI 추천에는 나오지 않았어요.");
+  if (list?.cause === "genrank") changes.push({ text: list.change === "in" ? "이번 주 AI 추천에 새로 나왔어요." : "이번 주 AI 추천에는 나오지 않았어요." });
   const names = cup.genrank.map((g) => displayName(g.name));
   for (const a of news.answers.filter((x) => names.includes(x.name)))
-    changes.push(`「${data.questions[a.question]?.text ?? a.question}」에서 「${a.name}」${topicJosa(a.name) === "은" ? "을" : "를"} 추천한 AI 답변: ${a.total}개 중 ${a.before}개 → ${a.after}개`);
+    changes.push({ source: { question: a.question, name: a.name }, text: `「${data.questions[a.question]?.text ?? a.question}」에서 「${a.name}」${topicJosa(a.name) === "은" ? "을" : "를"} 추천한 AI 답변: ${a.total}개 중 ${a.before}개 → ${a.after}개` });
   const value = news.values.find((v) => v.cup && v.name === displayName(cup.name));
   if (value) {
     const { before, after } = value;
@@ -236,7 +236,7 @@ export function cupNews(data: AppData, name: string): CupNews {
       Math.round(before.sodiumMg) !== Math.round(after.sodiumMg) && `나트륨 ${nf.format(before.sodiumMg)}mg → ${nf.format(after.sodiumMg)}mg`,
       before.energyKcal !== null && after.energyKcal !== null && Math.round(before.energyKcal) !== Math.round(after.energyKcal) && `열량 ${nf.format(before.energyKcal)}kcal → ${nf.format(after.energyKcal)}kcal`,
     ].filter(Boolean);
-    changes.push(`식약처 영양값이 바뀌었어요${parts.length ? `: ${parts.join(", ")}` : "."}`);
+    changes.push({ text: `식약처 영양값이 바뀌었어요${parts.length ? `: ${parts.join(", ")}` : "."}` });
   }
   return { cup, changes };
 }

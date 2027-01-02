@@ -38,16 +38,19 @@ export interface ProductNutrition {
   rule: "single" | "identical-values" | "latest-update";
 }
 
-export interface ProductMention {
-  slug: string;
-  answers: number;
-  bestRank: number | null;
-}
-
 /** GenRank 제품(엔티티). slug는 API 응답 값 그대로(이름에서 만들지 않는다) */
 export interface GenRankEntity {
   name: string;
   slug: string;
+}
+
+export interface ProductMention {
+  /** 질문 */
+  slug: string;
+  answers: number;
+  bestRank: number | null;
+  /** 이 질문에서 answers개 답변에 나온 바로 그 GenRank 이름. 이름이 여럿 이어진 컵라면은 질문마다 다를 수 있다 */
+  entity: GenRankEntity;
 }
 
 export interface AppProduct {

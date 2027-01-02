@@ -2,11 +2,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { findCup, findQuestion, pagePath, startWithCup } from "@/lib/pages/catalog";
+import { entityNamed, topMention } from "@/lib/plan/cups";
 import { causeOf, hasNews, menuGroups, newsHeadline, type ItemValues, type SizeHeadline, type WeekNews as News } from "@/lib/plan/news";
 import { freshOffers } from "@/lib/plan/fresh";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
 import { FreshEvidence } from "./fresh-meal";
+import { SourceLinks, TopSource } from "./genrank-link";
 import { Lid, lidColor, lidName } from "./cup-art";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -50,6 +52,7 @@ function NewCups({ data, names }: { data: AppData; names: string[] }) {
             <a href={startWithCup(cup)} className="rounded-full border-2 border-ink bg-surface px-3 py-1.5 text-sm font-bold hover:bg-paper-deep">
               이 컵 먹었어요<span className="sr-only">: {name}</span>
             </a>
+            <TopSource data={data} p={cup} />
           </li>
         );
       })}
@@ -63,11 +66,11 @@ function Menus({ data, list, link }: { data: AppData; list: News["menus"]; link:
       {menuGroups(list).map((g) => {
         // 지금 목록에 있는 메뉴는 추천된 질문 페이지로 잇는다
         const item = link ? data.meal.items.find((i) => i.productId && g.names.includes(i.name)) : undefined;
-        const slug = item && [...data.products[item.productId!].mentions].sort((a, b) => b.answers - a.answers)[0]?.slug;
+        const slug = item && topMention(data.products[item.productId!])?.slug;
         return (
           <li key={g.title}>
             <strong>{g.title}</strong>
-            {slug && <> · <QuestionName data={data} slug={slug} /></>}
+            {slug && <> · <QuestionName data={data} slug={slug} /> <TopSource data={data} p={data.products[item!.productId!]} /></>}
           </li>
         );
       })}
@@ -107,8 +110,9 @@ function Details({ data, news }: { data: AppData; news: News }) {
         <Part title="추천한 AI 답변 수가 달라졌어요" note="맛이나 건강에 더 좋거나 나빠졌다는 뜻이 아니에요.">
           <ul className="list-disc space-y-1 pl-5">
             {news.answers.slice(0, 3).map((a) => (
-              <li key={a.name + a.question}>
-                <strong>{a.name}</strong> 답변 {a.total}개 중 {a.before}개 → {a.after}개 · <QuestionName data={data} slug={a.question} />
+              <li key={a.name + a.question} data-testid="answer-change" data-change={`${a.question}|${a.name}|${a.after}`}>
+                <strong>{a.name}</strong> 답변 {a.total}개 중 {a.before}개 → {a.after}개 · <QuestionName data={data} slug={a.question} />{" "}
+                <SourceLinks question={a.question} text={data.questions[a.question]?.text ?? a.question} entity={entityNamed(data, a.name)} className="text-sm" />
               </li>
             ))}
           </ul>

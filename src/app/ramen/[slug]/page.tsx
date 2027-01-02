@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Cup, lidName } from "@/components/cup-art";
 import { GenRankLink } from "@/components/genrank-link";
 import { CupShelf, MentionList, Page, Section, StartButton, cupColor, num } from "@/components/page-parts";
-import { genrankEntityUrl } from "@/lib/genrank/links";
+import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { brandPages, cupSlug, cupsWithPage, findCup, pagePairs, pagePath } from "@/lib/pages/catalog";
 import { data } from "@/lib/pages/data";
 import { pageMeta } from "@/lib/pages/site";
@@ -120,13 +120,13 @@ export default async function CupPage({ params }: PageProps<"/ramen/[slug]">) {
           {listed && <p>이번 주 AI가 추천한 이름의 컵라면 {data.ramen.length}개 중 1개 나트륨이 <strong>{rank}번째로 많아요.</strong></p>}
           {pair && other && (
             <p>
-              {listed ? "AI가 추천한" : "GenRank의"} 이름은 「{pair.names[0].name}」 하나지만 <Link href={pagePath.cup(other)} className="font-bold underline underline-offset-2">{displayName(other.name)}</Link>도 있어요. 작은컵은 큰컵보다 무게가{" "}
+              {listed ? "AI가 추천한" : "GenRank의"} 이름은 <GenRankLink href={genrankEntityUrl(pair.names[0].slug)}>「{pair.names[0].name}」</GenRankLink> 하나지만 <Link href={pagePath.cup(other)} className="font-bold underline underline-offset-2">{displayName(other.name)}</Link>도 있어요. 작은컵은 큰컵보다 무게가{" "}
               {Math.round((1 - pair.weight) * 100)}% 적고, 나트륨은 <strong>{Math.round((1 - pair.sodium) * 100)}%</strong> 적어요.
             </p>
           )}
           {reversed && low && (
             <p>
-              <Link href={pagePath.question(low.slug)} className="font-bold underline underline-offset-2">저칼로리 라면을 묻는 질문</Link>에서 나온 이름이에요. 열량은 {low.listed}개 중 적은 쪽 절반이지만 <strong>나트륨은 많은 쪽 절반이에요.</strong>
+              <Link href={pagePath.question(low.slug)} className="font-bold underline underline-offset-2">저칼로리 라면을 묻는 질문</Link>(<GenRankLink href={genrankQuestionUrl(low.slug)}>GenRank 원문</GenRankLink>)에서 나온 이름이에요. 열량은 {low.listed}개 중 적은 쪽 절반이지만 <strong>나트륨은 많은 쪽 절반이에요.</strong>
             </p>
           )}
           {counts && (

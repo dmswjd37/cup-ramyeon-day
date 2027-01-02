@@ -1,7 +1,6 @@
 /** 개별 페이지(/ramen, /brands, /questions, /categories)가 함께 쓰는 조각. 모두 서버에서 그린다 */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { genrankQuestionUrl } from "@/lib/genrank/links";
 import { data, status } from "@/lib/pages/data";
 import { pagePath, startWithCup, type Spread } from "@/lib/pages/catalog";
 import { foodLook } from "@/lib/plan/food-look";
@@ -10,7 +9,7 @@ import type { AppProduct, MealItem, ProductMention } from "@/lib/plan/types";
 import { Lid, lidColor, lidName } from "./cup-art";
 import { DataFailure, DataStatus } from "./data-status";
 import { FoodArt } from "./food-art";
-import { GenRankLink } from "./genrank-link";
+import { SourceLinks, TopSource, mentionData } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 export const num = (v: number | null | undefined, unit: string) => (v == null ? "정보 없음" : `${nf.format(v)}${unit}`);
@@ -68,15 +67,15 @@ export function StartButton({ cup }: { cup?: AppProduct }) {
   );
 }
 
-/** 뚜껑 선반: 누르면 상세 페이지 */
-export function CupShelf({ cups, note }: { cups: AppProduct[]; note?: (p: AppProduct) => string }) {
+/** 뚜껑 선반: 누르면 상세 페이지. slugs를 주면 그 질문들의 추천 답변 수와 원문 링크를 카드 링크 밖에 적는다 */
+export function CupShelf({ cups, slugs }: { cups: AppProduct[]; slugs?: string[] }) {
   return (
     <ul className="grid grid-cols-2 gap-x-2 gap-y-5 rounded-3xl bg-[#f6e3c4] p-4 sm:grid-cols-3 lg:grid-cols-4" data-testid="cup-shelf">
       {cups.map((p) => {
         const n = lidName(displayName(p.name));
         return (
-          <li key={p.id}>
-            <Link href={pagePath.cup(p)} className="group flex h-full flex-col items-center gap-1 rounded-2xl p-2 text-center hover:bg-white/50">
+          <li key={p.id} className="flex flex-col text-center">
+            <Link href={pagePath.cup(p)} className="group flex flex-col items-center gap-1 rounded-2xl p-2 text-center hover:bg-white/50">
               <span className="flex h-[92px] items-center transition group-hover:-rotate-6">
                 <Lid color={cupColor(p)} main={n.main} sub={n.sub} size={p.cupSize === "큰컵" ? 92 : 68} />
               </span>
@@ -85,8 +84,9 @@ export function CupShelf({ cups, note }: { cups: AppProduct[]; note?: (p: AppPro
                 {p.nutrition!.packageAmount}
                 {p.nutrition!.unit} · 나트륨 {num(p.nutrition!.perPackage!.sodiumMg, "mg")} · {num(p.nutrition!.perPackage!.energyKcal, "kcal")}
               </span>
-              {data.resting.includes(p.id) ? <span className="text-sm font-bold">이번 주 추천에는 없어요</span> : note && <span className="text-sm font-bold">{note(p)}</span>}
+              {data.resting.includes(p.id) && <span className="text-sm font-bold">이번 주 추천에는 없어요</span>}
             </Link>
+            {slugs && <TopSource data={data} p={p} slugs={slugs} />}
           </li>
         );
       })}
@@ -95,7 +95,7 @@ export function CupShelf({ cups, note }: { cups: AppProduct[]; note?: (p: AppPro
 }
 
 /** 다음 끼니에 나오는 메뉴. 많으면 접어 둔다(내용은 HTML에 모두 들어 있다) */
-export function MenuList({ menus }: { menus: MealItem[] }) {
+export function MenuList({ menus, slugs }: { menus: MealItem[]; slugs?: string[] }) {
   const list = (items: MealItem[]) => (
     <ul className="grid gap-3 sm:grid-cols-2">
       {items.map((i) => (
@@ -106,6 +106,7 @@ export function MenuList({ menus }: { menus: MealItem[] }) {
             <span className="text-sm text-ink-soft">
               {i.amount} · 나트륨 {num(i.values.sodiumMg, "mg")} · {num(i.values.energyKcal, "kcal")} · 단백질 {num(i.values.proteinG, "g")}
             </span>
+            {slugs && i.productId && <TopSource data={data} p={data.products[i.productId]} slugs={slugs} />}
           </span>
         </li>
       ))}
@@ -133,12 +134,12 @@ export function MentionList({ mentions }: { mentions: ProductMention[] }) {
         .filter((m) => data.questions[m.slug])
         .sort((a, b) => b.answers - a.answers)
         .map((m) => (
-          <li key={m.slug} className="rounded-2xl bg-surface p-4">
+          <li key={m.slug} className="rounded-2xl bg-surface p-4" {...mentionData(m)}>
             <Link href={pagePath.question(m.slug)} className="font-bold underline underline-offset-2">「{data.questions[m.slug].text}」</Link>
             <span className="block">
               AI 답변 {data.questions[m.slug].answers}개 중 <strong className="text-ramen-deep">{m.answers}개</strong>에 나왔어요 · {data.weekStart} 주
             </span>
-            <GenRankLink href={genrankQuestionUrl(m.slug)} className="text-sm">GenRank에서 원문 보기</GenRankLink>
+            <SourceLinks question={m.slug} text={data.questions[m.slug].text} entity={m.entity} className="text-sm" />
           </li>
         ))}
     </ul>

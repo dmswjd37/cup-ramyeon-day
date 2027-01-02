@@ -7,12 +7,14 @@ import { defaultCompareId, menuCounts, pairOf, widestGap, type LowCalorieFinding
 import { mealTotal, type Meal, type MealContext } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct } from "@/lib/plan/types";
-import { GenRankLink } from "./genrank-link";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const mg = (p: AppProduct) => `${nf.format(p.nutrition!.perPackage!.sodiumMg!)}mg`;
 const kcal = (p: AppProduct) => (p.nutrition!.perPackage!.energyKcal === null ? "정보 없음" : `${nf.format(p.nutrition!.perPackage!.energyKcal)}kcal`);
+/** AI가 추천한 이름: 그 이름의 GenRank 페이지로 잇는다 */
+const PairName = ({ pair }: { pair: SizePair }) => <GenRankLink href={genrankEntityUrl(pair.names[0].slug)}>「{nameOf(pair)}」</GenRankLink>;
 const nameOf = (pair: SizePair) => displayName(pair.names[0].name);
 
 /** 제품 하나의 근거: 식약처 항목과 GenRank 질문·이름 */
@@ -32,9 +34,9 @@ function CupEvidence({ p, data }: { p: AppProduct; data: AppData }) {
       ))}
       {p.mentions.length > 0 ? ", 질문 " : ", 이번 주 추천 기록 없음"}
       {p.mentions.map((m, i) => (
-        <span key={m.slug}>
+        <span key={m.slug} {...mentionData(m)}>
           {i > 0 && ", "}
-          <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> 답 {data.questions[m.slug]?.answers ?? "?"}개 중 {m.answers}개
+          <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> 답 {data.questions[m.slug]?.answers ?? "?"}개 중 {m.answers}개(<EntityLink entity={m.entity} />)
         </span>
       ))}
     </li>
@@ -75,7 +77,7 @@ export function SizeFinding({ data, pairs, low }: { data: AppData; pairs: SizePa
   return (
     <div className="rounded-2xl border-2 border-ink bg-sun-soft p-4" data-testid="size-finding">
       <p className="text-lg">
-        AI가 추천한 이름은 「{nameOf(pair)}」 하나. 그런데 작은컵은 무게가 큰컵의 {pct(pair.weight)}인데 나트륨은{" "}
+        AI가 추천한 이름은 <PairName pair={pair} /> 하나. 그런데 작은컵은 무게가 큰컵의 {pct(pair.weight)}인데 나트륨은{" "}
         <strong className="text-2xl font-black text-ramen-deep">{pct(pair.sodium)}</strong>예요.
       </p>
       <p className="mt-2">
@@ -121,13 +123,13 @@ export function CupNote({ cup, pairs, low }: { cup: AppProduct; pairs: SizePair[
   if (pair)
     return (
       <p className="pt-2.5 text-sm leading-snug" data-testid="cup-note">
-        AI가 추천한 「{nameOf(pair)}」에는 큰컵도 작은컵도 있어요. 작은컵은 큰컵보다 무게가 {pct(1 - pair.weight)} 적고, <strong>나트륨은 {pct(1 - pair.sodium)} 적어요.</strong>
+        AI가 추천한 <PairName pair={pair} />에는 큰컵도 작은컵도 있어요. 작은컵은 큰컵보다 무게가 {pct(1 - pair.weight)} 적고, <strong>나트륨은 {pct(1 - pair.sodium)} 적어요.</strong>
       </p>
     );
   if (low?.reversed.some((p) => p.id === cup.id))
     return (
       <p className="pt-2.5 text-sm leading-snug" data-testid="cup-note">
-        저칼로리 라면을 묻는 질문에서 AI가 추천한 이름이에요. 이 컵의 열량은 {low.listed}개 중 적은 쪽 절반이지만, <strong>나트륨은 많은 쪽 절반이에요.</strong>
+        <GenRankLink href={genrankQuestionUrl(low.slug)}>저칼로리 라면을 묻는 질문</GenRankLink>에서 AI가 추천한 이름이에요. 이 컵의 열량은 {low.listed}개 중 적은 쪽 절반이지만, <strong>나트륨은 많은 쪽 절반이에요.</strong>
       </p>
     );
   return null;
@@ -172,7 +174,7 @@ export function CupCompare({ data, cup, pairs, low, reference, meal }: { data: A
         </select>
       </label>
       <p className="text-lg" role="status" data-testid="compare-summary">
-        {samePair && <>AI가 추천한 이름은 둘 다 「{nameOf(samePair)}」예요. </>}
+        {samePair && <>AI가 추천한 이름은 둘 다 <PairName pair={samePair} />예요. </>}
         {gap.a === gap.b ? (
           <>나트륨 기준 이내로 고를 수 있는 다음 끼니 메뉴 수는 두 컵이 같아요.</>
         ) : (

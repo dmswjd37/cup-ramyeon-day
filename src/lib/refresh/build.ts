@@ -58,7 +58,7 @@ export function buildAppData({ snap, foods, recipes, config, prior, log = () => 
       const link = foods.link(p);
       if (!link || link.status === "not-product") continue;
       const prod = (products[p.id] ??= { id: p.id, name: p.name, genrank: [{ name: p.name, slug: p.slug }], mentions: [], nutrition: null, linkStatus: link.status });
-      prod.mentions.push({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest });
+      prod.mentions.push({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest, entity: { name: p.name, slug: p.slug } });
       if (link.status === "confirmed" && link.nutrition && !prod.nutrition) prod.nutrition = link.nutrition;
     }
 
@@ -156,7 +156,7 @@ export function buildAppData({ snap, foods, recipes, config, prior, log = () => 
       log(`브랜드 제외: ${name}(GenRank 응답에 없음)`);
       return [];
     }
-    const mentions = snap.questions.filter((q) => usedSlugs.has(q.slug)).flatMap((q) => q.products.filter((p) => p.slug === entity.slug && p.answersLatest > 0).map((p) => ({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest })));
+    const mentions = snap.questions.filter((q) => usedSlugs.has(q.slug)).flatMap((q) => q.products.filter((p) => p.slug === entity.slug && p.answersLatest > 0).map((p) => ({ slug: q.slug, answers: p.answersLatest, bestRank: p.bestRankLatest, entity: { name: p.name, slug: p.slug } })));
     return [{ ...entity, mentions }];
   });
 

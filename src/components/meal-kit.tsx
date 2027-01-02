@@ -7,7 +7,7 @@ import { genrankQuestionUrl } from "@/lib/genrank/links";
 import type { AppData, MealItem } from "@/lib/plan/types";
 import { TimeoutError, withTimeout } from "@/lib/with-timeout";
 import { CARD_FILE, canShareImage, cardImage } from "./card-image";
-import { GenRankLink } from "./genrank-link";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 
 const SUB = "min-h-12 rounded-xl border-2 border-ink bg-surface px-2 py-2.5 text-sm font-bold sm:text-base hover:bg-paper-deep aria-disabled:opacity-60";
 
@@ -65,8 +65,8 @@ function Basis({ item, data }: { item: MealItem; data: AppData }) {
   const q = best && data.questions[best.slug];
   if (!q) return null;
   return (
-    <span className="block text-sm text-ink-soft">
-      {item.series && `「${item.series}」로 추천 · `}AI 답변 {q.answers}개 중 {best.answers}개 · <GenRankLink href={genrankQuestionUrl(best.slug)}>「{q.text}」</GenRankLink>
+    <span className="block text-sm text-ink-soft" {...mentionData(best)}>
+      {item.series && `「${item.series}」로 추천 · `}AI 답변 {q.answers}개 중 {best.answers}개 · <GenRankLink href={genrankQuestionUrl(best.slug)}>「{q.text}」</GenRankLink> · <EntityLink entity={best.entity} />
     </span>
   );
 }

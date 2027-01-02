@@ -22,7 +22,7 @@ import { CupCompare, FINDING_ID, FindingTeaser, SizeFinding } from "./discovery"
 import { NutrientChart } from "./nutrient-chart";
 import { useShake } from "./use-shake";
 import type { Drawn } from "./tray-draw";
-import { GenRankLink } from "./genrank-link";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 import { KEEP_NOTICE, MyRecords } from "./my-records";
 import { FitToMe, ProductHead, ProductMore, SEX_LABEL, shortFacts } from "./product-panel";
 import { updateRecords, useRecords, useRecordsAtOpen } from "./use-records";
@@ -249,10 +249,10 @@ function RamenSources({ p, data }: { p: AppProduct; data: AppData }) {
     <p className="text-sm text-ink-soft" data-testid="ramen-sources">
       {ms.length > 0 ? `AI 추천 근거(GenRank ${data.weekStart} 주): ` : `${data.weekStart} 주 GenRank 측정에는 추천 기록이 없어요`}
       {ms.map((m, i) => (
-        <span key={m.slug}>
+        <span key={m.slug} {...mentionData(m)}>
           {i > 0 && " · "}
           <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> AI 답변 {data.questions[m.slug]?.answers ?? "?"}개 중{" "}
-          {m.answers}개
+          {m.answers}개(<EntityLink entity={m.entity} />)
         </span>
       ))}
       {ms.length > 0 && <>{" · "}AI가 말한 이름은 {p.genrank.map((g) => `「${g.name}」`).join(", ")}이고, 컵 크기까지 고른 추천은 아니에요</>}
@@ -261,10 +261,11 @@ function RamenSources({ p, data }: { p: AppProduct; data: AppData }) {
           {" · "}영양값: 식약처 DB 「{p.nutrition.dbName}」{p.nutrition.updatedAt && ` (${p.nutrition.updatedAt} 수정)`}
         </>
       )}
-      {p.genrank.map((g) => (
+      {/* 이 컵에 이었지만 위의 수를 내지는 않은 이름 */}
+      {p.genrank.filter((g) => !ms.some((m) => m.entity.slug === g.slug)).map((g) => (
         <span key={g.slug}>
           {" · "}
-          <GenRankLink href={genrankEntityUrl(g.slug)}>{g.name} 순위</GenRankLink>
+          <EntityLink entity={g} />
         </span>
       ))}
     </p>

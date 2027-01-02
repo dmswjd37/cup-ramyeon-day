@@ -1,26 +1,26 @@
 /** 식판 아래의 「이번 주 새 한 끼」. 근거와, 먹는 방식이 바뀌는지를 누르기 전에 보여 준다 */
-import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
+import { genrankQuestionUrl } from "@/lib/genrank/links";
 import type { FreshOffer } from "@/lib/plan/fresh";
 import { MEAL_STYLES, leastRecent } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, FreshMenu, MealItem, MealStyle } from "@/lib/plan/types";
-import { GenRankLink } from "./genrank-link";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 
 const styleName = (s: MealStyle) => `「${MEAL_STYLES.find((x) => x.key === s)!.label}」`;
 
 /** 견준 기간, 질문, 추천 답변 수, 출처 */
 export function FreshEvidence({ data, menu }: { data: AppData; menu: FreshMenu }) {
   const { from, to, weekStart } = data.fresh!;
-  const source = data.products[menu.productId].genrank[0];
+  const sourceOf = (question: string) => data.products[menu.productId].mentions.find((m) => m.slug === question)!;
   return (
     <div className="space-y-1 text-sm text-ink-soft" data-testid="fresh-evidence">
       {menu.evidence.map((e) => (
-        <p key={e.question}>
-          <GenRankLink href={genrankQuestionUrl(e.question)}>「{data.questions[e.question].text}」</GenRankLink> 이번 주({weekStart}) AI 답변 {e.total}개 중 <strong>{e.answers}개</strong>가 추천 · 직전 3주({from}~{to}) 답변 {e.beforeTotal}개 중 <strong>0개</strong>
+        <p key={e.question} {...mentionData(sourceOf(e.question))}>
+          <GenRankLink href={genrankQuestionUrl(e.question)}>「{data.questions[e.question].text}」</GenRankLink> 이번 주({weekStart}) AI 답변 {e.total}개 중 <strong>{e.answers}개</strong>가 추천 · 직전 3주({from}~{to}) 답변 {e.beforeTotal}개 중 <strong>0개</strong> · <EntityLink entity={sourceOf(e.question).entity} />
         </p>
       ))}
       <p>
-        출처: GenRank.com 최근 4주 집계{source && <> · <GenRankLink href={genrankEntityUrl(source.slug)}>{source.name} 순위</GenRankLink></>}. 새로 출시됐다는 뜻은 아니에요.
+        출처: GenRank.com 최근 4주 집계. 새로 출시됐다는 뜻은 아니에요.
       </p>
     </div>
   );

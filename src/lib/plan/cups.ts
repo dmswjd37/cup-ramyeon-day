@@ -1,6 +1,6 @@
 /** 첫 화면에서 고르는 컵라면: 목록, 이번 주 추천 여부, 찾기 */
 import { displayName } from "./recommend";
-import type { AppData, AppProduct, ProductMention } from "./types";
+import type { AppData, AppProduct, GenRankEntity, ProductMention } from "./types";
 
 /** 이번 주 추천 컵 + 영양값은 확인했지만 이번 주에는 추천되지 않은 컵. 뚜껑 색도 이 순서로 정한다 */
 export const pickableCups = (data: AppData): string[] => [...data.ramen, ...data.resting];
@@ -59,10 +59,20 @@ export function priceTag(p: AppProduct, question: string | null): ProductMention
   return p.mentions.reduce<ProductMention | null>((best, m) => (best && best.answers >= m.answers ? best : m), null);
 }
 
+/** slugs의 질문들(없으면 모든 질문) 가운데 추천 답변이 가장 많은 것 하나 */
+export const topMention = (p: AppProduct, slugs?: string[]): ProductMention | null => priceTag(slugs ? { ...p, mentions: p.mentions.filter((m) => slugs.includes(m.slug)) } : p, null);
+
+/** 소식에 적힌 이름(displayName)의 GenRank 제품. 모르거나 둘 이상이면 null: 짐작해서 잇지 않는다 */
+export function entityNamed(data: AppData, name: string): GenRankEntity | null {
+  const found = new Map(Object.values(data.products).flatMap((p) => p.genrank.filter((g) => displayName(g.name) === name).map((g) => [g.slug, g] as const)));
+  return found.size === 1 ? [...found.values()][0] : null;
+}
+
 /** 가격표의 수가 이전 측정 주와 달라졌으면 그때의 수. 같은 질문, 같은 답변 수끼리 견준 자료(data.news)에 있을 때만 */
 export function tagBefore(data: AppData, p: AppProduct, tag: ProductMention): number | null {
-  const names = p.genrank.map((g) => displayName(g.name));
-  const change = data.news?.answers.find((a) => a.question === tag.slug && a.after === tag.answers && a.total === data.questions[tag.slug]?.answers && names.includes(a.name));
+  // 가격표의 수를 낸 바로 그 이름의 변화만 적는다
+  const name = displayName(tag.entity.name);
+  const change = data.news?.answers.find((a) => a.question === tag.slug && a.after === tag.answers && a.total === data.questions[tag.slug]?.answers && a.name === name);
   return change?.before ?? null;
 }
 

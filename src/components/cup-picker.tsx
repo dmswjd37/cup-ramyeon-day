@@ -3,13 +3,13 @@
 /** 먹은 컵라면 고르기: 찾기, 크기, 뚜껑 선반. 큰 화면(1024px 이상)에서는 전체 폭 진열대가 되고, 고르면 한 줄로 접힌다(globals.css의 shelf-) */
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { genrankQuestionUrl } from "@/lib/genrank/links";
+import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { pagePath } from "@/lib/pages/catalog";
 import { cupQuestions, cupStatus, cupsForQuestion, newlyRecommended, pickableCups, priceTag, questionLabel, searchCups, tagBefore, type CupSize, type CupStatus } from "@/lib/plan/cups";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Lid, ShelfCup, lidColor, lidName } from "./cup-art";
-import { GenRankLink } from "./genrank-link";
+import { GenRankLink, mentionData } from "./genrank-link";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const mg = (v: number | null | undefined) => (v === null || v === undefined ? "정보 없음" : `${nf.format(v)}mg`);
@@ -41,13 +41,27 @@ function PriceTag({ data, p, question }: { data: AppData; p: AppProduct; questio
   );
 }
 
+/** 가격표의 수가 나온 질문과 이름의 GenRank 원문. 컵을 고르는 버튼 밖에 둔다(큰 화면에서만, globals.css의 shelf-source) */
+function TagSource({ data, p, question }: { data: AppData; p: AppProduct; question: string | null }) {
+  const tag = priceTag(p, question);
+  if (!tag) return null;
+  const text = data.questions[tag.slug]?.text ?? tag.slug;
+  return (
+    <p className="shelf-source" data-testid="tag-source" {...mentionData(tag)}>
+      <span className="sr-only">{displayName(p.name)} 추천 수의 GenRank 원문: </span>
+      <GenRankLink href={genrankQuestionUrl(tag.slug)} title={`GenRank 질문 「${text}」`}>질문<span className="sr-only"> 「{text}」</span></GenRankLink>
+      <GenRankLink href={genrankEntityUrl(tag.entity.slug)} title={`GenRank 이름 「${tag.entity.name}」`} className="shelf-source-name">{tag.entity.name}</GenRankLink>
+    </p>
+  );
+}
+
 function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppProduct; on: boolean; question: string | null; onPick: (id: string) => void }) {
   const name = displayName(p.name);
   const lid = lidName(name);
   const large = p.cupSize === "큰컵";
   const status = cupStatus(data, p.id);
   return (
-    <li className="shelf-slot flex justify-center">
+    <li className="shelf-slot flex flex-col items-center">
       <button
         type="button"
         aria-pressed={on}
@@ -68,6 +82,7 @@ function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppPro
         <PriceTag data={data} p={p} question={question} />
         </span>
       </button>
+      <TagSource data={data} p={p} question={question} />
     </li>
   );
 }

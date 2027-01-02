@@ -57,13 +57,13 @@ export default async function QuestionPageView({ params }: PageProps<"/questions
       </header>
       {cups.length > 0 && (
         <Section title={`이 질문에서 이어진 컵라면 ${cups.length}개`}>
-          <CupShelf cups={cups} note={(p) => `답 ${q.answers}개 중 ${answersOf(p)}개`} />
+          <CupShelf cups={cups} slugs={[q.slug]} />
           <p className="text-sm text-ink-soft">답변 수는 AI가 그 이름을 말한 횟수예요. 컵 크기까지 고른 추천은 아니에요.</p>
         </Section>
       )}
       {q.menus.length > 0 && (
         <Section title={`다음 끼니 후보로 이어진 메뉴 ${q.menus.length}개`}>
-          <MenuList menus={q.menus} />
+          <MenuList menus={q.menus} slugs={[q.slug]} />
         </Section>
       )}
       <StartButton />

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GenRankLink } from "@/components/genrank-link";
 import { CupShelf, MenuList, Page, Section, SpreadNote, StartButton } from "@/components/page-parts";
-import { genrankCategoryUrl } from "@/lib/genrank/links";
+import { genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { categoryPages, findCategory, pagePath, sodiumSpread, type CategoryPage } from "@/lib/pages/catalog";
 import { data } from "@/lib/pages/data";
 import { pageMeta } from "@/lib/pages/site";
@@ -29,6 +29,7 @@ export default async function CategoryPageView({ params }: PageProps<"/categorie
   const c = findCategory(data, (await params).slug);
   if (!c) notFound();
   const spread = sodiumSpread(c);
+  const slugs = c.questions.map((q) => q.slug);
   return (
     <Page crumbs={[{ href: pagePath.cups(), label: "컵라면" }, { href: pagePath.category(c.key), label: c.label }]}>
       <header className="space-y-4">
@@ -44,19 +45,20 @@ export default async function CategoryPageView({ params }: PageProps<"/categorie
           {c.questions.map((q) => (
             <li key={q.slug} className="rounded-2xl bg-surface p-4">
               <Link href={pagePath.question(q.slug)} className="font-bold underline underline-offset-2">「{q.text}」</Link>
-              <span className="block text-sm text-ink-soft">AI 답변 {q.answers}개 · {data.weekStart} 주</span>
+              <span className="block text-sm text-ink-soft">AI 답변 {q.answers}개 · {data.weekStart} 주 · <GenRankLink href={genrankQuestionUrl(q.slug)}>GenRank 원문<span className="sr-only"> 「{q.text}」</span></GenRankLink></span>
             </li>
           ))}
         </ul>
       </Section>
       {c.cups.length > 0 && (
         <Section title={`컵라면 ${c.cups.length}개`}>
-          <CupShelf cups={c.cups} />
+          <CupShelf cups={c.cups} slugs={slugs} />
+          <p className="text-sm text-ink-soft">이 카테고리에서 가장 많이 추천된 질문 하나의 답변 수예요. AI가 그 이름을 말한 횟수이고, 컵 크기까지 고른 추천은 아니에요.</p>
         </Section>
       )}
       {c.menus.length > 0 && (
         <Section title={`다음 끼니에 나오는 메뉴 ${c.menus.length}개`}>
-          <MenuList menus={c.menus} />
+          <MenuList menus={c.menus} slugs={slugs} />
         </Section>
       )}
       <StartButton />

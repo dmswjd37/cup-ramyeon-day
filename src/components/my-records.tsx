@@ -3,13 +3,14 @@
 /** 다시 왔을 때: 최근 고른 컵라면, 저장한 식판, 내 컵라면의 이번 주 소식. 모두 이 기기에만 있다 */
 import { useMemo, useState } from "react";
 import { MAX_TRAYS, checkTray, cupNews, dropRecent, dropSeen, dropTray, findByName, savedTotal, type SavedTray, type TrayCheck } from "@/lib/keep/records";
-import { cupStatus } from "@/lib/plan/cups";
+import { cupStatus, entityNamed } from "@/lib/plan/cups";
 import { AGE_LABEL } from "@/lib/plan/kdri";
 import { MEAL_STYLES } from "@/lib/plan/meal";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
 import { Lid, lidColor, lidName } from "./cup-art";
 import { colorOf, statusText } from "./cup-picker";
+import { SourceLinks, TopSource } from "./genrank-link";
 import { SEX_LABEL } from "./product-panel";
 import { clearRecords, updateRecords, useRecords, useRecordsAtOpen, type Stored } from "./use-records";
 
@@ -121,7 +122,13 @@ export function MyRecords({ data, ramenId, onPick, onOpenTray }: { data: AppData
                     <li key={name} className="flex items-start justify-between gap-2 py-2">
                       <div className="min-w-0 text-sm">
                         <p><strong>{displayName(name)}</strong> · {cup ? (cupStatus(data, cup.id).kind === "now" ? "이번 주 AI 추천에 있어요" : `이번 주 AI 추천에는 없어요(${statusText(cupStatus(data, cup.id))})`) : "지금 자료에 없는 컵라면이에요"}</p>
-                        {changes.map((c) => <p key={c}>{c}</p>)}
+                        {cup && <TopSource data={data} p={cup} />}
+                        {changes.map(({ text, source }) => (
+                          <p key={text}>
+                            {text}
+                            {source && <> · <SourceLinks question={source.question} text={data.questions[source.question]?.text ?? source.question} entity={entityNamed(data, source.name)} /></>}
+                          </p>
+                        ))}
                         {cup && data.news && !changes.length && <p className="text-ink-soft">지난번과 달라진 점이 없어요.</p>}
                       </div>
                       {recent.includes(name) && <button type="button" onClick={() => updateRecords((r) => dropRecent(r, name))} className={TEXT_BUTTON}>지우기<span className="sr-only">: 최근 먹은 컵 {displayName(name)}</span></button>}

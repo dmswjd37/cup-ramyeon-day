@@ -44,8 +44,9 @@ export function validateAppData(next: AppData, prior: AppData | null): { errors:
   for (const id of next.ramen) bad(!next.products[id]?.mentions.length, `추천 기록 없는 컵라면이 이번 주 목록에 있음: ${id}`);
   for (const id of next.resting) bad(Boolean(next.products[id]?.mentions.length), `이번 주에 추천된 컵라면이 지난 추천으로 분류됨: ${id}`);
 
-  for (const p of [...Object.values(next.products), ...next.brands])
+  for (const p of [...Object.values(next.products), ...next.brands.map((b) => ({ ...b, genrank: [b] }))])
     for (const m of p.mentions) {
+      bad(!p.genrank.some((g) => g.slug === m.entity?.slug && g.name === m.entity.name), `추천 답변 수의 GenRank 출처가 이 제품에 이은 이름이 아님: ${p.name} → ${m.slug}`);
       const q = next.questions[m.slug];
       bad(!q, `없는 질문을 가리킴: ${p.name} → ${m.slug}`);
       bad(Boolean(q) && (m.answers < 1 || m.answers > q.answers), `추천 답변 수가 전체 답변 수와 맞지 않음: ${p.name} ${m.answers}/${q?.answers}`);

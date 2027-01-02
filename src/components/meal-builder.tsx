@@ -5,8 +5,8 @@ import type { DailyTargets } from "@/lib/plan/kdri";
 import { topicJosa } from "@/lib/plan/status";
 import { displayName } from "@/lib/plan/recommend";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "@/lib/plan/types";
-import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
-import { GenRankLink } from "./genrank-link";
+import { genrankQuestionUrl } from "@/lib/genrank/links";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 import { DrawHint, DrawNotice, SwapFood, useTrayMove, type Drawn } from "./tray-draw";
 import type { Shake } from "./use-shake";
 
@@ -43,15 +43,11 @@ function ProductSource({ p, series, data }: { p: AppProduct; series: string | nu
   const best = [...p.mentions].sort((a, b) => b.answers - a.answers)[0];
   const q = data.questions[best.slug];
   return (
-    <p className="text-sm text-ink-soft">
+    <p className="text-sm text-ink-soft" {...mentionData(best)}>
       {series && <>AI가 추천한 「{series}」 중 하나 · </>}
       AI 답변 {q?.answers ?? "?"}개 중 {best.answers}개가 추천 · <GenRankLink href={genrankQuestionUrl(best.slug)}>「{q?.text ?? best.slug}」</GenRankLink>
-      {p.genrank[0] && (
-        <>
-          {" · "}
-          <GenRankLink href={genrankEntityUrl(p.genrank[0].slug)}>제품 순위</GenRankLink>
-        </>
-      )}
+      {" · "}
+      <EntityLink entity={best.entity} />
       {" · "}
       {data.weekStart} 주
     </p>

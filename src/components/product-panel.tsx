@@ -11,7 +11,7 @@ import type { AppData, AppProduct } from "@/lib/plan/types";
 import { Cup, lidName } from "./cup-art";
 import { colorOf } from "./cup-picker";
 import { CupNote } from "./discovery";
-import { GenRankLink } from "./genrank-link";
+import { EntityLink, GenRankLink, mentionData } from "./genrank-link";
 
 export const SEX_LABEL: Record<Sex, string> = { male: "남성", female: "여성" };
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -206,8 +206,8 @@ export function ProductMore({ data, ramen, pairs, low }: { data: AppData; ramen:
           <p><strong>AI 추천 기록</strong> <span className="text-ink-soft">GenRank {data.weekStart} 주, 질문마다 따로 센 수</span></p>
           <ul>
             {ramen.mentions.map((m) => (
-              <li key={m.slug} className="flex items-baseline justify-between gap-3">
-                <GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink>
+              <li key={m.slug} className="flex items-baseline justify-between gap-3" {...mentionData(m)}>
+                <span><GenRankLink href={genrankQuestionUrl(m.slug)}>「{data.questions[m.slug]?.text ?? m.slug}」</GenRankLink> · <EntityLink entity={m.entity} /></span>
                 <span className="shrink-0">AI 답변 {data.questions[m.slug]?.answers}개 중 <strong>{m.answers}개</strong></span>
               </li>
             ))}

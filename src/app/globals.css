@@ -232,6 +232,7 @@ body {
 /* ---- 편의점 진열대(1024px 이상에서만). 휴대폰과 태블릿 세로는 아래 규칙을 쓰지 않는다 ---- */
 .shelf-body,
 .shelf-tag,
+.shelf-source,
 .shelf-slide {
   display: none;
 }
@@ -371,6 +372,37 @@ body {
     background: #ffe08a;
     color: var(--ink);
   }
+  /* 가격표에 이어 붙는 원문 링크 줄. 버튼 밖에 있어 눌러도 컵이 골라지지 않는다 */
+  .shelf-item {
+    flex: 1;
+  }
+  .shelf-slot:has(.shelf-source) .shelf-label {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .shelf-source {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    width: calc(100% - 0.6rem);
+    margin-top: -2px;
+    border: 2px solid #d8bd93;
+    border-radius: 0 0 0.4rem 0.4rem;
+    padding-inline: 0.3rem;
+    background: #fff;
+    font-size: 0.75rem;
+    line-height: 1.5rem;
+    white-space: nowrap;
+  }
+  .shelf-source > a {
+    flex-shrink: 0;
+  }
+  .shelf-source > .shelf-source-name {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   /* 고른 뒤: 한 줄로 접힌 진열대 */
   [data-folded="true"] .shelf-frame {
@@ -421,6 +453,10 @@ body {
   [data-folded="true"] .shelf-name {
     font-size: 0.8rem;
   }
+  [data-folded="true"] .shelf-slot .shelf-label {
+    border-radius: 0.4rem;
+  }
+  [data-folded="true"] .shelf-source,
   [data-folded="true"] .shelf-facts,
   [data-folded="true"] .shelf-tag {
     display: none;
