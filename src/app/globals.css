@@ -407,6 +407,28 @@ body {
     z-index: 1;
     display: block;
   }
+  .shelf-group a {
+    display: inline-block;
+    padding-block: 0.3rem;
+    margin-block: -0.3rem;
+  }
+  /* 질문이 많으면 좁은 PC에서는 선반 이름과 겹치지 않게 선반 위에 따로 한 줄 */
+  @media (max-width: 1439px) {
+    .shelf-group-long {
+      position: static;
+      padding: 0.5rem 1rem 0;
+      background: #f9ecd4;
+      text-align: right;
+    }
+  }
+  @media (max-width: 1279px) {
+    .shelf-group-some {
+      position: static;
+      padding: 0.5rem 1rem 0;
+      background: #f9ecd4;
+      text-align: right;
+    }
+  }
 
   /* 고른 뒤: 한 줄로 접힌 진열대 */
   [data-folded="true"] .shelf-frame {

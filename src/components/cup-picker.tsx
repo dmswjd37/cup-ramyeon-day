@@ -41,21 +41,19 @@ function PriceTag({ data, p, question }: { data: AppData; p: AppProduct; questio
   );
 }
 
-/** 가격표의 수가 나온 질문과 이름의 GenRank 원문. 컵을 고르는 버튼 밖에 둔다(큰 화면에서만, globals.css의 shelf-source) */
-function TagSource({ data, p, question }: { data: AppData; p: AppProduct; question: string | null }) {
+/** 가격표의 수를 낸 이름의 GenRank 원문. 질문 원문은 진열대 위쪽 공통 출처에 질문마다 한 번만 있고, 가격표의 질문 이름과 같은 글로 적는다. 컵을 고르는 버튼 밖에 둔다(큰 화면에서만, globals.css의 shelf-source) */
+function TagSource({ p, question }: { p: AppProduct; question: string | null }) {
   const tag = priceTag(p, question);
   if (!tag) return null;
-  const text = data.questions[tag.slug]?.text ?? tag.slug;
   return (
     <p className="shelf-source" data-testid="tag-source" {...mentionData(tag)}>
       <span className="sr-only">{displayName(p.name)} 추천 수의 GenRank 원문: </span>
-      <GenRankLink href={genrankQuestionUrl(tag.slug)} title={`GenRank 질문 「${text}」`}>질문<span className="sr-only"> 「{text}」</span></GenRankLink>
       <GenRankLink href={genrankEntityUrl(tag.entity.slug)} title={`GenRank 제품 「${tag.entity.name}」`}>제품<span className="sr-only"> 「{tag.entity.name}」</span></GenRankLink>
     </p>
   );
 }
 
-function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppProduct; on: boolean; question: string | null; onPick: (id: string) => void }) {
+function LidButton({ data, p, on, question, sourced, onPick }: { data: AppData; p: AppProduct; on: boolean; question: string | null; sourced: boolean; onPick: (id: string) => void }) {
   const name = displayName(p.name);
   const lid = lidName(name);
   const large = p.cupSize === "큰컵";
@@ -82,7 +80,7 @@ function LidButton({ data, p, on, question, onPick }: { data: AppData; p: AppPro
         <PriceTag data={data} p={p} question={question} />
         </span>
       </button>
-      <TagSource data={data} p={p} question={question} />
+      {sourced && <TagSource p={p} question={question} />}
     </li>
   );
 }
@@ -147,8 +145,10 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
   };
   // 컵라면 목록이 나온 GenRank 질문들(답변 많은 순)
   const questions = useMemo(() => cupQuestions(data), [data]);
+  // 지금 보이는 가격표의 수가 나온 질문들
+  const tagged = questions.map((q) => q.slug).filter((s) => now.some((p) => priceTag(p, question)?.slug === s));
   const picked = ramenId ? data.products[ramenId] : null;
-  const lids = (list: AppProduct[]) => list.map((p) => <LidButton key={p.id} data={data} p={p} on={p.id === ramenId} question={question} onPick={pick} />);
+  const lids = (list: AppProduct[]) => list.map((p) => <LidButton key={p.id} data={data} p={p} on={p.id === ramenId} question={question} sourced={!folded} onPick={pick} />);
   return (
     <section aria-labelledby="cup-list" className="shelf-unit space-y-2 sm:space-y-4 lg:space-y-3" data-testid="cup-picker" data-folded={folded} data-brief={brief}>
       <div className="pc-col space-y-2 max-[359px]:space-y-1 sm:space-y-4 lg:flex lg:items-center lg:gap-4 lg:space-y-0">
@@ -223,12 +223,12 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
           <p className="text-sm leading-snug" data-testid="question-basis">
             {question ? (
               <>
-                가격표는 <GenRankLink href={genrankQuestionUrl(question)}>「{data.questions[question]?.text ?? question}」</GenRankLink>에 나온 AI 답변 {data.questions[question]?.answers}개 중 추천한 답변 수예요.
+                가격표는 <strong>「{data.questions[question]?.text ?? question}」</strong>에 나온 AI 답변 {data.questions[question]?.answers}개 중 추천한 답변 수예요.
               </>
             ) : (
               <>가격표는 그 컵이 가장 많이 나온 질문 하나의 추천 답변 수예요. 질문끼리 더하지 않았어요.</>
             )}{" "}
-            <strong>GenRank {data.weekStart} 주 측정.</strong> <span className="text-ink-soft">AI가 말한 이름으로 센 수라 컵 크기는 구분하지 않고, 맛이나 건강 순위도 아니에요.</span>
+            <span className="text-ink-soft">AI가 말한 이름으로 센 수라 컵 크기는 구분하지 않고, 맛이나 건강 순위도 아니에요.</span>
           </p>
         </div>
       )}
@@ -241,7 +241,17 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
         )}
       </p>
       <div className="shelf-frame">
-      {!folded && now.length > 0 && <SourceGroup data={data} questions={question ? [question] : questions.map((q) => q.slug)} className="shelf-group" />}
+      {!folded && tagged.length > 0 && (
+        <SourceGroup data={data} questions={tagged} className={`shelf-group ${tagged.length > 3 ? "shelf-group-long" : tagged.length > 1 ? "shelf-group-some" : ""}`}>
+          질문{" "}
+          {tagged.map((s, i) => (
+            <span key={s}>
+              {i > 0 && ", "}
+              <GenRankLink href={genrankQuestionUrl(s)} title={`GenRank 질문 「${data.questions[s]?.text ?? s}」`}>{questionLabel(data, s)}<span className="sr-only"> 「{data.questions[s]?.text ?? s}」</span></GenRankLink>
+            </span>
+          ))}
+        </SourceGroup>
+      )}
       {folded && <button type="button" aria-label="앞쪽 컵라면 보기" onClick={() => slide(-1)} className="shelf-slide"><Arrow d="M15 5 L8 12 L15 19" /></button>}
       <div id="cup-shelf" ref={rowRef} className="shelf-list space-y-3 sm:space-y-6" data-testid="ramen-list">
         {data.ramen.length === 0 && (
@@ -298,7 +308,8 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
       </details>
       {data.ramen.length > 0 && (
         <div className={`pc-col space-y-1 ${folded ? "lg:hidden" : ""}`} data-testid="ramen-questions">
-          <p className="text-xs leading-relaxed text-ink-soft sm:text-sm">
+          {/* 큰 화면에서는 진열대 위쪽의 공통 출처가 같은 일을 한다 */}
+          <p className="text-xs leading-relaxed text-ink-soft sm:text-sm lg:hidden">
             이번 주 컵라면 {data.ramen.length}종이 추천된 질문:{" "}
             {questions.map(({ slug: s }, i) => (
               <span key={s}>
@@ -307,7 +318,7 @@ export function CupPicker({ data, ramenId, onPick }: { data: AppData; ramenId: s
               </span>
             ))}
           </p>
-          <SourceGroup data={data} questions={questions.map((q) => q.slug)} />
+          <SourceGroup data={data} questions={questions.map((q) => q.slug)} className="lg:hidden" />
           <NutritionSource />
         </div>
       )}
