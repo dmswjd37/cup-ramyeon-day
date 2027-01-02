@@ -112,9 +112,10 @@ test("컵라면을 누르면 식판이, 나이대·성별을 고르면 하루 �
     "_blank",
   );
   const unfold = page.getByTestId("shelf-toggle");
-  if (await unfold.isVisible()) await unfold.click(); // PC는 고르면 접히고, 펼치면 질문 출처가 다시 나온다
+  const pc = await unfold.isVisible();
+  if (pc) await unfold.click(); // PC는 고르면 접히고, 펼치면 진열대 위쪽에 질문 출처가 다시 나온다
   await expect(
-    page.getByTestId("ramen-questions").getByRole("link").first(),
+    (pc ? page.locator(".shelf-group") : page.getByTestId("ramen-questions")).getByRole("link").first(),
   ).toHaveAttribute("href", /genrank\.com\/ko-kr\/q\//);
   await expect(
     page
