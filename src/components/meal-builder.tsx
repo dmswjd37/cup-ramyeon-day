@@ -218,6 +218,7 @@ export function MealTray({
   styleKept,
   onKeepStyle,
   styleNote,
+  another,
 }: {
   ramen: AppProduct;
   meal: Meal;
@@ -241,6 +242,8 @@ export function MealTray({
   styleKept: boolean;
   onKeepStyle: (on: boolean) => void;
   styleNote: string | null;
+  /** 지난 방문에서 본 메뉴가 있고, 지금 메인이 그때 본 것이 아님 */
+  another: boolean;
 }) {
   const tray = useRef<HTMLDivElement>(null);
   useTrayMove(tray, drawn);
@@ -257,7 +260,7 @@ export function MealTray({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 id="meal-title" tabIndex={-1} className="outline-none text-lg font-black leading-snug min-[360px]:text-xl sm:text-2xl">
-            {personal?.growing ? "이런 한 끼와 비교해 볼까요?" : "이렇게 한 끼 어때요?"}
+            {personal?.growing ? "이런 한 끼와 비교해 볼까요?" : another ? "지난번과 다른 한 끼예요" : "이렇게 한 끼 어때요?"}
           </h3>
           <div className="relative">
             <DrawNotice drawn={drawn} menu={SLOTS.flatMap((s) => (meal[s] ? [`${slotLabel(s, meal[s])} ${displayName(meal[s].name)}`] : [])).join(", ")} />

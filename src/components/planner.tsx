@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayName, eatRamen } from "@/lib/plan/recommend";
-import { MEAL_STYLES, basicMeals, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, pickMeal, planMeals, reroll, swapBasic, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
-import type { AppData, AppProduct, MealSlot, MealStyle } from "@/lib/plan/types";
+import { MEAL_STYLES, basicMeals, chooseMeal, countWithin, evaluateMeal, leftSodium, mealOptions, mealState, pickMeal, picksOf, planMeals, reroll, swapBasic, swapSlot, type MealContext, type MealPicks } from "@/lib/plan/meal";
+import type { AppData, AppProduct, MealItem, MealSlot, MealStyle } from "@/lib/plan/types";
 import { AGE_LABEL, dailyTargets, type AgeGroup, type DailyTargets, type Range, type Sex } from "@/lib/plan/kdri";
 import { lowCalorieFinding, sizePairs, type LowCalorieFinding, type SizePair } from "@/lib/plan/discovery";
 import { nutrientStatus } from "@/lib/plan/status";
 import { mealCard } from "@/lib/plan/meal-card";
 import { amountOf, checkedCount, mealItems, shoppingList, type Checked } from "@/lib/plan/shopping";
-import { addRecent, addTray, dropTray, toTray, trayId, MAX_TRAYS, type SavedTray, type TrayCheck } from "@/lib/keep/records";
+import { freshOffers, type FreshOffer } from "@/lib/plan/fresh";
+import { addRecent, addSeen, addTray, dropTray, seenBefore, toTray, trayId, MAX_TRAYS, type SavedTray, type TrayCheck } from "@/lib/keep/records";
 import { Cup, Lid, lidName } from "./cup-art";
 import { CupBar } from "./cup-bar";
 import { CupPicker, colorOf } from "./cup-picker";
 import { MealChoices, MealSources, MealTray, NoMeal, slotLabel } from "./meal-builder";
+import { FreshMeal } from "./fresh-meal";
 import { MealKit } from "./meal-kit";
 import { CupCompare, FINDING_ID, FindingTeaser, SizeFinding } from "./discovery";
 import { NutrientChart } from "./nutrient-chart";
@@ -23,7 +25,7 @@ import type { Drawn } from "./tray-draw";
 import { GenRankLink } from "./genrank-link";
 import { KEEP_NOTICE, MyRecords } from "./my-records";
 import { FitToMe, ProductHead, ProductMore, SEX_LABEL, shortFacts } from "./product-panel";
-import { updateRecords, useRecords } from "./use-records";
+import { updateRecords, useRecords, useRecordsAtOpen } from "./use-records";
 import { genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank/links";
 import { dailyReference } from "@/lib/nutrition/reference";
 import { cupFromHash, pagePath } from "@/lib/pages/catalog";
@@ -328,6 +330,9 @@ function PlannerScreen({ data }: { data: AppData }) {
   const [picks, setPicks] = useState<MealPicks>({});
   // 이번 조건에서 나온 음식(오래된 것부터). 다시 뽑기와 「다른 것」에서 뒤로 미룬다
   const [recent, setRecent] = useState<string[]>([]);
+  // 컵이나 방식을 고를 때까지 본 메인(오래된 것부터). 고를 때만 바꿔서, 지금 식판을 본 것으로 적어도 식판이 바뀌지 않는다
+  const [avoid, setAvoid] = useState<string[]>([]);
+  const lastVisit = useRecordsAtOpen().seen;
   // 마지막으로 다시 뽑아 식판이 바뀐 일(움직임과 알림에 쓴다). 조건이 바뀌면 비운다
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const draws = useRef(0);
@@ -353,7 +358,7 @@ function PlannerScreen({ data }: { data: AppData }) {
       if (!from.id || from.id === ramenId) return true;
       setRamenId(from.id);
       const { name } = data.products[from.id];
-      updateRecords((r) => addRecent(r, name));
+      setAvoid(seenBefore(updateRecords((r) => addRecent(r, name)).records));
       setSeed(Math.random());
       setPicks({});
       setRecent([]);
@@ -393,9 +398,15 @@ function PlannerScreen({ data }: { data: AppData }) {
   }, [data, style, ctx, ready]);
   const meal = useMemo(() => {
     if (!plan) return null;
-    return (picks.main ? chooseMeal(options, picks, Infinity) : null) ?? pickMeal(options, plan);
-  }, [options, picks, plan]);
+    return (picks.main ? chooseMeal(options, picks, Infinity) : null) ?? pickMeal(options, plan, undefined, avoid);
+  }, [options, picks, plan, avoid]);
   const mealKey = [style, meal?.main?.id, meal?.base?.id, meal?.side?.id].join("/");
+  // 식판에 나온 메인을 이 기기에 적는다(먹은 기록이 아니다). 다음에 고를 때 뒤로 미룬다
+  const mainId = meal?.main?.id;
+  useEffect(() => {
+    if (mainId) updateRecords((r) => addSeen(r, mainId));
+  }, [mainId]);
+  const fresh = useMemo(() => (ready ? freshOffers(data, ctx, style) : []), [data, ctx, style, ready]);
   /** 방식별 메인 수: 기준 이내로 맞출 수 있는 것(left) 또는 조합을 만들 수 있는 것(Infinity) */
   const styleCounts = (leftMg: number) =>
     MEAL_STYLES.map((s) => ({ key: s.key, count: countWithin(mealOptions(data, s.key, 0), leftMg) })).filter((s) => s.count > 0);
@@ -424,7 +435,7 @@ function PlannerScreen({ data }: { data: AppData }) {
   const rerollMeal = (by: Drawn["by"]) => {
     if (!meal || !plan) return;
     const next = Math.random();
-    const picked = reroll(mealOptions(data, style, next), plan, meal, seen());
+    const picked = reroll(mealOptions(data, style, next), plan, meal, [...avoid, ...seen()]);
     if (!picked) return;
     setSeed(next);
     setPicks(picked);
@@ -438,8 +449,21 @@ function PlannerScreen({ data }: { data: AppData }) {
   const changeStyle = (s: MealStyle) => {
     setStyle(s);
     setSeed(Math.random());
+    setAvoid(seenBefore(records));
     clearMeal();
     if (records.style && records.style !== s) updateRecords((r) => ({ ...r, style: s }));
+  };
+  /** 이번 주 새 한 끼를 식판에 올린다. 저장해 둔 먹는 방식은 바꾸지 않는다 */
+  const serveFresh = (offer: FreshOffer, item: MealItem) => {
+    const next = pickMeal(mealOptions(data, offer.style, seed), offer.plan, item.id);
+    if (!next) return;
+    setStyle(offer.style);
+    clearMeal();
+    setPicks(picksOf(next));
+    requestAnimationFrame(() => {
+      showSeat();
+      document.getElementById("meal-title")?.focus({ preventScroll: true });
+    });
   };
   const keepStyle = (on: boolean) => {
     setStyle(style); // 기억을 꺼도 지금 보고 있는 식판은 그대로 둔다
@@ -507,12 +531,13 @@ function PlannerScreen({ data }: { data: AppData }) {
     if (!on && records.reference) updateRecords((r) => ({ ...r, reference: null }));
   };
   const pickCup = (id: string) => {
-    updateRecords((r) => addRecent(r, data.products[id].name));
+    const { records: now } = updateRecords((r) => addRecent(r, data.products[id].name));
     setArrived(null);
     requestAnimationFrame(showSeat);
     if (id === ramenId) return;
     lid.forget();
     setRamenId(id);
+    setAvoid(seenBefore(now));
     setSeed(Math.random());
     clearMeal();
   };
@@ -740,7 +765,9 @@ function PlannerScreen({ data }: { data: AppData }) {
                           styleKept={records.style === style}
                           onKeepStyle={keepStyle}
                           styleNote={styleNote}
+                          another={Boolean(lastVisit?.length && mainId && !lastVisit.includes(mainId) && !reopened)}
                         />
+                        <FreshMeal data={data} offers={fresh} style={style} mainId={mainId} seen={avoid} onServe={serveFresh} />
                       </SafeArea>
                     ) : (
                       <NoMeal others={styleCounts(Infinity)} onStyle={changeStyleFromNotice} />

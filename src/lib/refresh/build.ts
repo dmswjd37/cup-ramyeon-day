@@ -6,6 +6,7 @@ import type { WeeklySnapshot } from "../genrank/snapshot";
 import { cupSizeOf } from "../food/portion";
 import { displayName } from "../plan/recommend";
 import type { RecipeRules } from "../plan/recipes";
+import { findFresh } from "./fresh";
 import type { AppData, AppProduct, MealItem, MealSlot, MealStyle, ProductNutrition } from "../plan/types";
 
 export interface CupConfig {
@@ -173,6 +174,8 @@ export function buildAppData({ snap, foods, recipes, config, prior, log = () => 
     // 이전 주와 견준 결과는 week.ts가 붙인다
     news: null,
   };
+  data.fresh = findFresh(data, snap);
+  log(`이번 주 새 한 끼: ${data.fresh ? data.fresh.menus.map((m) => `${products[m.productId].name}(메뉴 ${m.items.length}개)`).join(", ") : "없음"}`);
   log(`한 끼 후보: 제품 ${mealItems.length - recipes.length}개, 레시피 ${recipes.length}개`);
   log(`라면 ${ramen.length}개, 제품 ${usedIds.size}개(이번 주 추천 ${Object.keys(products).length}개 중), 질문 ${usedSlugs.size}개, 주 ${data.weekStart}`);
   return data;

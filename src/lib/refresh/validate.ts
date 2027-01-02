@@ -1,6 +1,7 @@
 /** 새로 만든 화면 데이터가 공개해도 되는지 본다. errors가 하나라도 있으면 공개하지 않는다. 빈 값(null)은 오류가 아니다 */
 import { lowCalorieFinding, sizePairs } from "../plan/discovery";
 import type { AppData, NutritionValues } from "../plan/types";
+import { freshErrors } from "./fresh";
 import { newsErrors } from "./week";
 
 /** 100g·100mL에 들어 있을 수 없는 값 */
@@ -76,6 +77,7 @@ export function validateAppData(next: AppData, prior: AppData | null): { errors:
     for (const id of [...prior.ramen, ...prior.resting]) if (!kept.has(prior.products[id].name)) warnings.push(`컵라면 페이지가 없어짐: ${prior.products[id].name}`);
   }
   if (next.news) errors.push(...newsErrors(next.news, next));
+  if (next.fresh) errors.push(...freshErrors(next.fresh, next));
   if (errors.length === 0) {
     // 발견 결과도 새 데이터로 다시 계산되는지
     for (const p of sizePairs(next)) bad(![p.weight, p.sodium].every((x) => Number.isFinite(x) && x > 0), `큰컵·작은컵 비교를 계산할 수 없음: ${p.large.name}`);

@@ -3,7 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { findCup, findQuestion, pagePath, startWithCup } from "@/lib/pages/catalog";
 import { causeOf, hasNews, menuGroups, newsHeadline, type ItemValues, type SizeHeadline, type WeekNews as News } from "@/lib/plan/news";
+import { freshOffers } from "@/lib/plan/fresh";
+import { displayName } from "@/lib/plan/recommend";
 import type { AppData } from "@/lib/plan/types";
+import { FreshEvidence } from "./fresh-meal";
 import { Lid, lidColor, lidName } from "./cup-art";
 
 const nf = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -91,6 +94,7 @@ function Details({ data, news }: { data: AppData; news: News }) {
   const start = size?.after && findCup(data, size.after.large.replace(/\s+/g, "-"));
   return (
     <div className="space-y-5 pb-5 pt-2" data-testid="week-news-details">
+      <FreshPart data={data} />
       {fresh.length > 0 && <Part title="새로 추천된 컵라면"><NewCups data={data} names={fresh} /></Part>}
       {freshMenus.length > 0 && <Part title="새로 추천된 다음 끼니"><Menus data={data} list={freshMenus} link /></Part>}
       {gone.length + goneMenus.length > 0 && (
@@ -145,21 +149,50 @@ function Details({ data, news }: { data: AppData; news: News }) {
   );
 }
 
+const SUMMARY = "cursor-pointer max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-2 max-sm:py-1.5 max-sm:text-sm max-sm:leading-snug";
+const Arrow = () => <span aria-hidden="true" className="ml-auto shrink-0 font-bold transition group-open:rotate-180 sm:hidden">▾</span>;
+
+/** 기본 추천 후보에 드는 새 메뉴 */
+const freshMenus = (data: AppData) => freshOffers(data, null, "simple").map((o) => ({ menu: o.menu, title: displayName(o.mains[0].name) + (o.mains.length > 1 ? ` 외 ${o.mains.length - 1}개` : "") }));
+
+function FreshPart({ data }: { data: AppData }) {
+  const list = freshMenus(data);
+  if (!list.length) return null;
+  return (
+    <Part title="이번 주 새 한 끼" note="직전 3주에는 없다가 이번 주 AI 답변에 처음 나온 메뉴예요. 컵라면을 고르면 식판 아래에서 차릴 수 있어요. 내 기준을 고르면 그 기준에 맞을 때만 나와요.">
+      <ul className="space-y-3">
+        {list.map(({ menu, title }) => <li key={menu.productId}><p className="font-bold">{title}</p><FreshEvidence data={data} menu={menu} /></li>)}
+      </ul>
+    </Part>
+  );
+}
+
 export function WeekNews({ data }: { data: AppData }) {
   const { news } = data;
+  const fresh = freshMenus(data);
   return (
     <aside className={SHELF} aria-label="컵라면 소식" data-testid="week-news">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {news && hasNews(news) ? (
           <details className="group">
-            <summary className="cursor-pointer max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-2 max-sm:py-1.5 max-sm:text-sm max-sm:leading-snug">
+            <summary className={SUMMARY}>
               {/* 소식이 길어도 휴대폰에서는 두 줄까지만. 펼치면 모두 나온다 */}
               <span className="max-sm:line-clamp-2 max-sm:group-open:line-clamp-none">
                 <strong className="text-ramen-deep">이번 주 컵라면 소식</strong> {newsHeadline(news)}
               </span>
-              <span aria-hidden="true" className="ml-auto shrink-0 font-bold transition group-open:rotate-180 sm:hidden">▾</span>
+              <Arrow />
             </summary>
             <Details data={data} news={news} />
+          </details>
+        ) : fresh.length > 0 ? (
+          <details className="group">
+            <summary className={SUMMARY}>
+              <span className="max-sm:line-clamp-2 max-sm:group-open:line-clamp-none">
+                <strong className="text-ramen-deep">이번 주 새 한 끼</strong> {fresh[0].title}{fresh.length > 1 && `, 그 밖에 ${fresh.length - 1}가지`}
+              </span>
+              <Arrow />
+            </summary>
+            <div className="pb-5 pt-2" data-testid="week-news-details"><FreshPart data={data} /></div>
           </details>
         ) : (
           <p className="py-2 text-xs sm:py-3 sm:text-sm">

@@ -1,5 +1,6 @@
 /**
- * 이 기기(localStorage)에만 두는 기록: 최근 고른 컵라면, 기억하기로 한 나이대·성별과 먹는 방식, 즐겨찾은 식판.
+ * 이 기기(localStorage)에만 두는 기록: 최근 먹은 컵라면, 식판에서 본 메인 메뉴, 기억하기로 한 나이대·성별과 먹는 방식, 즐겨찾은 식판.
+ * 먹었다고 한 것은 컵라면(recent)뿐이다. 메인 메뉴(seen)는 화면에서 본 것이지 먹은 것이 아니므로 따로 적고, 먹었다고 말하지 않는다.
  * 여기는 읽기·고치기·견주기 규칙만 있고, 실제 저장은 src/components/use-records.ts가 한다.
  *
  * 컵라면은 이름으로 적는다. 식품코드는 식약처 DB가 바뀌면 달라질 수 있지만 이름은 우리가 정해 주소에도 쓰는 값이다.
@@ -15,6 +16,7 @@ export const RECORDS_KEY = "cup-ramyeon-day";
 export const VERSION = 1;
 export const MAX_RECENT = 6;
 export const MAX_TRAYS = 20;
+export const MAX_SEEN = 60;
 
 export interface SavedReference {
   age: AgeGroup;
@@ -46,10 +48,12 @@ export interface Records {
   trays: SavedTray[];
   /** 기억하기로 한 먹는 방식. 고르지 않았으면 적지 않는다(전에 저장한 기록과 모양이 같다) */
   style?: MealStyle;
+  /** 식판에서 본 메인 메뉴의 id, 최근 것이 앞. 먹은 기록이 아니다. 본 것이 없으면 적지 않는다 */
+  seen?: string[];
 }
 
 export const EMPTY: Records = { recent: [], reference: null, trays: [] };
-export const isEmpty = (r: Records) => !r.recent.length && !r.reference && !r.trays.length && !r.style;
+export const isEmpty = (r: Records) => !r.recent.length && !r.reference && !r.trays.length && !r.style && !r.seen?.length;
 
 /** ok: 그대로 읽음 / repaired: 읽지 못한 일부를 뺌 / broken: 모두 읽지 못함 / newer: 더 새 버전이 적은 기록이라 건드리지 않음 */
 export type ReadState = "ok" | "repaired" | "broken" | "newer";
@@ -109,17 +113,23 @@ export function readRecords(raw: string | null): { records: Records; state: Read
   };
   const recent = list(x.recent, (y) => (isText(y) ? y : null), (y) => y, MAX_RECENT);
   const trays = list(x.trays, readTray, (t) => t.id, MAX_TRAYS);
+  const seen = list(x.seen, (y) => (isText(y) ? y : null), (y) => y, MAX_SEEN);
   const reference = readReference(x.reference);
   lost ||= Boolean(x.reference) && !reference;
   const style = STYLES.find((s) => s === x.style);
   lost ||= Boolean(x.style) && !style;
-  return { records: { recent, reference, trays, ...(style && { style }) }, state: lost ? "repaired" : "ok" };
+  return { records: { recent, reference, trays, ...(style && { style }), ...(seen.length > 0 && { seen }) }, state: lost ? "repaired" : "ok" };
 }
 
 export const writeRecords = (r: Records) => JSON.stringify({ v: VERSION, ...r });
 
 /** 같은 컵은 한 번만, 가장 최근 것이 앞 */
 export const addRecent = (r: Records, name: string): Records => ({ ...r, recent: [name, ...r.recent.filter((n) => n !== name)].slice(0, MAX_RECENT) });
+/** 본 메인. 먹은 컵라면(recent)과 섞지 않는다 */
+export const addSeen = (r: Records, id: string): Records => (r.seen?.[0] === id ? r : { ...r, seen: [id, ...(r.seen ?? []).filter((x) => x !== id)].slice(0, MAX_SEEN) });
+/** 추천할 때 쓰는 순서: 오래된 것부터 */
+export const seenBefore = (r: Records): string[] => [...(r.seen ?? [])].reverse();
+export const dropSeen = (r: Records): Records => ({ ...r, seen: undefined });
 export const dropRecent = (r: Records, name: string): Records => ({ ...r, recent: r.recent.filter((n) => n !== name) });
 export const dropTray = (r: Records, id: string): Records => ({ ...r, trays: r.trays.filter((t) => t.id !== id) });
 

@@ -29,6 +29,11 @@ export interface QuestionSnapshot {
   models: string[];
   answersLatest: number;
   window4w: { from: string | null; to: string | null } | null;
+  /**
+   * 4주 집계를 이번 주와 직전 3주로 나눠 견줄 수 있는지: 이번 주로 끝나는 네 주이고, 이번 주에 답한 모델이 모두 네 주에 한 번씩 답했으며,
+   * 이번 주 언급이 집계에 다 들어 있다. 이 항목이 없던 때 만든 스냅샷에는 없고, 그러면 견주지 않는다
+   */
+  even4w?: boolean;
   products: SnapshotProduct[];
 }
 
@@ -38,6 +43,18 @@ export interface WeeklySnapshot {
   source: string;
   questions: QuestionSnapshot[];
   failed: { slug: string; reason: string }[];
+}
+
+const WEEKS = 4;
+
+function isEven4w(r: QuestionResult, latest: Map<string, { answers: number }>, four: Map<string, { mentions: number }>): boolean {
+  const c = r.cells_4w;
+  if (!c?.from_week || !c.cells.length || c.to_week !== r.week_start) return false;
+  if (Date.parse(c.to_week!) - Date.parse(c.from_week) !== (WEEKS - 1) * 7 * 86_400_000) return false;
+  const now = r.responses.filter((x) => x.status === "ok").map((x) => x.model_id);
+  const counted = new Set(c.cells.map((x) => x.model_id));
+  if (new Set(now).size !== now.length || counted.size !== now.length || !now.every((m) => counted.has(m))) return false;
+  return c.cells.every((x) => x.trials === WEEKS) && [...latest].every(([id, { answers }]) => (four.get(id)?.mentions ?? 0) >= answers);
 }
 
 export function buildQuestionSnapshot(r: QuestionResult): QuestionSnapshot {
@@ -82,6 +99,7 @@ export function buildQuestionSnapshot(r: QuestionResult): QuestionSnapshot {
     models: r.models.map((m) => m.model_id),
     answersLatest: ok.length,
     window4w: r.cells_4w ? { from: r.cells_4w.from_week, to: r.cells_4w.to_week } : null,
+    even4w: isEven4w(r, latest, four),
     products,
   };
 }

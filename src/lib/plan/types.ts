@@ -93,6 +93,24 @@ export interface MealItem {
   recipe: { way: string; ingredients: string; steps: string[] } | null;
 }
 
+/** 직전 3주에는 없다가 이번 주 AI 답변에 처음 나온 메인 메뉴. 찾는 규칙은 src/lib/refresh/fresh.ts */
+export interface FreshMenu {
+  /** GenRank가 추천한 제품이나 시리즈 */
+  productId: string;
+  /** 그 제품에 이은 메인 메뉴(MealItem.id) */
+  items: string[];
+  /** 이번 주 답변 total개 중 answers개가 추천. 직전 3주의 답변 beforeTotal개에는 없었다 */
+  evidence: { question: string; answers: number; total: number; beforeTotal: number }[];
+}
+
+export interface FreshMenus {
+  weekStart: string;
+  /** 견준 직전 3주의 첫 주와 마지막 주 */
+  from: string;
+  to: string;
+  menus: FreshMenu[];
+}
+
 export interface AppData {
   weekStart: string;
   collectedAt: string;
@@ -110,4 +128,6 @@ export interface AppData {
   meal: { items: MealItem[] };
   /** 직전 측정 주와 달라진 점. 견줄 이전 주가 없으면 null */
   news: WeekNews | null;
+  /** 이번 주 새 한 끼. 견줄 수 없거나 새 메뉴가 없으면 null(이 항목이 없던 때 만든 데이터에는 없다) */
+  fresh?: FreshMenus | null;
 }

@@ -248,9 +248,12 @@ export function mealState(plan: MealPlan, ctx: MealContext, otherStyleWithin: bo
   return plan.within ? "within" : otherStyleWithin ? "other-style" : "none-within";
 }
 
-/** 추천 후보 중 섞인 순서로 첫 조합(메인이 고르게 나온다). mainId를 주면 그 메인으로만 */
-export function pickMeal(options: MealOptions, plan: MealPlan, mainId?: string): Meal | null {
-  const main = options.main.find((i) => plan.pool.has(i.id) && (!mainId || i.id === mainId));
+/**
+ * 추천 후보 중 섞인 순서로 첫 조합(메인이 고르게 나온다). mainId를 주면 그 메인으로만.
+ * seen: 전에 본 메인 id(오래된 것부터). 추천 후보 안에서 차례만 뒤로 미룬다. 후보를 모두 봤으면 가장 오래전에 본 것, 하나뿐이면 그것이 나온다
+ */
+export function pickMeal(options: MealOptions, plan: MealPlan, mainId?: string, seen: string[] = []): Meal | null {
+  const main = leastRecent(options.main.filter((i) => plan.pool.has(i.id) && (!mainId || i.id === mainId)), (i) => i.id, seen);
   if (!main) return null;
   for (const meal of combos({ ...options, main: [main] })) if (plan.pool.get(main.id)!.has(keyOf(meal))) return meal;
   return null;
@@ -269,7 +272,7 @@ export function chooseMeal(options: MealOptions, picks: MealPicks, capMg: number
 }
 
 /** 가장 오래전에 나온 것부터(안 나온 것이 맨 앞). 같으면 원래 순서 */
-const leastRecent = <T>(list: T[], idOf: (x: T) => string, recent: string[]) =>
+export const leastRecent = <T>(list: T[], idOf: (x: T) => string, recent: string[]): T | undefined =>
   list.map((x) => ({ x, at: recent.lastIndexOf(idOf(x)) })).sort((a, b) => a.at - b.at)[0]?.x;
 
 /** 기준을 만족하는 것이 모자랄 때 「다른 것」에 보여 줄 비교 후보 수 */
