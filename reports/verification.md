@@ -134,7 +134,7 @@ Next.js 16의 지원 범위에 따라 Safari 16.4, Chrome·Edge·Firefox 111 이
 
 ## GenRank 링크
 
-링크 53개의 slug가 모두 API 응답과 같아요. 페이지가 실제로 열리는지는 사람이 확인해야 해요. 목록: [genrank-links.md](genrank-links.md)
+링크 87개의 slug가 모두 API 응답과 같아요. 페이지가 실제로 열리는지는 사람이 확인해야 해요. 위치별 결과: [genrank-links.md](genrank-links.md)
 
 ## 실제 화면 (390px)
 

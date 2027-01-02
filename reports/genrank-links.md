@@ -1,75 +1,84 @@
-# GenRank 원문 링크 목록
+# GenRank 수치와 원문 링크
 
-서비스에 나오는 GenRank 링크 53개예요. 2026-12-27 주 데이터로 만든 공개 사이트의 52개 페이지에서 모았어요.
+화면에 적힌 추천 수마다 그 수가 나온 **GenRank 질문**과 그 수를 낸 **GenRank 이름**의 원문 링크를 바로 옆에 두었어요. 2026-12-27 주 데이터, 2027-01-02에 확인했어요.
 
-**확인한 것:** 모든 주소의 slug가 GenRank API 응답에 있는 값과 정확히 같아요.
+## 바로잡은 것: 첫 번째 이름이 출처가 아닐 수 있어요
 
-**확인하지 못한 것:** GenRank가 자동 접속을 막아(403) 페이지가 실제로 열리는지는 확인하지 못했어요. 브라우저에서 직접 열어 확인해 주세요.
+컵라면 하나에 GenRank 이름이 여럿 이어져 있으면 질문마다 가장 큰 답변 수를 써요. 예전 데이터에는 그 수를 **어느 이름이 냈는지** 남지 않았어요. 첫 번째 이름으로 이으면 4곳이 틀려요.
 
-## 질문
+| 컵라면 | 질문 | 적힌 수 | 첫 번째 이름 | 실제로 수를 낸 이름 |
+|---|---|---|---|---|
+| 진라면컵 매운맛 | 요즘 제일 인기 많은 매운 라면 추천해 줘 | 6개 중 2개 | 오뚜기 진라면(0개) | 진라면 매운맛 |
+| 컵누들 참깨라면 | 가장 맛있는 라면과 간편식은? | 6개 중 2개 | 오뚜기 컵누들 참깨라면(0개) | 참깨라면 |
+| 너구리 큰사발 | 자취생이 쟁여두기 좋은 가성비 간편식 추천해 줘 | 6개 중 1개 | 너구리(0개) | 농심 너구리 (얼큰) |
+| 컵누들 매콤한맛 | 가성비 좋은 간편식은? | 6개 중 1개 | 오뚜기 컵누들 매콤한맛(0개) | 오뚜기 컵누들 |
 
-| 질문 | 확인 |
-|---|---|
-| [아침 식사 대용으로 먹기 좋은 셰이크 추천해 줘](https://www.genrank.com/ko-kr/q/food-breakfast-best-meal-replacement) | ☐ |
-| [꾸덕한 그릭요거트 추천해 줘](https://www.genrank.com/ko-kr/q/food-dairy-best-greek-yogurt) | ☐ |
-| [편의점 도시락 맛있는 거 추천해 줘](https://www.genrank.com/ko-kr/q/food-instant-best-convenience-store-food) | ☐ |
-| [다이어트할 때 먹기 좋은 저칼로리 라면 추천해 줘](https://www.genrank.com/ko-kr/q/food-instant-best-diet-meal) | ☐ |
-| [즉석밥 브랜드 중에 어디가 제일 맛있어?](https://www.genrank.com/ko-kr/q/food-instant-best-instant-rice) | ☐ |
-| [요즘 제일 인기 많은 매운 라면 추천해 줘](https://www.genrank.com/ko-kr/q/food-instant-best-spicy-ramen) | ☐ |
-| [자취생이 쟁여두기 좋은 가성비 간편식 추천해 줘](https://www.genrank.com/ko-kr/q/food-instant-transactional-solo-meal) | ☐ |
-| [맛있는 단백질 음료 추천해 줘](https://www.genrank.com/ko-kr/q/health-sports-nutrition-best-protein-drink) | ☐ |
-| [가성비 좋은 간편식은?](https://www.genrank.com/ko-kr/q/instant-meals-offer-value-money-ko) | ☐ |
-| [가장 맛있는 라면과 간편식은?](https://www.genrank.com/ko-kr/q/instant-noodles-ready-meals-ko) | ☐ |
+이제 데이터를 만들 때 수와 함께 이름을 적고(`mentions[].entity`), 이어 둔 이름이 아니면 공개하지 않아요. 수가 같은 이름이 둘이면 순위가 높은 쪽을 적어요. 추천 수와 추천 방식은 바뀌지 않았어요.
 
-## 카테고리
+## 표시 위치별 결과
 
-| 카테고리 키 | 확인 |
-|---|---|
-| [products-food-breakfast](https://www.genrank.com/ko-kr/c/products-food-breakfast) | ☐ |
-| [products-food-dairy](https://www.genrank.com/ko-kr/c/products-food-dairy) | ☐ |
-| [products-food-instant](https://www.genrank.com/ko-kr/c/products-food-instant) | ☐ |
-| [products-health-sports-nutrition](https://www.genrank.com/ko-kr/c/products-health-sports-nutrition) | ☐ |
+| 위치 | 적힌 데이터 | 예전 | 지금 수 옆의 원문 |
+|---|---|---|---|
+| PC 진열대 가격표 | 컵마다 추천 답변 수 | 질문을 골랐을 때만 위쪽에 질문 링크 | 가격표 바로 아래 질문 · 이름. 고르는 버튼 밖 |
+| PC 진열대 「지난번 4개 → 2개」 | 주간 변화 | 없음 | 같은 가격표 아래 질문 · 이름 |
+| 이번 주 소식: 달라진 답변 수 | 주간 변화 | 자체 질문 페이지만 | 질문 · 이름 |
+| 이번 주 소식: 새로 추천된 컵·메뉴 | 추천 여부 | 자체 페이지만 | 답변 수와 질문 · 이름 |
+| 내 컵라면의 이번 주 | 추천 여부, 주간 변화 | 없음 | 답변 수와 질문 · 이름 |
+| 고른 컵의 추천 기록 | 질문별 답변 수 | 질문. 이름은 맨 뒤에 따로 | 수마다 질문 · 이름 |
+| 추천 식판의 메뉴 | 답변 수 | 질문 · 「제품 순위」(첫 번째 이름) | 질문 · 그 수를 낸 이름 |
+| 장보기 목록 | 답변 수 | 질문 | 질문 · 이름 |
+| 이번 주 새 한 끼 | 이번 주 수와 직전 3주 수 | 질문. 이름은 다음 줄 | 질문 · 이름 |
+| 데이터 발견 | 추천 이름, 답변 수 | 접힌 근거 안에 따로 | 첫 문장의 이름, 수마다 질문 · 이름 |
+| 질문 페이지 | 컵라면별 답변 수 | 페이지 위쪽 질문 링크 | 컵라면과 메뉴마다 답변 수와 질문 · 이름 |
+| 카테고리 페이지 | 질문별 답변 수, 이어진 제품 | 카테고리 링크, 질문은 자체 페이지만 | 질문 원문, 제품마다 답변 수와 질문 · 이름 |
+| 브랜드·제품군 페이지 | 질문별 답변 수 | 질문 | 질문 · 그 수를 낸 이름 |
+| 컵라면 페이지 | 질문별 답변 수 | 질문. 이름은 위쪽에 따로 | 질문 · 그 수를 낸 이름 |
 
-## 제품과 브랜드
+**링크를 붙이지 않은 곳**
 
-| GenRank 이름 | 이 서비스에서 이은 컵라면 | 확인 |
+- 식약처 영양값만 보여 주는 곳: 영양성분 표, `/ramen` 선반, 브랜드 선반과 메뉴, 영양값 변화 소식.
+- 첫 화면의 발견 한 줄과 소식의 접힌 제목: 줄 전체가 누르는 곳이라 펼친 안쪽에 링크가 있어요.
+- 저장하는 식판 그림: 그림에는 링크를 넣을 수 없어 출처와 측정 주를 글로 적어요. 추천 수는 적지 않아요.
+- 「이번에는 추천에 나오지 않았어요」: 가리킬 추천 수가 없어요.
+
+## 화면
+
+| | 전 | 후 |
 |---|---|---|
-| [까르보불닭](https://www.genrank.com/ko-kr/e/%EA%B9%8C%EB%A5%B4%EB%B3%B4%EB%B6%88%EB%8B%AD) | 컵 까르보불닭볶음면 | ☐ |
-| [너구리](https://www.genrank.com/ko-kr/e/%EB%84%88%EA%B5%AC%EB%A6%AC) | 너구리 큰사발 | ☐ |
-| [농심](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC) | 브랜드 페이지 | ☐ |
-| [농심 너구리 (얼큰)](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EB%84%88%EA%B5%AC%EB%A6%AC-%EC%96%BC%ED%81%B0) | 너구리 큰사발 | ☐ |
-| [농심 누들핏 육개장사발면맛](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EB%88%84%EB%93%A4%ED%95%8F-%EC%9C%A1%EA%B0%9C%EC%9E%A5%EC%82%AC%EB%B0%9C%EB%A9%B4%EB%A7%9B) | 누들핏 육개장사발면맛 | ☐ |
-| [농심 멸치칼국수](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EB%A9%B8%EC%B9%98%EC%B9%BC%EA%B5%AD%EC%88%98) | 멸치칼국수 사발 | ☐ |
-| [농심 사천짜파게티](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%82%AC%EC%B2%9C%EC%A7%9C%ED%8C%8C%EA%B2%8C%ED%8B%B0) | 사천짜파게티 큰사발 | ☐ |
-| [농심 신라면](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%8B%A0%EB%9D%BC%EB%A9%B4) | 신라면 큰사발, 신라면컵 | ☐ |
-| [농심 신라면 건면](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%8B%A0%EB%9D%BC%EB%A9%B4-%EA%B1%B4%EB%A9%B4) | 신라면 건면 사발 | ☐ |
-| [농심 안성탕면](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%95%88%EC%84%B1%ED%83%95%EB%A9%B4) | 안성탕면컵 | ☐ |
-| [농심 얼큰한 너구리 (120g X 20개)](https://www.genrank.com/ko-kr/e/%EB%86%8D%EC%8B%AC-%EC%96%BC%ED%81%B0%ED%95%9C-%EB%84%88%EA%B5%AC%EB%A6%AC-120g-x-20%EA%B0%9C) | 너구리 큰사발 | ☐ |
-| [마열라면](https://www.genrank.com/ko-kr/e/%EB%A7%88%EC%97%B4%EB%9D%BC%EB%A9%B4) | 마열라면컵 | ☐ |
-| [불닭볶음면](https://www.genrank.com/ko-kr/e/%EB%B6%88%EB%8B%AD%EB%B3%B6%EC%9D%8C%EB%A9%B4) | 큰컵 불닭볶음면, 컵 불닭볶음면 | ☐ |
-| [삼양라면](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%91%EB%9D%BC%EB%A9%B4) | 큰컵 삼양라면, 컵 삼양라면 | ☐ |
-| [삼양식품](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%91%EC%8B%9D%ED%92%88) | 브랜드 페이지 | ☐ |
-| [삼양식품 삼양라면 매운맛](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%91%EC%8B%9D%ED%92%88-%EC%82%BC%EC%96%91%EB%9D%BC%EB%A9%B4-%EB%A7%A4%EC%9A%B4%EB%A7%9B) | 큰컵 삼양라면 매운맛 | ☐ |
-| [삼양 불닭볶음면 시리즈](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%91-%EB%B6%88%EB%8B%AD%EB%B3%B6%EC%9D%8C%EB%A9%B4-%EC%8B%9C%EB%A6%AC%EC%A6%88) | 큰컵 불닭볶음면, 컵 불닭볶음면 | ☐ |
-| [삼양 불닭볶음면 오리지널](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%91-%EB%B6%88%EB%8B%AD%EB%B3%B6%EC%9D%8C%EB%A9%B4-%EC%98%A4%EB%A6%AC%EC%A7%80%EB%84%90) | 큰컵 불닭볶음면, 컵 불닭볶음면 | ☐ |
-| [삼양1963 우지라면](https://www.genrank.com/ko-kr/e/%EC%82%BC%EC%96%911963-%EC%9A%B0%EC%A7%80%EB%9D%BC%EB%A9%B4) | 삼양1963 큰컵 | ☐ |
-| [신라면 더 레드](https://www.genrank.com/ko-kr/e/%EC%8B%A0%EB%9D%BC%EB%A9%B4-%EB%8D%94-%EB%A0%88%EB%93%9C) | 신라면 더 레드 큰사발 | ☐ |
-| [신라면 블랙](https://www.genrank.com/ko-kr/e/%EC%8B%A0%EB%9D%BC%EB%A9%B4-%EB%B8%94%EB%9E%99) | 신라면 블랙사발 | ☐ |
-| [신라면 툼바](https://www.genrank.com/ko-kr/e/%EC%8B%A0%EB%9D%BC%EB%A9%B4-%ED%88%BC%EB%B0%94) | 신라면 툼바 큰사발 | ☐ |
-| [열라면](https://www.genrank.com/ko-kr/e/%EC%97%B4%EB%9D%BC%EB%A9%B4) | 열라면컵 | ☐ |
-| [오뚜기](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0) | 브랜드 페이지 | ☐ |
-| [오뚜기 열라면](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0-%EC%97%B4%EB%9D%BC%EB%A9%B4) | 열라면컵 | ☐ |
-| [오뚜기 진라면](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0-%EC%A7%84%EB%9D%BC%EB%A9%B4) | 진라면컵 매운맛 | ☐ |
-| [오뚜기 컵누들](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0-%EC%BB%B5%EB%88%84%EB%93%A4) | 컵누들 매콤한맛 | ☐ |
-| [오뚜기 컵누들 매콤한맛](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0-%EC%BB%B5%EB%88%84%EB%93%A4-%EB%A7%A4%EC%BD%A4%ED%95%9C%EB%A7%9B) | 컵누들 매콤한맛 | ☐ |
-| [오뚜기 컵누들 참깨라면](https://www.genrank.com/ko-kr/e/%EC%98%A4%EB%9A%9C%EA%B8%B0-%EC%BB%B5%EB%88%84%EB%93%A4-%EC%B0%B8%EA%B9%A8%EB%9D%BC%EB%A9%B4) | 컵누들 참깨라면 | ☐ |
-| [진라면 매운맛](https://www.genrank.com/ko-kr/e/%EC%A7%84%EB%9D%BC%EB%A9%B4-%EB%A7%A4%EC%9A%B4%EB%A7%9B) | 진라면컵 매운맛 | ☐ |
-| [진라면 순한맛](https://www.genrank.com/ko-kr/e/%EC%A7%84%EB%9D%BC%EB%A9%B4-%EC%88%9C%ED%95%9C%EB%A7%9B) | 진라면컵 순한맛 | ☐ |
-| [진짬뽕](https://www.genrank.com/ko-kr/e/%EC%A7%84%EC%A7%AC%EB%BD%95) | 진짬뽕컵 | ☐ |
-| [짜파게티](https://www.genrank.com/ko-kr/e/%EC%A7%9C%ED%8C%8C%EA%B2%8C%ED%8B%B0) | 짜파게티 큰사발 | ☐ |
-| [참깨라면](https://www.genrank.com/ko-kr/e/%EC%B0%B8%EA%B9%A8%EB%9D%BC%EB%A9%B4) | 컵누들 참깨라면 | ☐ |
-| [컵누들](https://www.genrank.com/ko-kr/e/%EC%BB%B5%EB%88%84%EB%93%A4) | 컵누들 매콤한맛 | ☐ |
-| [컵누들 열라면](https://www.genrank.com/ko-kr/e/%EC%BB%B5%EB%88%84%EB%93%A4-%EC%97%B4%EB%9D%BC%EB%A9%B4) | 컵누들 열라면 | ☐ |
-| [팔도](https://www.genrank.com/ko-kr/e/%ED%8C%94%EB%8F%84) | 브랜드 페이지 | ☐ |
-| [팔도 킹뚜껑](https://www.genrank.com/ko-kr/e/%ED%8C%94%EB%8F%84-%ED%82%B9%EB%9A%9C%EA%BB%91) | 팔도 킹뚜껑 | ☐ |
-| [팔도 팔도비빔면](https://www.genrank.com/ko-kr/e/%ED%8C%94%EB%8F%84-%ED%8C%94%EB%8F%84%EB%B9%84%EB%B9%94%EB%A9%B4) | 팔도비빔면컵 | ☐ |
+| PC 진열대 | ![전](screens/genrank-links/before-shelf-1440.jpg) | ![후](screens/genrank-links/after-shelf-1440.jpg) |
+| 주간 변화(시험용 자료) | ![전](screens/genrank-links/before-shelf-change-1440.jpg) | ![후](screens/genrank-links/after-shelf-change-1440.jpg) |
+| 고른 컵 | ![전](screens/genrank-links/before-cup-1440.jpg) | ![후](screens/genrank-links/after-cup-1440.jpg) |
+| 식판 출처(390px) | ![전](screens/genrank-links/before-tray-390.jpg) | ![후](screens/genrank-links/after-tray-390.jpg) |
+| 데이터 발견 | ![전](screens/genrank-links/before-finding-1440.jpg) | ![후](screens/genrank-links/after-finding-1440.jpg) |
+| 질문 페이지(390px) | ![전](screens/genrank-links/before-question-390.jpg) | ![후](screens/genrank-links/after-question-390.jpg) |
+| 카테고리 페이지 | ![전](screens/genrank-links/before-category-1440.jpg) | ![후](screens/genrank-links/after-category-1440.jpg) |
+| 브랜드 페이지 | ![전](screens/genrank-links/before-brand-1440.jpg) | ![후](screens/genrank-links/after-brand-1440.jpg) |
+| 소식(시험용 자료, 390px) | ![전](screens/genrank-links/before-news-390.jpg) | ![후](screens/genrank-links/after-news-390.jpg) |
+
+실제 데이터에는 아직 견줄 지난주가 없어 주간 변화가 나오지 않아요. 그래서 시험용 자료로 찍고 확인했어요.
+
+## 확인한 것
+
+| 확인 | 결과 |
+|---|---|
+| 추천 수 89개를 GenRank 공식 API의 지금 값과 견줌 | 수, 질문, 이름이 모두 같음 |
+| 질문 10개, 이름 73개, 카테고리 4개의 slug | 모두 API 응답에 있는 값 |
+| 공개 페이지 52개의 수치 자리와 링크(서로 다른 주소 87개) | 적힌 수의 질문·이름과 링크 대상이 같음 |
+| 컵라면 29종을 모두 눌러 본 결과(PC·휴대폰) | 같음 |
+| 버튼이나 다른 링크 안에 든 링크 | 없음. 진열대 링크를 눌러도 컵이 골라지지 않음 |
+| 360·390·430px 가로 넘침, 접근성 자동 검사 | 문제 없음 |
+
+API와 견준 전체 표는 [genrank-mapping.md](genrank-mapping.md)에 있어요. 다시 확인할 때는 `npx tsx scripts/check-genrank-links.ts`(API 10번 호출), 화면 쪽은 `tests/e2e/genrank-links.spec.ts`예요.
+
+## 확인하지 못한 것
+
+**페이지가 실제로 열리는지는 자동으로 확인하지 못했어요.** GenRank.com이 자동 접속을 막아 질문·이름·카테고리 주소가 모두 403이나 429로 답해요. 막은 것을 피해 가지는 않았어요. 대신 아래를 확인했어요.
+
+- slug가 지금 API 응답에 있어요. 질문 10개는 모두 `active` 상태예요.
+- `/ko-kr/e/{이름}`과 `/c/{카테고리}` 형식의 GenRank 페이지는 웹 검색 결과에 나와요. 이 서비스가 잇는 바로 그 주소들은 아니에요.
+
+사람이 브라우저에서 열어 볼 대표 주소:
+
+- ☐ 질문: [요즘 제일 인기 많은 매운 라면 추천해 줘](https://www.genrank.com/ko-kr/q/food-instant-best-spicy-ramen)
+- ☐ 이름: [진라면 매운맛](https://www.genrank.com/ko-kr/e/%EC%A7%84%EB%9D%BC%EB%A9%B4-%EB%A7%A4%EC%9A%B4%EB%A7%9B)
+- ☐ 카테고리: [products-food-instant](https://www.genrank.com/ko-kr/c/products-food-instant)
