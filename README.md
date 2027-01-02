@@ -53,9 +53,13 @@
 
 추천 수 89개의 수·질문·이름이 GenRank 공식 API의 값과 모두 같아요. 이름이 여럿 이어진 컵은 첫 번째 이름이 아니라 그 수를 낸 이름으로 이어요. 식약처 영양값만 보여 주는 곳에는 GenRank 링크를 붙이지 않았어요. GenRank.com이 자동 접속을 막아, 페이지가 열리는지는 사람이 직접 확인해야 해요.
 
-![가격표 아래에 질문과 이름의 원문 링크가 있는 PC 진열대](reports/screens/genrank-links/after-shelf-1440.jpg)
+![가격표 아래에 질문과 이름의 원문 링크가 있는 PC 진열대](reports/screens/source-ui/after-shelf-1440.jpg)
 
-위치별 전후 화면과 검증 결과는 [GenRank 수치와 원문 링크](reports/genrank-links.md)에, 수 하나하나의 대조표는 [대응표](reports/genrank-mapping.md)에 있어요.
+출처는 세 가지로 나눠 적어요. 데이터 묶음마다 「출처: GenRank.com · 카테고리 · 측정 주」를 한 번, 수 옆에는 그 수의 질문과 제품·제품군·브랜드를, 식약처 영양정보는 따로 한 줄로 적어요. 추천 식판에서는 이 출처가 식판 바로 아래에 나와요.
+
+![식판 바로 아래에 GenRank와 식약처 출처를 나눠 적은 휴대폰 화면](reports/screens/source-ui/after-result-390.jpg)
+
+출처 표시의 전후 화면은 [출처 표시 정리](reports/source-ui.md)에 있어요. 위치별 전후 화면과 검증 결과는 [GenRank 수치와 원문 링크](reports/genrank-links.md)에, 수 하나하나의 대조표는 [대응표](reports/genrank-mapping.md)에 있어요.
 
 ## 이렇게 써요
 
